@@ -95,6 +95,7 @@ h1 { margin: 0; font: 700 34px/1 var(--serif); letter-spacing: .5px; color: var(
 h2 { margin: 0 0 14px; font: 700 30px/1.1 var(--serif); color: var(--gold-hi); }
 .how { margin: 0 0 20px; padding: 0; list-style: none; display: grid; gap: 12px; font-size: 15px; line-height: 1.45; color: #e0d0b0; }
 .how .t { color: var(--teal); } .how .dig { color: var(--gold-hi); }
+.note { margin: -8px 0 20px; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
 .record[hidden] { display: none; }
 .record { display: inline-block; margin: -6px 0 14px; padding: 4px 10px; border-radius: 999px; background: #3a2b0d; border: 1px solid var(--gold); color: var(--gold-hi); font-size: 12px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
 .tally { margin: 0 0 20px; display: grid; gap: 0; }
