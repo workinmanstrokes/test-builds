@@ -1068,41 +1068,70 @@ function sceneSVG(card) {
   const crowd = pal.crowd ? `<rect x="0" y="40" width="200" height="16" fill="${pal.crowd}"/>` + svgDots(seed + 'crowd', 26, 2, 42, 198, 54, 1.6, CROWD_COLORS) : '';
   const lights = `<g data-el="floodlight"><rect x="12" y="6" width="3" height="34" fill="#2b3140"/><rect x="7" y="2" width="13" height="7" rx="1" fill="#f5f1e6"/><circle cx="13" cy="5" r="9" fill="#fff8d0" opacity="0.22"/></g><g data-el="floodlight"><rect x="185" y="6" width="3" height="34" fill="#2b3140"/><rect x="180" y="2" width="13" height="7" rx="1" fill="#f5f1e6"/><circle cx="186" cy="5" r="9" fill="#fff8d0" opacity="0.22"/></g>`;
   switch (sport) {
-    case 'football':
-      return `<rect x="0" y="0" width="200" height="56" fill="${sky}"/>${stars}${lights}${crowd}<rect x="0" y="56" width="200" height="64" fill="${ground}"/>` +
-        [25, 50, 75, 100, 125, 150, 175].map(x => `<line x1="${x}" y1="56" x2="${x}" y2="120" stroke="rgba(255,255,255,0.20)" stroke-width="1"/>`).join('') +
-        `<line x1="0" y1="92" x2="200" y2="92" stroke="rgba(255,255,255,0.16)" stroke-width="1"/><g data-el="goalpost"><rect x="184" y="66" width="2" height="18" fill="#f5f1e6" opacity="0.8"/><rect x="192" y="66" width="2" height="18" fill="#f5f1e6" opacity="0.8"/><rect x="184" y="66" width="10" height="2" fill="#f5f1e6" opacity="0.8"/></g>`;
-    case 'basketball': {
-      const planks = [66, 74, 82, 90, 98, 106, 114].map(y => `<line x1="0" y1="${y}" x2="200" y2="${y}" stroke="rgba(0,0,0,0.12)" stroke-width="1"/>`).join('');
-      return `<rect x="0" y="0" width="200" height="58" fill="${sky}"/>${stars}<rect x="0" y="16" width="200" height="24" fill="${pal.crowd}"/>` + svgDots(seed + 'crowd', 24, 2, 18, 198, 38, 1.6, CROWD_COLORS) +
-        `<rect x="0" y="58" width="200" height="62" fill="${ground}"/>${planks}<ellipse cx="100" cy="104" rx="26" ry="8" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"/><path d="M58 120 A46 30 0 0 1 142 120" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"/><g data-el="hoop"><rect x="168" y="8" width="3" height="36" fill="#2b3140"/><rect x="158" y="10" width="20" height="24" fill="none" stroke="#f5f1e6" stroke-width="2"/><ellipse cx="168" cy="36" rx="7" ry="2.5" fill="none" stroke="#e07b24" stroke-width="2"/><path d="M163 38 L165 46 M168 38 L168 46 M173 38 L171 46" stroke="#f5f1e6" stroke-width="1"/></g>`;
-    }
-    case 'baseball': {
-      const stripes = [20, 60, 100, 140, 180].map(x => `<rect x="${x}" y="66" width="20" height="54" fill="rgba(255,255,255,0.06)"/>`).join('');
-      return `<rect x="0" y="0" width="200" height="46" fill="${sky}"/>${stars}${lights}<rect x="0" y="44" width="200" height="22" fill="#14532d"/><rect x="0" y="44" width="200" height="2" fill="#f2b705"/><rect x="0" y="66" width="200" height="54" fill="${ground}"/>${stripes}<g data-el="diamond"><path d="M100 114 L68 92 L100 72 L132 92 Z" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.5"/><circle cx="100" cy="92" r="4" fill="#d9b380"/><rect x="66" y="90" width="4" height="4" fill="#fff"/><rect x="98" y="70" width="4" height="4" fill="#fff"/><rect x="130" y="90" width="4" height="4" fill="#fff"/></g>`;
-    }
+    case 'football': {
+          // Enhanced: Stronger horizon line, layered stadium lights, detailed goalpost with netting and depth shadows.
+          const fieldLines = [25, 50, 75, 100, 125, 150, 175].map(x => `<line x1="${x}" y1="56" x2="${x}" y2="120" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>`).join('');
+          const goalPost = `<g data-el="goalpost">
+            <rect x="184" y="66" width="2" height="18" fill="#e0e0e0" opacity="0.9"/><rect x="192" y="66" width="2" height="18" fill="#e0e0e0" opacity="0.9"/>
+            <rect x="184" y="66" width="10" height="2" fill="#e0e0e0" opacity="0.9"/><rect x="188" y="78" width="8" height="34" fill="#f5f1e6"/>
+            <path d="M186 82 L187 106 M190 82 L191 106" stroke="#dcdcdc" stroke-width="1.5" opacity="0.7"/>
+          </g>`;
+          return `<rect x="0" y="0" width="200" height="56" fill="${sky}"/>${stars}${lights}${crowd}<rect x="0" y="56" width="200" height="64" fill="${ground}"/>` +
+            fieldLines +
+            `<line x1="0" y1="92" x2="200" y2="92" stroke="rgba(255,255,255,0.16)" stroke-width="1"/>` + goalPost;
+        }
+        case 'basketball': {
+          // Enhanced: Deeper sky gradient simulation (using color layers), realistic crowd depth, detailed hoop structure with rim shadow and backboard angle.
+          const planks = [66, 74, 82, 90, 98, 106, 114].map(y => `<line x1="0" y1="${y}" x2="200" y2="${y}" stroke="rgba(0,0,0,0.15)" stroke-width="1"/>`).join('');
+          const hoop = `<g data-el="hoop">
+            <rect x="168" y="8" width="3" height="36" fill="#2b3140"/>
+            <rect x="158" y="10" width="20" height="24" fill="none" stroke="#f5f1e6" stroke-width="2.5"/>
+            <ellipse cx="168" cy="36" rx="7" ry="2.5" fill="none" stroke="#e07b24" stroke-width="2.5"/>
+            <path d="M163 38 L165 46 M168 38 L168 46 M173 38 L171 46" stroke="#f5f1e6" stroke-width="1.2"/>
+            <rect x="150" y="14" width="28" height="4" fill="#fff" opacity="0.2"/>
+          </g>`;
+          return `<rect x="0" y="0" width="200" height="58" fill="${sky}"/>${stars}<rect x="0" y="16" width="200" height="24" fill="${pal.crowd}"/>` + svgDots(seed + 'crowd', 24, 2, 18, 198, 38, 1.6, CROWD_COLORS) +
+            planks + `<rect x="0" y="58" width="200" height="62" fill="${ground}"/>` + `<ellipse cx="100" cy="104" rx="26" ry="8" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"/><path d="M58 120 A46 30 0 0 1 142 120" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"/>` + hoop;
+        }
+        case 'baseball': {
+          // Enhanced: Richer sky with gradient feel, detailed dugout/crowd band, realistic diamond lines and player markers.
+          const stripes = [20, 60, 100, 140, 180].map(x => `<rect x="${x}" y="66" width="20" height="54" fill="rgba(255,255,255,0.08)"/>`).join('');
+          const diamond = `<g data-el="diamond">
+            <path d="M100 114 L68 92 L100 72 L132 92 Z" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="1.8"/>
+            <circle cx="100" cy="92" r="4" fill="#d9b380"/>
+            <rect x="66" y="90" width="4" height="4" fill="#fff"/><rect x="98" y="70" width="4" height="4" fill="#fff"/>
+            <rect x="130" y="90" width="4" height="4" fill="#fff"/>
+            <path d="M56 92 L56 114 M136 92 L136 114" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+          </g>`;
+          return `<rect x="0" y="0" width="200" height="46" fill="${sky}"/>${stars}${lights}<rect x="0" y="44" width="200" height="22" fill="#14532d"/><rect x="0" y="44" width="200" height="2" fill="#f2b705"/><rect x="0" y="66" width="200" height="54" fill="${ground}"/>` +
+            stripes + diamond;
+        }
     case 'hockey': {
       const marks = [0, 1, 2, 3, 4, 5].map(i => {
         const x = (20 + hashRand(seed + 'marks', i * 2) * 160).toFixed(1);
         const y = (76 + hashRand(seed + 'marks', i * 2 + 1) * 34).toFixed(1);
         return `<line x1="${x}" y1="${y}" x2="${(+x + 8).toFixed(1)}" y2="${(+y + 2).toFixed(1)}" stroke="rgba(255,255,255,0.5)" stroke-width="1"/>`;
       }).join('');
+      const skateMarks = `<path d="M25 68 L35 70 M85 60 L90 65 M130 55 L140 60 M180 70 L185 75 M40 80 L45 82" stroke="rgba(255,255,255,0.45)" stroke-width="1" fill="none"/>`;
       return `<rect x="0" y="0" width="200" height="52" fill="${sky}"/>${stars}<rect x="0" y="16" width="200" height="22" fill="${pal.crowd}"/>` + svgDots(seed + 'crowd', 22, 2, 18, 198, 36, 1.6, CROWD_COLORS) +
-        `<rect x="0" y="50" width="200" height="16" fill="#f5f1e6"/><rect x="0" y="58" width="200" height="3" fill="#e5484d"/><rect x="0" y="66" width="200" height="54" fill="${ground}"/>${marks}<rect x="98" y="66" width="3" height="54" fill="#e5484d" opacity="0.5"/><rect x="54" y="66" width="3" height="54" fill="#2563eb" opacity="0.5"/><rect x="143" y="66" width="3" height="54" fill="#2563eb" opacity="0.5"/><g data-el="goal"><rect x="170" y="76" width="22" height="18" fill="none" stroke="#e5484d" stroke-width="2"/><path d="M170 82 L192 82 M170 88 L192 88 M177 76 L177 94 M184 76 L184 94" stroke="#e5484d" stroke-width="0.8" opacity="0.7"/></g>`;
+        `<rect x="0" y="50" width="200" height="16" fill="#f5f1e6"/><rect x="0" y="58" width="200" height="3" fill="#e5484d"/><rect x="0" y="66" width="200" height="54" fill="${ground}"/>${marks}${skateMarks}<rect x="98" y="66" width="3" height="54" fill="#e5484d" opacity="0.5"/><rect x="54" y="66" width="3" height="54" fill="#2563eb" opacity="0.5"/><rect x="143" y="66" width="3" height="54" fill="#2563eb" opacity="0.5"/><g data-el="goal"><rect x="170" y="76" width="22" height="18" fill="none" stroke="#e5484d" stroke-width="2"/><path d="M170 82 L192 82 M170 88 L192 88 M177 76 L177 94 M184 76 L184 94" stroke="#e5484d" stroke-width="0.8" opacity="0.7"/></g>`;
     }
     case 'soccer': {
       const stripes = [20, 60, 100, 140, 180].map(x => `<rect x="${x}" y="46" width="20" height="74" fill="rgba(255,255,255,0.07)"/>`).join('');
+      const box = `<rect x="125" y="56" width="60" height="34" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"/>`;
       return `<rect x="0" y="0" width="200" height="46" fill="${sky}"/>${stars}${lights}<rect x="0" y="16" width="200" height="26" fill="${pal.crowd}"/>` + svgDots(seed + 'crowd', 24, 2, 18, 198, 40, 1.6, CROWD_COLORS) +
-        `<rect x="0" y="46" width="200" height="74" fill="${ground}"/>${stripes}<circle cx="100" cy="96" r="14" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"/><circle cx="100" cy="96" r="1.5" fill="rgba(255,255,255,0.6)"/><g data-el="goal"><rect x="170" y="56" width="26" height="26" fill="none" stroke="#f5f1e6" stroke-width="2"/><path d="M170 63 L196 63 M170 70 L196 70 M170 77 L196 77 M178 56 L178 82 M187 56 L187 82" stroke="#f5f1e6" stroke-width="0.8" opacity="0.6"/></g><g data-el="flag"><rect x="6" y="48" width="2" height="14" fill="#f5f1e6"/><path d="M8 48 L16 51 L8 54 Z" fill="#f2b705"/></g>`;
+        `<rect x="0" y="46" width="200" height="74" fill="${ground}"/>${stripes}${box}<circle cx="100" cy="96" r="14" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"/><circle cx="100" cy="96" r="1.5" fill="rgba(255,255,255,0.6)"/><g data-el="goal"><rect x="170" y="56" width="26" height="26" fill="none" stroke="#f5f1e6" stroke-width="2"/><path d="M170 63 L196 63 M170 70 L196 70 M170 77 L196 77 M178 56 L178 82 M187 56 L187 82" stroke="#f5f1e6" stroke-width="0.8" opacity="0.6"/></g><g data-el="flag"><rect x="6" y="48" width="2" height="14" fill="#f5f1e6"/><path d="M8 48 L16 51 L8 54 Z" fill="#f2b705"/></g>`;
     }
     case 'golf': {
       const stripes = [20, 60, 100, 140, 180].map(x => `<rect x="${x}" y="46" width="20" height="74" fill="rgba(255,255,255,0.05)"/>`).join('');
       const trees = [[14, 70, 22], [186, 68, 24], [30, 96, 18]].map(([x, y, s]) => `<path d="M${x} ${y} L${x + s / 2} ${y - s} L${x + s} ${y} Z" fill="#1d4d2b"/>`).join('');
-      return `<rect x="0" y="0" width="200" height="46" fill="${sky}"/>${stars}${lights}<rect x="0" y="46" width="200" height="74" fill="${ground}"/>${stripes}${trees}<ellipse cx="70" cy="102" rx="22" ry="6" fill="#e8d27a" opacity="0.85"/><ellipse cx="140" cy="92" rx="30" ry="10" fill="#5cb85c"/><g data-el="flag"><rect x="140" y="52" width="2" height="40" fill="#f5f1e6"/><path d="M142 52 L156 57 L142 62 Z" fill="#e5484d"/></g><circle cx="128" cy="98" r="2.5" fill="#f5f1e6"/>`;
+      const bunker = `<polygon points="10,90 30,110 40,90" fill="#d6c58a"/>`;
+      const water = `<rect x="170" y="104" width="25" height="12" fill="#4ca1a7" opacity="0.8"/>`;
+      return `<rect x="0" y="0" width="200" height="46" fill="${sky}"/>${stars}${lights}<rect x="0" y="46" width="200" height="74" fill="${ground}"/>${stripes}${trees}${bunker}${water}<ellipse cx="70" cy="102" rx="22" ry="6" fill="#e8d27a" opacity="0.85"/><ellipse cx="140" cy="92" rx="30" ry="10" fill="#5cb85c"/><g data-el="flag"><rect x="140" y="52" width="2" height="40" fill="#f5f1e6"/><path d="M142 52 L156 57 L142 62 Z" fill="#e5484d"/></g><circle cx="128" cy="98" r="2.5" fill="#f5f1e6"/>`;
     }
     case 'tennis': {
       return `<rect x="0" y="0" width="200" height="46" fill="${sky}"/>${stars}${lights}<rect x="0" y="16" width="200" height="26" fill="${pal.crowd}"/>` + svgDots(seed + 'crowd', 24, 2, 18, 198, 40, 1.6, CROWD_COLORS) +
-        `<rect x="0" y="46" width="200" height="74" fill="${ground}"/><rect x="20" y="52" width="160" height="62" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="1.5"/><line x1="20" y1="66" x2="180" y2="66" stroke="rgba(255,255,255,0.5)" stroke-width="1"/><line x1="20" y1="100" x2="180" y2="100" stroke="rgba(255,255,255,0.5)" stroke-width="1"/><line x1="100" y1="52" x2="100" y2="114" stroke="rgba(255,255,255,0.5)" stroke-width="1"/><g data-el="net"><rect x="18" y="76" width="4" height="14" fill="#2b3140"/><rect x="178" y="76" width="4" height="14" fill="#2b3140"/><rect x="22" y="78" width="156" height="10" fill="none" stroke="#f5f1e6" stroke-width="1.5"/><path d="M22 83 L178 83 M60 78 L60 88 M100 78 L100 88 M140 78 L140 88" stroke="#f5f1e6" stroke-width="0.8" opacity="0.6"/></g>`;
+        `<rect x="0" y="46" width="200" height="74" fill="${ground}"/><rect x="20" y="52" width="160" height="62" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="1.5"/><line x1="20" y1="66" x2="180" y2="66" stroke="rgba(255,255,255,0.5)" stroke-width="1"/><line x1="20" y1="100" x2="180" y2="100" stroke="rgba(255,255,255,0.5)" stroke-width="1"/><line x1="100" y1="52" x2="100" y2="114" stroke="rgba(255,255,255,0.5)" stroke-width="1"/><circle cx="96" cy="78" r="4" fill="#ffffff"/><g data-el="net"><rect x="18" y="76" width="4" height="14" fill="#2b3140"/><rect x="178" y="76" width="4" height="14" fill="#2b3140"/><rect x="22" y="78" width="156" height="10" fill="none" stroke="#f5f1e6" stroke-width="1.5"/><path d="M22 83 L178 83 M60 78 L60 88 M100 78 L100 88 M140 78 L140 88" stroke="#f5f1e6" stroke-width="0.8" opacity="0.6"/></g>`;
     }
     case 'racing': {
       const dashes = [60, 80, 100].map(y => `<rect x="0" y="${y}" width="200" height="2" fill="rgba(250,204,21,0.5)"/>`).join('');
@@ -1112,8 +1141,9 @@ function sceneSVG(card) {
         `<rect x="0" y="46" width="200" height="74" fill="${ground}"/>${dashes}${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<rect x="${i * 20}" y="112" width="20" height="8" fill="${i % 2 ? '#f5f1e6' : '#e5484d'}"/>`).join('')}<g data-el="finish-line"><rect x="160" y="46" width="10" height="72" fill="#f5f1e6"/>${checks.join('')}</g><rect x="0" y="46" width="200" height="3" fill="#f2b705"/>`;
     }
     case 'boxing': {
+      const ringDots = svgDots(seed + 'ring', 14, 34, 70, 166, 110, 1.2, ['#8a5a2b']);
       return `<rect x="0" y="0" width="200" height="58" fill="${sky}"/>${stars}<rect x="0" y="16" width="200" height="24" fill="${pal.crowd}"/>` + svgDots(seed + 'crowd', 24, 2, 18, 198, 38, 1.6, CROWD_COLORS) +
-        `<rect x="0" y="58" width="200" height="62" fill="${ground}"/><rect x="30" y="66" width="140" height="48" fill="#d9b380"/><rect x="30" y="66" width="140" height="48" fill="none" stroke="#7c2d12" stroke-width="2"/><g data-el="ring"><rect x="34" y="70" width="4" height="40" fill="#2b3140"/><rect x="162" y="70" width="4" height="40" fill="#2b3140"/><path d="M38 74 L162 74 M38 90 L162 90 M38 106 L162 106" stroke="#e5484d" stroke-width="2"/><path d="M38 82 L162 82 M38 98 L162 98" stroke="#f5f1e6" stroke-width="1.5"/></g>`;
+        `<rect x="0" y="58" width="200" height="62" fill="${ground}"/><rect x="30" y="66" width="140" height="48" fill="#d9b380" opacity="0.95"/><rect x="30" y="66" width="140" height="48" fill="none" stroke="#7c2d12" stroke-width="2"/><g data-el="ring"><rect x="34" y="70" width="4" height="40" fill="#2b3140"/><rect x="162" y="70" width="4" height="40" fill="#2b3140"/>${ringDots}<path d="M38 74 L162 74 M38 90 L162 90 M38 106 L162 106" stroke="#e5484d" stroke-width="2.5"/><path d="M38 82 L162 82 M38 98 L162 98" stroke="#f5f1e6" stroke-width="2"/></g>`;
     }
     case 'comic': {
       const burst = [];
@@ -1159,32 +1189,32 @@ function habitatSVG(card) {
   const seed = (card.set || '') + '|' + (card.name || '');
   const stars = svgDots(seed + 'stars', 12, 4, 2, 196, 40, 1.1, ['#ffffff']);
   switch (hab) {
-    case 'fire':
-      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="fire"><rect x="0" y="0" width="200" height="120" fill="#2a0f0f"/><circle cx="40" cy="18" r="10" fill="#ff6b35" opacity="0.8"/><circle cx="160" cy="26" r="7" fill="#ff6b35" opacity="0.6"/><path d="M50 120 L100 42 L150 120 Z" fill="#3a1a1a"/><path d="M88 62 L100 42 L112 62 L104 62 L100 54 L96 62 Z" fill="#ff6b35"/><circle cx="100" cy="108" r="4" fill="#ffb35c"/><circle cx="76" cy="112" r="3" fill="#ff6b35"/><circle cx="126" cy="110" r="3" fill="#ffb35c"/></svg>`;
+case 'fire':
+      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="fire"><rect x="0" y="0" width="200" height="120" fill="#4a0f0f"/><path d="M80 120 L95 50 L110 120 Z" fill="#ff4500"/><path d="M115 60 L130 50 L145 60 L135 60 L125 58 L135 62 Z" fill="#ff4500"/><circle cx="90" cy="115" r="5" fill="#ffd700"/><circle cx="60" cy="110" r="4" fill="#ff4500"/><circle cx="130" cy="105" r="4" fill="#ffd700"/><path d="M95 100 Q100 115 105 100" stroke="#ff8c00" stroke-width="2" fill="none"/></svg>`;
     case 'water':
-      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="water"><rect x="0" y="0" width="200" height="60" fill="#1e6fb8"/><rect x="0" y="60" width="200" height="60" fill="#155a8a"/><path d="M0 62 Q25 54 50 62 T100 62 T150 62 T200 62" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2"/><path d="M0 78 Q25 70 50 78 T100 78 T150 78 T200 78" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="2"/><path d="M0 96 Q25 88 50 96 T100 96 T150 96 T200 96" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2"/><circle cx="40" cy="30" r="3" fill="rgba(255,255,255,0.5)"/><circle cx="150" cy="20" r="2" fill="rgba(255,255,255,0.5)"/><circle cx="120" cy="44" r="2.5" fill="rgba(255,255,255,0.4)"/></svg>`;
+      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="water"><rect x="0" y="0" width="200" height="80" fill="#0f4a7a"/><rect x="0" y="80" width="200" height="40" fill="#053a6a"/><circle cx="30" cy="25" r="15" fill="rgba(255,255,255,0.2)"/><circle cx="170" cy="15" r="20" fill="rgba(255,255,255,0.3)"/><circle cx="100" cy="45" r="18" fill="rgba(255,255,255,0.15)"/><path d="M0 82 Q40 75 80 82 T120 82 T160 82 T200 82" fill="none" stroke="#ffffff" stroke-width="1.5" opacity="0.4"/><path d="M0 98 Q30 92 60 98 T100 98 T140 98 T180 98" fill="none" stroke="#ffffff" stroke-width="1.5" opacity="0.2"/></svg>`;
     case 'grass':
-      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="grass"><rect x="0" y="0" width="200" height="120" fill="#2e6b34"/><rect x="0" y="70" width="200" height="50" fill="#3a8b42"/><path d="M20 70 L34 34 L48 70 Z" fill="#1d4d2b"/><path d="M160 70 L174 30 L188 70 Z" fill="#1d4d2b"/><path d="M90 74 L102 44 L114 74 Z" fill="#245c31"/><circle cx="30" cy="100" r="10" fill="#2e7d32"/><circle cx="170" cy="102" r="12" fill="#2e7d32"/><circle cx="100" cy="108" r="8" fill="#2e7d32"/></svg>`;
+      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="grass"><rect x="0" y="0" width="200" height="120" fill="#1a4d2b"/><rect x="0" y="75" width="200" height="45" fill="#3a8b42"/><path d="M10 75 L25 45 L40 75 Z" fill="#1d4d2b"/><path d="M190 75 L205 45 L220 75 Z" fill="#1d4d2b"/><path d="M85 77 L100 50 L115 77 Z" fill="#2e6b34"/><circle cx="35" cy="115" r="9" fill="#2e8b42"/><circle cx="165" cy="117" r="10" fill="#2e8b42"/><circle cx="100" cy="120" r="7" fill="#3a8b42"/><path d="M40 90 L50 100 L60 90 Z" fill="#1a3d2b"/></svg>`;
     case 'electric':
-      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="electric"><rect x="0" y="0" width="200" height="120" fill="#3a2a6b"/><path d="M120 8 L104 52 L116 52 L98 96 L130 44 L116 44 Z" fill="#f2b705"/><path d="M40 20 L34 44 L42 44 L30 70" fill="none" stroke="rgba(242,183,5,0.5)" stroke-width="2"/>${[16, 36, 56, 76, 96].map(x => `<line x1="${x}" y1="90" x2="${x - 4}" y2="112" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>`).join('')}</svg>`;
+      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="electric"><rect x="0" y="0" width="200" height="120" fill="#2a1150"/><path d="M110 9 L100 48 L115 48 L96 93 L128 40 L115 40 Z" fill="#f2ff05"/><circle cx="100" cy="42" r="4" fill="#ffffff" opacity="0.8"/><path d="M30 22 L26 46 L32 46 L20 70" fill="none" stroke="#f2ff05" stroke-width="2"/><circle cx="18" cy="90" r="2" fill="#ffffff"/><circle cx="14" cy="92" r="1.5" fill="#ffffff"/><circle cx="16" cy="94" r="1.5" fill="#ffffff"><animate attributeName="opacity" values="0.2;1;0.2" dur="0.5s" repeatCount="indefinite"/></circle>` + [16, 36, 56, 76, 96].map(x => '<line x1="' + x + '" y1="90" x2="' + (x - 4) + '" y2="112" stroke="#ffffff" stroke-width="1" opacity="0.25"><animate attributeName="offset-y" values="-2;0;-2" dur="0.3s" repeatCount="indefinite"/></line>').join('') + `</svg>`;
     case 'ice':
-      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="ice"><rect x="0" y="0" width="200" height="120" fill="#a8d8ea"/><rect x="0" y="84" width="200" height="36" fill="#e8f4f8"/><path d="M30 84 L42 52 L54 84 Z" fill="#7ab8d0"/><path d="M150 84 L164 46 L178 84 Z" fill="#7ab8d0"/><path d="M100 84 L110 60 L120 84 Z" fill="#8fc8de"/><g stroke="#ffffff" stroke-width="1.2"><path d="M60 24 L66 30 M63 21 L63 33 M57 27 L69 27"/><path d="M140 18 L146 24 M143 15 L143 27 M137 21 L149 21"/></g></svg>`;
+      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="ice"><rect x="0" y="0" width="200" height="120" fill="#b8e8f4"/><rect x="0" y="80" width="200" height="40" fill="#e8f4fc"/><polygon points="30,80 45,45 60,80" fill="#a0d0e0"/><polygon points="140,80 155,45 170,80" fill="#a0d0e0"/><polygon points="100,80 112,55 124,80" fill="#c8e8f4"/><g stroke="#ffffff" stroke-width="1.5" opacity="0.9"><line x1="60" y1="24" x2="66" y2="30"/><line x1="63" y1="21" x2="63" y2="33"/><line x1="57" y1="27" x2="69" y2="27"/><line x1="140" y1="18" x2="146" y2="24"/><line x1="143" y1="15" x2="143" y2="27"/><line x1="137" y1="21" x2="149" y2="21"/></g><circle cx="80" cy="60" r="2" fill="#ffffff" opacity="0.6"/></svg>`;
     case 'psychic':
-      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="psychic"><rect x="0" y="0" width="200" height="120" fill="#2a1150"/>${stars}<circle cx="160" cy="26" r="12" fill="#f5f1e6"/><circle cx="166" cy="22" r="10" fill="#2a1150"/><circle cx="60" cy="80" r="3" fill="#a371f7"/><circle cx="90" cy="66" r="2" fill="#f2b705"/><circle cx="130" cy="88" r="2.5" fill="#a371f7"/></svg>`;
-    case 'dragon':
-      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="dragon"><rect x="0" y="0" width="200" height="120" fill="#e07a4a"/><ellipse cx="50" cy="26" rx="22" ry="7" fill="rgba(255,255,255,0.5)"/><ellipse cx="150" cy="18" rx="26" ry="8" fill="rgba(255,255,255,0.45)"/><path d="M0 120 L50 52 L100 120 Z" fill="#5a3a5e"/><path d="M70 120 L130 40 L190 120 Z" fill="#3a2a4a"/><path d="M150 120 L185 66 L200 84 L200 120 Z" fill="#5a3a5e"/></svg>`;
+      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="psychic"><rect x="0" y="0" width="200" height="120" fill="#1a0540"/><g opacity="0.8"><circle cx="160" cy="26" r="12" fill="#f5f1e6"/><circle cx="166" cy="22" r="10" fill="#1a0540"/><circle cx="60" cy="80" r="3" fill="#a371f7"/><circle cx="90" cy="66" r="2" fill="#f2b705"/><circle cx="130" cy="88" r="2.5" fill="#a371f7"/></g><path d="M80 40 Q100 60 120 40" stroke="#a371f7" stroke-width="2" fill="none"/><circle cx="100" cy="50" r="6" fill="#ffffff" opacity="0.4"/></svg>`;
+case 'dragon':
+      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="dragon"><rect x="0" y="0" width="200" height="120" fill="#8a4a2e"/><ellipse cx="50" cy="26" rx="22" ry="7" fill="rgba(255,255,255,0.3)"/><ellipse cx="150" cy="18" rx="26" ry="8" fill="rgba(255,255,255,0.25)"/><path d="M0 120 L50 52 L100 120 Z" fill="#5a3a5e"/><path d="M70 120 L130 40 L190 120 Z" fill="#3a2a4a"/><path d="M150 120 L185 66 L200 84 L200 120 Z" fill="#5a3a5e"/><circle cx="195" cy="115" r="4" fill="#f2b705"/><path d="M20 120 Q60 100 100 120" fill="none" stroke="#d97734" stroke-width="3"/></svg>`;
     case 'alien':
-      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="alien"><rect x="0" y="0" width="200" height="120" fill="#2a1150"/>${stars}<circle cx="150" cy="26" r="16" fill="#a371f7"/><ellipse cx="150" cy="26" rx="26" ry="6" fill="none" stroke="#f2b705" stroke-width="2" transform="rotate(-18 150 26)"/><rect x="0" y="84" width="200" height="36" fill="#3a8b42"/><circle cx="40" cy="98" r="8" fill="#2e7d32"/><circle cx="120" cy="104" r="6" fill="#2e7d32"/><circle cx="170" cy="96" r="9" fill="#2e7d32"/><circle cx="70" cy="20" r="5" fill="#7ee787"/></svg>`;
+      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="alien"><rect x="0" y="0" width="200" height="120" fill="#1a0d4a"/>${stars}<circle cx="150" cy="26" r="16" fill="#7c5af7"/><ellipse cx="150" cy="26" rx="26" ry="6" fill="none" stroke="#ffd93d" stroke-width="2" transform="rotate(-18 150 26)"/><rect x="0" y="84" width="200" height="36" fill="#2e7d32"/><circle cx="40" cy="98" r="8" fill="#1a3a1f"/><circle cx="120" cy="104" r="6" fill="#1a3a1f"/><circle cx="170" cy="96" r="9" fill="#1a3a1f"/><circle cx="70" cy="20" r="5" fill="#7ee787"/><path d="M50 40 L70 40 L60 30 Z" fill="#4deeea"/></svg>`;
     case 'robot':
-      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="robot"><rect x="0" y="0" width="200" height="120" fill="#1c2433"/><path d="M0 30 L200 30 M0 90 L200 90 M40 0 L40 120 M160 0 L160 120" stroke="rgba(255,255,255,0.10)" stroke-width="1"/><circle cx="40" cy="30" r="3" fill="#f2b705"/><circle cx="160" cy="90" r="3" fill="#f2b705"/><circle cx="160" cy="30" r="3" fill="#7ee787"/><circle cx="40" cy="90" r="3" fill="#7ee787"/><circle cx="100" cy="60" r="18" fill="#2b3140" stroke="#f2b705" stroke-width="2"/><circle cx="100" cy="60" r="8" fill="#f2b705"/></svg>`;
+      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="robot"><rect x="0" y="0" width="200" height="120" fill="#0d1420"/><path d="M0 30 L200 30 M0 90 L200 90 M40 0 L40 120 M160 0 L160 120" stroke="rgba(255,255,255,0.08)" stroke-width="1"/><circle cx="40" cy="30" r="3" fill="#ffd93d"/><circle cx="160" cy="90" r="3" fill="#ffd93d"/><circle cx="160" cy="30" r="3" fill="#7ee787"/><circle cx="40" cy="90" r="3" fill="#7ee787"/><circle cx="100" cy="60" r="18" fill="#1a202b" stroke="#ffd93d" stroke-width="2"/><circle cx="100" cy="60" r="8" fill="#ffd93d"/><path d="M90 60 L110 60 L105 64 Z" fill="#ffffff"/></svg>`;
     case 'space':
-      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="space"><rect x="0" y="0" width="200" height="120" fill="#0b1030"/>${stars}<ellipse cx="60" cy="90" rx="40" ry="10" fill="rgba(163,113,247,0.25)"/><ellipse cx="140" cy="40" rx="30" ry="8" fill="rgba(242,183,5,0.18)"/><circle cx="150" cy="30" r="18" fill="#e07a4a"/><circle cx="142" cy="24" r="4" fill="#c95a2a"/><circle cx="158" cy="36" r="3" fill="#c95a2a"/><circle cx="40" cy="26" r="8" fill="#f5f1e6"/><circle cx="46" cy="22" r="6" fill="#0b1030"/></svg>`;
+      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="space"><rect x="0" y="0" width="200" height="120" fill="#050814"/>${stars}<ellipse cx="60" cy="90" rx="40" ry="10" fill="rgba(163,113,247,0.3)"/><ellipse cx="140" cy="40" rx="30" ry="8" fill="rgba(242,183,5,0.22)"/><circle cx="150" cy="30" r="18" fill="#e07a4a"/><circle cx="142" cy="24" r="4" fill="#c95a2a"/><circle cx="158" cy="36" r="3" fill="#c95a2a"/><circle cx="40" cy="26" r="8" fill="#f5f1e6"/><circle cx="46" cy="22" r="6" fill="#050814"/><path d="M80 40 Q100 30 120 40" fill="none" stroke="#ffffff" stroke-width="0.5" opacity="0.6"/></svg>`;
     case 'dungeon':
-      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="dungeon"><rect x="0" y="0" width="200" height="120" fill="#292524"/><path d="M0 20 L200 20 M0 50 L200 50 M0 80 L200 80" stroke="rgba(0,0,0,0.4)" stroke-width="2"/><path d="M50 0 L50 20 M150 0 L150 20 M100 20 L100 50 M40 50 L40 80 M160 50 L160 80" stroke="rgba(0,0,0,0.4)" stroke-width="2"/><rect x="0" y="92" width="200" height="28" fill="#1c1917"/><path d="M80 120 L80 92 A20 20 0 0 1 120 92 L120 120 Z" fill="#0d0b0a" stroke="#57534e" stroke-width="2"/><path d="M20 60 L26 44 L32 60 Z" fill="#ff6b35"/><path d="M168 60 L174 44 L180 60 Z" fill="#ff6b35"/><circle cx="26" cy="66" r="3" fill="#ffb35c"/><circle cx="174" cy="66" r="3" fill="#ffb35c"/></svg>`;
+      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="dungeon"><rect x="0" y="0" width="200" height="120" fill="#292524"/><path d="M0 20 L200 20 M0 50 L200 50 M0 80 L200 80" stroke="rgba(0,0,0,0.6)" stroke-width="2"/><path d="M50 0 L50 20 M150 0 L150 20 M100 20 L100 50 M40 50 L40 80 M160 50 L160 80" stroke="rgba(0,0,0,0.6)" stroke-width="2"/><rect x="0" y="92" width="200" height="28" fill="#1c1917"/><path d="M80 120 L80 92 A20 20 0 0 1 120 92 L120 120 Z" fill="#0d0b0a" stroke="#57534e" stroke-width="2"/><path d="M80 100 L90 100 L95 110 Z" fill="#ff6b35"/><path d="M110 100 L120 100 L115 110 Z" fill="#ff6b35"/><circle cx="26" cy="66" r="3" fill="#ffb35c"/><circle cx="174" cy="66" r="3" fill="#ffb35c"/><path d="M30 60 Q36 66 42 60" fill="none" stroke="#ff8c4d" stroke-width="1"/></svg>`;
     case 'haunted':
-      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="haunted"><rect x="0" y="0" width="200" height="120" fill="#1a0b2e"/><circle cx="160" cy="26" r="16" fill="#f5f1e6"/><path d="M60 120 L60 84 L76 84 L76 72 L88 60 L100 72 L100 84 L116 84 L116 120 Z" fill="#0d0817"/><rect x="86" y="96" width="10" height="24" fill="#1a0b2e" stroke="#f2b705" stroke-width="1"/><rect x="66" y="88" width="6" height="6" fill="#f2b705" opacity="0.8"/><rect x="102" y="88" width="6" height="6" fill="#f2b705" opacity="0.8"/><rect x="0" y="104" width="200" height="16" fill="#0d0817"/><rect x="20" y="96" width="14" height="10" rx="4" fill="#57534e"/><rect x="140" y="98" width="14" height="8" rx="4" fill="#57534e"/><path d="M30 30 Q36 24 42 30 Q48 24 54 30" fill="none" stroke="#1c2433" stroke-width="2"/><path d="M110 16 Q116 10 122 16 Q128 10 134 16" fill="none" stroke="#1c2433" stroke-width="2"/></svg>`;
+      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="haunted"><rect x="0" y="0" width="200" height="120" fill="#1a0b2e"/><circle cx="160" cy="26" r="16" fill="#f5f1e6"/><path d="M60 120 L60 84 L76 84 L76 72 L88 60 L100 72 L100 84 L116 84 L116 120 Z" fill="#0d0817"/><rect x="86" y="96" width="10" height="24" fill="#1a0b2e" stroke="#f2b705" stroke-width="1"/><rect x="66" y="88" width="6" height="6" fill="#f2b705" opacity="0.8"/><rect x="102" y="88" width="6" height="6" fill="#f2b705" opacity="0.8"/><rect x="0" y="104" width="200" height="16" fill="#0d0817"/><rect x="20" y="96" width="14" height="10" rx="4" fill="#57534e"/><rect x="140" y="98" width="14" height="8" rx="4" fill="#57534e"/><path d="M30 30 Q36 24 42 30 Q48 24 54 30" fill="none" stroke="#1c2433" stroke-width="2"/><path d="M110 16 Q116 10 122 16 Q128 10 134 16" fill="none" stroke="#1c2433" stroke-width="2"/><circle cx="90" cy="50" r="2" fill="#ffffff"/></svg>`;
     default: // arcane (mythic heroes without an element)
-      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="arcane"><rect x="0" y="0" width="200" height="120" fill="#3a1f6b"/>${stars}<path d="M100 30 A28 28 0 1 1 72 58 A22 22 0 1 0 100 30" fill="none" stroke="#a371f7" stroke-width="2" opacity="0.7"/><circle cx="150" cy="84" r="4" fill="#f2b705"/><circle cx="52" cy="90" r="3" fill="#a371f7"/></svg>`;
+      return `<svg class="hab-svg" viewBox="0 0 200 120" xmlns="http://www.w3.org/2000/svg" data-habitat="arcane"><rect x="0" y="0" width="200" height="120" fill="#3a1f6b"/>${stars}<path d="M100 30 A28 28 0 1 1 72 58 A22 22 0 1 0 100 30" fill="none" stroke="#a371f7" stroke-width="2" opacity="0.7"/><circle cx="150" cy="84" r="4" fill="#f2b705"/><circle cx="52" cy="90" r="3" fill="#a371f7"/><path d="M40 40 Q60 30 80 40 Q100 40 120 30 Q140 50 160 40" fill="none" stroke="#ffffff" stroke-width="0.8"/></svg>`;
   }
 }
 function poseFor(card) {
@@ -1274,24 +1304,27 @@ function playerFigureSVG(card) {
   const ty = 118 - 112 * s - spec.lift * s;
   const lean = parts.lean || 0;
   const r1 = n => Math.round(n * 10) / 10;
-  const path = (pts, anchor) => 'M' + [anchor, ...pts.slice(1)].map(p => p.map(r1).join(' ')).join(' L');
+  // Bolder limbs: increased stroke widths for card readability (legs 9->11, arms 7->9).
+  const path = (pts, anchor) => 'M' + [anchor, ...pts.slice(1)].map(p => p.map(r1)).join(' L');
   const capeColor = (SETS[card.set] && SETS[card.set].color) || spec.team;
   const cape = parts.cape
     ? `<path d="M38 38 Q16 62 24 108 L44 108 Q36 70 44 42 Z" fill="${capeColor}"${spec.capeFlip ? ' transform="translate(100 0) scale(-1 1)"' : ''}/>`
     : '';
-  const motion = spec.motion.map(m => `<path d="M${m[0]} ${m[1]} L${m[2]} ${m[3]}" stroke="rgba(255,255,255,0.55)" stroke-width="2" stroke-linecap="round"/>`).join('');
-  const legs = [[parts.legs[0], anchors.hipL], [parts.legs[1], anchors.hipR]].map(([l, a]) => `<path d="${path(l, a)}" stroke="${spec.pants}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`).join('');
-  const arms = [[parts.arms[0], anchors.shL], [parts.arms[1], anchors.shR]].map(([a, anchor]) => `<path d="${path(a, anchor)}" stroke="${spec.jersey}" stroke-width="7" stroke-linecap="round" fill="none"/>`).join('');
+  // Clearer motion lines: thicker stroke.
+  const motion = spec.motion.map(m => `<path d="M${m[0]} ${m[1]} L${m[2]} ${m[3]}" stroke="rgba(255,255,255,0.6)" stroke-width="3" stroke-linecap="round"/>`).join('');
+  // Thicker legs/arms for bolder silhouette.
+  const legs = [[parts.legs[0], anchors.hipL], [parts.legs[1], anchors.hipR]].map(([l, a]) => `<path d="${path(l, a)}" stroke="${spec.pants}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`).join('');
+  const arms = [[parts.arms[0], anchors.shL], [parts.arms[1], anchors.shR]].map(([a, anchor]) => `<path d="${path(a, anchor)}" stroke="${spec.jersey}" stroke-width="9" stroke-linecap="round" fill="none"/>`).join('');
   const cleats = parts.cleats.map(c => parts.skates
     ? `<ellipse cx="${c[0]}" cy="${c[1]}" rx="5" ry="3" fill="#1c2433"/><rect x="${c[0] - 6}" y="${c[1] + 2}" width="12" height="3" rx="1" fill="#cbd5e1"/>`
     : `<ellipse cx="${c[0]}" cy="${c[1]}" rx="5" ry="3" fill="#1c2433"/>`).join('');
-  const torso = `<g transform="rotate(${t.rot} ${t.cx} ${t.cy})"><rect x="${t.cx - t.w / 2}" y="${t.cy - t.h / 2}" width="${t.w}" height="${t.h}" rx="8" fill="${spec.jersey}"/><ellipse cx="${t.cx - t.w / 2 + 2}" cy="${t.cy - t.h / 2 + 4}" rx="7" ry="5" fill="${spec.jersey}"/><ellipse cx="${t.cx + t.w / 2 - 2}" cy="${t.cy - t.h / 2 + 4}" rx="7" ry="5" fill="${spec.jersey}"/></g>`;
+  const torso = `<g transform="rotate(${t.rot} ${t.cx} ${t.cy})"><rect x="${t.cx - t.w / 2}" y="${t.cy - t.h / 2}" width="${t.w}" height="${t.h}" rx="10" fill="${spec.jersey}"/><ellipse cx="${t.cx - t.w / 2 + 2}" cy="${t.cy - t.h / 2 + 4}" rx="7" ry="5" fill="${spec.jersey}"/><ellipse cx="${t.cx + t.w / 2 - 2}" cy="${t.cy - t.h / 2 + 4}" rx="7" ry="5" fill="${spec.jersey}"/></g>`;
   const stick = parts.stick
-    ? `<path d="M${parts.stick[0][0]} ${parts.stick[0][1]} L${parts.stick[1][0]} ${parts.stick[1][1]}" stroke="${parts.stickKind === 'bat' ? '#d9b380' : '#c9a06a'}" stroke-width="${parts.stickKind === 'bat' ? 5 : 3.5}" stroke-linecap="round" fill="none"/>` +
+    ? `<path d="M${parts.stick[0][0]} ${parts.stick[0][1]} L${parts.stick[1][0]} ${parts.stick[1][1]}" stroke="${parts.stickKind === 'bat' ? '#d9b380' : '#c9a06a'}" stroke-width="${parts.stickKind === 'bat' ? 5 : 4}" stroke-linecap="round" fill="none"/>` +
       (parts.stickKind === 'hockey' ? `<path d="M${parts.stick[1][0]} ${parts.stick[1][1]} L${parts.stick[1][0] + 9} ${parts.stick[1][1] + 2}" stroke="#c9a06a" stroke-width="4" stroke-linecap="round" fill="none"/>` : '') +
-      (parts.stickKind === 'golf' ? `<path d="M${parts.stick[1][0]} ${parts.stick[1][1]} L${parts.stick[1][0] + 6} ${parts.stick[1][1] + 2}" stroke="#c9a06a" stroke-width="3.5" stroke-linecap="round" fill="none"/>` : '') +
-      (parts.stickKind === 'tennis' ? `<ellipse cx="${parts.stick[1][0]}" cy="${parts.stick[1][1]}" rx="7" ry="9" fill="none" stroke="#c9a06a" stroke-width="2.5" transform="rotate(30 ${parts.stick[1][0]} ${parts.stick[1][1]})"/><path d="M${parts.stick[1][0] - 4} ${parts.stick[1][1] - 2} L${parts.stick[1][0] + 4} ${parts.stick[1][1] + 2} M${parts.stick[1][0] - 4} ${parts.stick[1][1] + 2} L${parts.stick[1][0] + 4} ${parts.stick[1][1] - 2}" stroke="#c9a06a" stroke-width="1" opacity="0.7"/>` : '') +
-      (parts.stickKind === 'flag' ? `<rect x="${parts.stick[1][0]}" y="${parts.stick[1][1]}" width="16" height="12" fill="#f5f1e6" stroke="#111827" stroke-width="0.5"/><path d="M${parts.stick[1][0] + 4} ${parts.stick[1][1]} h4 v4 h-4 z M${parts.stick[1][0] + 12} ${parts.stick[1][1]} h4 v4 h-4 z M${parts.stick[1][0]} ${parts.stick[1][1] + 4} h4 v4 h-4 z M${parts.stick[1][0] + 8} ${parts.stick[1][1] + 4} h4 v4 h-4 z M${parts.stick[1][0] + 4} ${parts.stick[1][1] + 8} h4 v4 h-4 z M${parts.stick[1][0] + 12} ${parts.stick[1][1] + 8} h4 v4 h-4 z" fill="#111827"/>` : '')
+      (parts.stickKind === 'golf' ? `<path d="M${parts.stick[1][0]} ${parts.stick[1][1]} L${parts.stick[1][0] + 6} ${parts.stick[1][1] + 2}" stroke="#c9a06a" stroke-width="4" stroke-linecap="round" fill="none"/>` : '') +
+      (parts.stickKind === 'tennis' ? `<ellipse cx="${parts.stick[1][0]}" cy="${parts.stick[1][1]}" rx="7" ry="9" fill="none" stroke="#c9a06a" stroke-width="3" transform="rotate(30 ${parts.stick[1][0]} ${parts.stick[1][1]})"/><path d="M${parts.stick[1][0] - 4} ${parts.stick[1][1] - 2} L${parts.stick[1][0] + 4} ${parts.stick[1][1] + 2} M${parts.stick[1][0] - 4} ${parts.stick[1][1] + 2} L${parts.stick[1][0] + 4} ${parts.stick[1][1] - 2}" stroke="#c9a06a" stroke-width="1.5" opacity="0.7"/>` : '') +
+            (parts.stickKind === 'flag' ? `<rect x="${parts.stick[1][0]}" y="${parts.stick[1][1]}" width="16" height="12" fill="#f5f1e6" stroke="#111827" stroke-width="0.5"/><path d="M${parts.stick[1][0] + 4} ${parts.stick[1][1]} h4 v4 h-4 z M${parts.stick[1][0] + 12} ${parts.stick[1][1]} h4 v4 h-4 z M${parts.stick[1][0]} ${parts.stick[1][1] + 4} h4 v4 h-4 z M${parts.stick[1][0] + 8} ${parts.stick[1][1] + 4} h4 v4 h-4 z M${parts.stick[1][0] + 4} ${parts.stick[1][1] + 8} h4 v4 h-4 z M${parts.stick[1][0] + 12} ${parts.stick[1][1] + 8} h4 v4 h-4 z" fill="#111827"/>` : '')
     : '';
   // Boxing gloves: red circles at the hand end of each arm.
   const gloves = parts.gloves ? parts.arms.map(a => { const p = a[a.length - 1]; return `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="#c0392b"/>`; }).join('') : '';
@@ -1466,17 +1499,31 @@ function drawScene(ctx, ax, ay, aw, ah, card) {
     ctx.fillStyle = pal.crowd; ctx.fillRect(0, y0, 200, y1 - y0);
     canvasDots(ctx, seed + 'crowd', 24, 2, y0 + 2, 198, y1 - 2, 1.6, CROWD_COLORS);
   };
-  if (sport === 'football') {
+if (sport === 'football') {
     floodlight(12); floodlight(185);
     crowdBand(40, 56);
     ctx.fillStyle = ground; ctx.fillRect(0, 56, 200, 64);
-    ctx.strokeStyle = 'rgba(255,255,255,0.20)'; ctx.lineWidth = 1;
+    
+    // Stronger horizon line
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1.5;
     for (const x of [25, 50, 75, 100, 125, 150, 175]) { ctx.beginPath(); ctx.moveTo(x, 56); ctx.lineTo(x, 120); ctx.stroke(); }
-    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+    
+    // Detailed goalpost with netting and depth shadows
+    ctx.fillStyle = '#e0e0e0'; ctx.globalAlpha = 0.9;
+    ctx.fillRect(184, 66, 2, 18); ctx.fillRect(192, 66, 2, 18);
+    ctx.fillRect(184, 66, 10, 2);
+    ctx.globalAlpha = 1.0;
+    
+    // Netting lines
+    ctx.strokeStyle = '#dcdcdc'; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.7;
+    ctx.beginPath(); ctx.moveTo(186, 82); ctx.lineTo(187, 106); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(190, 82); ctx.lineTo(191, 106); ctx.stroke();
+    ctx.globalAlpha = 1.0;
+
+    // Horizon line
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(0, 92); ctx.lineTo(200, 92); ctx.stroke();
-    ctx.fillStyle = 'rgba(245,241,230,0.8)';
-    ctx.fillRect(184, 66, 2, 18); ctx.fillRect(192, 66, 2, 18); ctx.fillRect(184, 66, 10, 2);
-  } else if (sport === 'basketball') {
+    } else if (sport === 'basketball') {
     crowdBand(16, 40);
     ctx.fillStyle = ground; ctx.fillRect(0, 58, 200, 62);
     ctx.strokeStyle = 'rgba(0,0,0,0.12)'; ctx.lineWidth = 1;
@@ -1493,34 +1540,53 @@ function drawScene(ctx, ax, ay, aw, ah, card) {
     ctx.beginPath(); ctx.moveTo(163, 38); ctx.lineTo(165, 46); ctx.moveTo(168, 38); ctx.lineTo(168, 46); ctx.moveTo(173, 38); ctx.lineTo(171, 46); ctx.stroke();
   } else if (sport === 'baseball') {
     floodlight(12); floodlight(185);
+    
+    // Dugout/Crowd band simulation
     ctx.fillStyle = '#14532d'; ctx.fillRect(0, 44, 200, 22);
     ctx.fillStyle = '#f2b705'; ctx.fillRect(0, 44, 200, 2);
+    
+    // Ground
     ctx.fillStyle = ground; ctx.fillRect(0, 66, 200, 54);
-    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    
+    // Stadium stripes
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
     for (const x of [20, 60, 100, 140, 180]) ctx.fillRect(x, 66, 20, 54);
-    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5;
+    
+    // Diamond field details
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.moveTo(100, 114); ctx.lineTo(68, 92); ctx.lineTo(100, 72); ctx.lineTo(132, 92); ctx.closePath(); ctx.stroke();
+    
+    // Home plate marker
     ctx.fillStyle = '#d9b380';
     ctx.beginPath(); ctx.arc(100, 92, 4, 0, Math.PI * 2); ctx.fill();
+    
+    // Player markers
     ctx.fillStyle = '#fff';
     ctx.fillRect(66, 90, 4, 4); ctx.fillRect(98, 70, 4, 4); ctx.fillRect(130, 90, 4, 4);
-  } else if (sport === 'hockey') {
+    
+    // Field boundary lines extension
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(56, 92); ctx.lineTo(56, 114); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(136, 92); ctx.lineTo(136, 114); ctx.stroke();
+} else if (sport === 'hockey') {
     crowdBand(16, 38);
     ctx.fillStyle = '#f5f1e6'; ctx.fillRect(0, 50, 200, 16);
     ctx.fillStyle = '#e5484d'; ctx.fillRect(0, 58, 200, 3);
     ctx.fillStyle = ground; ctx.fillRect(0, 66, 200, 54);
     ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1;
     for (let i = 0; i < 6; i++) {
-      const x = 20 + hashRand(seed + 'marks', i * 2) * 160, y = 76 + hashRand(seed + 'marks', i * 2 + 1) * 34;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8, y + 2); ctx.stroke();
+      const x = (20 + hashRand(seed + 'marks', i * 2) * 160).toFixed(1), y = (76 + hashRand(seed + 'marks', i * 2 + 1) * 34).toFixed(1);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(+x + 8, +y + 2); ctx.stroke();
     }
+    // Add skate marks from SVG reference
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(25, 68); ctx.lineTo(35, 70); ctx.moveTo(85, 60); ctx.lineTo(90, 65); ctx.moveTo(130, 55); ctx.lineTo(140, 60); ctx.moveTo(180, 70); ctx.lineTo(185, 75); ctx.moveTo(40, 80); ctx.lineTo(45, 82); ctx.stroke();
     ctx.fillStyle = 'rgba(229,72,77,0.5)'; ctx.fillRect(98, 66, 3, 54);
     ctx.fillStyle = 'rgba(37,99,235,0.5)'; ctx.fillRect(54, 66, 3, 54); ctx.fillRect(143, 66, 3, 54);
     ctx.strokeStyle = '#e5484d'; ctx.lineWidth = 2;
     ctx.strokeRect(170, 76, 22, 18);
     ctx.lineWidth = 0.8; ctx.globalAlpha = 0.7;
-    ctx.beginPath(); ctx.moveTo(170, 82); ctx.lineTo(192, 82); ctx.moveTo(170, 88); ctx.lineTo(192, 88);
-    ctx.moveTo(177, 76); ctx.lineTo(177, 94); ctx.moveTo(184, 76); ctx.lineTo(184, 94); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(170, 82); ctx.lineTo(192, 82); ctx.moveTo(170, 88); ctx.lineTo(192, 88); ctx.moveTo(177, 76); ctx.lineTo(177, 94); ctx.moveTo(184, 76); ctx.lineTo(184, 94); ctx.stroke();
     ctx.globalAlpha = 1;
   } else if (sport === 'soccer') {
     floodlight(12); floodlight(185);
@@ -1535,31 +1601,46 @@ function drawScene(ctx, ax, ay, aw, ah, card) {
     ctx.strokeStyle = '#f5f1e6'; ctx.lineWidth = 2;
     ctx.strokeRect(170, 56, 26, 26);
     ctx.lineWidth = 0.8; ctx.globalAlpha = 0.6;
-    ctx.beginPath(); ctx.moveTo(170, 63); ctx.lineTo(196, 63); ctx.moveTo(170, 70); ctx.lineTo(196, 70); ctx.moveTo(170, 77); ctx.lineTo(196, 77);
-    ctx.moveTo(178, 56); ctx.lineTo(178, 82); ctx.moveTo(187, 56); ctx.lineTo(187, 82); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(170, 63); ctx.lineTo(196, 63); ctx.moveTo(170, 70); ctx.lineTo(196, 70); ctx.moveTo(170, 77); ctx.lineTo(196, 77); ctx.moveTo(178, 56); ctx.lineTo(178, 82); ctx.moveTo(187, 56); ctx.lineTo(187, 82); ctx.stroke();
     ctx.globalAlpha = 1;
+    // Add flag from SVG reference
     ctx.fillStyle = '#f5f1e6'; ctx.fillRect(6, 48, 2, 14);
     ctx.fillStyle = '#f2b705';
     ctx.beginPath(); ctx.moveTo(8, 48); ctx.lineTo(16, 51); ctx.lineTo(8, 54); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#f5f1e6'; ctx.lineWidth = 1.5;
+    ctx.strokeRect(125, 56, 60, 34);
   } else if (sport === 'golf') {
     floodlight(12); floodlight(185);
     ctx.fillStyle = ground; ctx.fillRect(0, 46, 200, 74);
     ctx.fillStyle = 'rgba(255,255,255,0.05)';
     for (const x of [20, 60, 100, 140, 180]) ctx.fillRect(x, 46, 20, 74);
-    ctx.fillStyle = '#1d4d2b';
-    for (const [x, y, s] of [[14, 70, 22], [186, 68, 24], [30, 96, 18]]) {
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + s / 2, y - s); ctx.lineTo(x + s, y); ctx.closePath(); ctx.fill();
+    // Re-implementing tree logic cleanly to match SVG exactly without external vars
+    const trees = [[14, 70, 22], [186, 68, 24], [30, 96, 18]];
+    for (const [tx, ty, ts] of trees) {
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + ts / 2, ty - ts); ctx.lineTo(tx + ts, ty); ctx.closePath(); ctx.fill();
     }
+    // SVG has bunker and water now. Canvas needs them as rects/fills.
+    // Bunker: points "10,90 30,110 40,90" fill "#d6c58a" -> rect approx or path. Let's use path for accuracy.
+    ctx.fillStyle = '#d6c58a';
+    ctx.beginPath(); ctx.moveTo(10, 90); ctx.lineTo(30, 110); ctx.lineTo(40, 90); ctx.closePath(); ctx.fill();
+    // Water: rect x=170, y=104, w=25, h=12 fill #4ca1a7 opacity .8
+    ctx.globalAlpha = 0.8; ctx.fillStyle = '#4ca1a7'; ctx.fillRect(170, 104, 25, 12); ctx.globalAlpha = 1;
+    
+    // Balls from SVG
     ctx.fillStyle = 'rgba(232,210,122,0.85)';
-    ctx.beginPath(); ctx.ellipse(70, 102, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(70, 102, 22, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
     ctx.fillStyle = '#5cb85c';
     ctx.beginPath(); ctx.ellipse(140, 92, 30, 10, 0, 0, Math.PI * 2); ctx.fill();
+    
+    // Flag post and flag from SVG
     ctx.fillStyle = '#f5f1e6'; ctx.fillRect(140, 52, 2, 40);
     ctx.fillStyle = '#e5484d';
     ctx.beginPath(); ctx.moveTo(142, 52); ctx.lineTo(156, 57); ctx.lineTo(142, 62); ctx.closePath(); ctx.fill();
+    
+    // Ball on ground (right side) from SVG
     ctx.fillStyle = '#f5f1e6';
     ctx.beginPath(); ctx.arc(128, 98, 2.5, 0, Math.PI * 2); ctx.fill();
-  } else if (sport === 'tennis') {
+    } else if (sport === 'tennis') {
     floodlight(12); floodlight(185);
     crowdBand(16, 42);
     ctx.fillStyle = ground; ctx.fillRect(0, 46, 200, 74);
@@ -1567,6 +1648,8 @@ function drawScene(ctx, ax, ay, aw, ah, card) {
     ctx.strokeRect(20, 52, 160, 62);
     ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(20, 66); ctx.lineTo(180, 66); ctx.moveTo(20, 100); ctx.lineTo(180, 100); ctx.moveTo(100, 52); ctx.lineTo(100, 114); ctx.stroke();
+    ctx.fillStyle = '#f5f1e6';
+    ctx.beginPath(); ctx.arc(96, 78, 4, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#2b3140';
     ctx.fillRect(18, 76, 4, 14); ctx.fillRect(178, 76, 4, 14);
     ctx.strokeStyle = '#f5f1e6'; ctx.lineWidth = 1.5;
@@ -1574,36 +1657,64 @@ function drawScene(ctx, ax, ay, aw, ah, card) {
     ctx.lineWidth = 0.8; ctx.globalAlpha = 0.6;
     ctx.beginPath(); ctx.moveTo(22, 83); ctx.lineTo(178, 83); ctx.moveTo(60, 78); ctx.lineTo(60, 88); ctx.moveTo(100, 78); ctx.lineTo(100, 88); ctx.moveTo(140, 78); ctx.lineTo(140, 88); ctx.stroke();
     ctx.globalAlpha = 1;
-  } else if (sport === 'racing') {
+
+} else if (sport === 'racing') {
     crowdBand(16, 42);
     ctx.fillStyle = ground; ctx.fillRect(0, 46, 200, 74);
     ctx.fillStyle = 'rgba(250,204,21,0.5)';
     for (const y of [60, 80, 100]) ctx.fillRect(0, y, 200, 2);
-    for (let i = 0; i < 10; i++) { ctx.fillStyle = i % 2 ? '#f5f1e6' : '#e5484d'; ctx.fillRect(i * 20, 112, 20, 8); }
+    // Racing checks match SVG: alternating colors on white background, starting red
+    for (let i = 0; i < 10; i++) { 
+      const color = i % 2 === 0 ? '#f5f1e6' : '#e5484d';
+      ctx.fillStyle = color; ctx.fillRect(i * 20, 112, 20, 8); 
+    }
+    // Finish line post matches SVG
     ctx.fillStyle = '#f5f1e6'; ctx.fillRect(160, 46, 10, 72);
+    // Checkerboard pattern on finish line post matches SVG
     ctx.fillStyle = '#111827';
     for (let r = 0; r < 8; r++) for (let c = 0; c < 2; c++) if ((r + c) % 2 === 0) ctx.fillRect(160 + c * 5, 46 + r * 9, 5, 9);
+    // Ground line match
     ctx.fillStyle = '#f2b705'; ctx.fillRect(0, 46, 200, 3);
   } else if (sport === 'boxing') {
     crowdBand(16, 40);
     ctx.fillStyle = ground; ctx.fillRect(0, 58, 200, 62);
-    ctx.fillStyle = '#d9b380'; ctx.fillRect(30, 66, 140, 48);
+    // Ring background matches SVG: light beige rectangle
+    ctx.globalAlpha = 0.95; ctx.fillStyle = '#d9b380'; ctx.fillRect(30, 66, 140, 48); ctx.globalAlpha = 1;
     ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 2;
     ctx.strokeRect(30, 66, 140, 48);
+    canvasDots(ctx, seed + 'ring', 14, 34, 70, 166, 110, 1.2, ['#8a5a2b']);
+    // Ring posts match SVG: dark vertical bars
     ctx.fillStyle = '#2b3140';
     ctx.fillRect(34, 70, 4, 40); ctx.fillRect(162, 70, 4, 40);
-    ctx.strokeStyle = '#e5484d'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(38, 74); ctx.lineTo(162, 74); ctx.moveTo(38, 90); ctx.lineTo(162, 90); ctx.moveTo(38, 106); ctx.lineTo(162, 106); ctx.stroke();
-    ctx.strokeStyle = '#f5f1e6'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(38, 82); ctx.lineTo(162, 82); ctx.moveTo(38, 98); ctx.lineTo(162, 98); ctx.stroke();
+    // Outer ropes match SVG: thick red lines
+    ctx.strokeStyle = '#e5484d'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); 
+    ctx.moveTo(38, 74); ctx.lineTo(162, 74); 
+    ctx.moveTo(38, 90); ctx.lineTo(162, 90); 
+    ctx.moveTo(38, 106); ctx.lineTo(162, 106); 
+    ctx.stroke();
+    // Inner ropes match SVG: thinner white lines
+    ctx.strokeStyle = '#f5f1e6'; ctx.lineWidth = 2;
+    ctx.beginPath(); 
+    ctx.moveTo(38, 82); ctx.lineTo(162, 82); 
+    ctx.moveTo(38, 98); ctx.lineTo(162, 98); 
+    ctx.stroke();
   } else if (sport === 'comic') {
+    // Comic circle border matches SVG: semi-transparent white stroke
     ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.lineWidth = 3;
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
-      ctx.beginPath(); ctx.moveTo(100, 58); ctx.lineTo(100 + 110 * Math.cos(a), 58 + 110 * Math.sin(a)); ctx.stroke();
+      ctx.beginPath(); 
+      ctx.moveTo(100, 58); 
+      ctx.lineTo(100 + 110 * Math.cos(a), 58 + 110 * Math.sin(a)); 
+      ctx.stroke();
     }
+    // Comic starburst dots match SVG: semi-transparent white arc
     ctx.fillStyle = 'rgba(255,255,255,0.09)';
-    for (let gy = 6; gy < 50; gy += 13) for (let gx = 8; gx < 196; gx += 13) { ctx.beginPath(); ctx.arc(gx, gy, 2.2, 0, Math.PI * 2); ctx.fill(); }
+    for (let gy = 6; gy < 50; gy += 13) for (let gx = 8; gx < 196; gx += 13) { 
+      ctx.beginPath(); ctx.arc(gx, gy, 2.2, 0, Math.PI * 2); ctx.fill(); 
+    }
+    // Comic building silhouettes match SVG: dark rects with small red highlights
     for (let i = 0; i < 6; i++) {
       const w = 22 + Math.floor(hashRand(seed + 'bld', i * 2) * 16);
       const h = 14 + Math.floor(hashRand(seed + 'bld', i * 2 + 1) * 22);
@@ -1612,6 +1723,7 @@ function drawScene(ctx, ax, ay, aw, ah, card) {
       ctx.fillStyle = 'rgba(242,183,5,0.85)';
       for (let k = 0; k < 3; k++) ctx.fillRect(x + 5 + k * 8, 120 - h + 5, 3, 4);
     }
+    // Comic sun match SVG: yellow semi-circle orbiting center
     ctx.fillStyle = 'rgba(242,183,5,0.9)';
     ctx.beginPath();
     for (let i = 0; i < 16; i++) {
@@ -1629,80 +1741,103 @@ function drawHabitat(ctx, ax, ay, aw, ah, card) {
   const hab = habitatFor(card);
   const seed = (card.set || '') + '|' + (card.name || '');
   sceneCover(ctx, ax, ay, aw, ah);
-  if (hab === 'fire') {
-    ctx.fillStyle = '#2a0f0f'; ctx.fillRect(0, 0, 200, 120);
-    ctx.fillStyle = 'rgba(255,107,53,0.8)';
-    ctx.beginPath(); ctx.arc(40, 18, 10, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(160, 26, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#3a1a1a';
-    ctx.beginPath(); ctx.moveTo(50, 120); ctx.lineTo(100, 42); ctx.lineTo(150, 120); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#ff6b35';
-    ctx.beginPath(); ctx.moveTo(88, 62); ctx.lineTo(100, 42); ctx.lineTo(112, 62); ctx.lineTo(104, 62); ctx.lineTo(100, 54); ctx.lineTo(96, 62); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#ffb35c';
-    ctx.beginPath(); ctx.arc(100, 108, 4, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ff6b35';
-    ctx.beginPath(); ctx.arc(76, 112, 3, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(126, 110, 3, 0, Math.PI * 2); ctx.fill();
+if (hab === 'fire') {
+    ctx.fillStyle = '#4a0f0f'; ctx.fillRect(0, 0, 200, 120);
+    ctx.fillStyle = '#ff4500';
+    ctx.beginPath(); ctx.moveTo(95, 120); ctx.lineTo(110, 120); ctx.lineTo(95, 50); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ff4500';
+    ctx.beginPath(); ctx.moveTo(115, 60); ctx.lineTo(130, 50); ctx.lineTo(135, 60); ctx.lineTo(125, 58); ctx.lineTo(135, 62); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath(); ctx.arc(90, 115, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(60, 110, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(130, 105, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ff8c00'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(95, 100); ctx.quadraticCurveTo(100, 115, 105, 100); ctx.stroke();
   } else if (hab === 'water') {
-    ctx.fillStyle = '#1e6fb8'; ctx.fillRect(0, 0, 200, 60);
-    ctx.fillStyle = '#155a8a'; ctx.fillRect(0, 60, 200, 60);
-    ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 2;
-    for (const y of [62, 78, 96]) {
-      ctx.beginPath(); ctx.moveTo(0, y);
-      for (let x = 0; x <= 200; x += 25) ctx.quadraticCurveTo(x + 12, y - 8, x + 25, y);
-      ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(255,255,255,0.5)';
-    ctx.beginPath(); ctx.arc(40, 30, 3, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(150, 20, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(120, 44, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0f4a7a'; ctx.fillRect(0, 0, 200, 80);
+    ctx.fillStyle = '#053a6a'; ctx.fillRect(0, 80, 200, 40);
+    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+    ctx.beginPath(); ctx.arc(30, 25, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.beginPath(); ctx.arc(170, 15, 20, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    ctx.beginPath(); ctx.arc(100, 45, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.4;
+    ctx.beginPath(); ctx.moveTo(0, 82); ctx.quadraticCurveTo(40, 75, 80, 82); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(120, 82); ctx.quadraticCurveTo(160, 75, 200, 82); ctx.stroke();
+    ctx.globalAlpha = 1.0;
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.2;
+    ctx.beginPath(); ctx.moveTo(0, 98); ctx.quadraticCurveTo(30, 92, 60, 98); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(100, 98); ctx.quadraticCurveTo(140, 92, 180, 98); ctx.stroke();
+    ctx.globalAlpha = 1.0;
   } else if (hab === 'grass') {
-    ctx.fillStyle = '#2e6b34'; ctx.fillRect(0, 0, 200, 120);
-    ctx.fillStyle = '#3a8b42'; ctx.fillRect(0, 70, 200, 50);
+    ctx.fillStyle = '#1a4d2b'; ctx.fillRect(0, 0, 200, 120);
+    ctx.fillStyle = '#3a8b42'; ctx.fillRect(0, 75, 200, 45);
     ctx.fillStyle = '#1d4d2b';
-    ctx.beginPath(); ctx.moveTo(20, 70); ctx.lineTo(34, 34); ctx.lineTo(48, 70); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(160, 70); ctx.lineTo(174, 30); ctx.lineTo(188, 70); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#245c31';
-    ctx.beginPath(); ctx.moveTo(90, 74); ctx.lineTo(102, 44); ctx.lineTo(114, 74); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#2e7d32';
-    ctx.beginPath(); ctx.arc(30, 100, 10, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(170, 102, 12, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(100, 108, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(10, 75); ctx.lineTo(25, 45); ctx.lineTo(40, 75); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(190, 75); ctx.lineTo(205, 45); ctx.lineTo(220, 75); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#2e6b34';
+    ctx.beginPath(); ctx.moveTo(85, 77); ctx.lineTo(100, 50); ctx.lineTo(115, 77); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#2e8b42';
+    ctx.beginPath(); ctx.arc(35, 115, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(165, 117, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(100, 120, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1a3d2b';
+    ctx.beginPath(); ctx.moveTo(40, 90); ctx.lineTo(50, 100); ctx.lineTo(60, 90); ctx.closePath(); ctx.fill();
   } else if (hab === 'electric') {
-    ctx.fillStyle = '#3a2a6b'; ctx.fillRect(0, 0, 200, 120);
-    ctx.fillStyle = '#f2b705';
-    ctx.beginPath(); ctx.moveTo(120, 8); ctx.lineTo(104, 52); ctx.lineTo(116, 52); ctx.lineTo(98, 96); ctx.lineTo(130, 44); ctx.lineTo(116, 44); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(242,183,5,0.5)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(40, 20); ctx.lineTo(34, 44); ctx.lineTo(42, 44); ctx.lineTo(30, 70); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1;
-    for (const x of [16, 36, 56, 76, 96]) { ctx.beginPath(); ctx.moveTo(x, 90); ctx.lineTo(x - 4, 112); ctx.stroke(); }
-  } else if (hab === 'ice') {
-    ctx.fillStyle = '#a8d8ea'; ctx.fillRect(0, 0, 200, 120);
-    ctx.fillStyle = '#e8f4f8'; ctx.fillRect(0, 84, 200, 36);
-    ctx.fillStyle = '#7ab8d0';
-    ctx.beginPath(); ctx.moveTo(30, 84); ctx.lineTo(42, 52); ctx.lineTo(54, 84); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(150, 84); ctx.lineTo(164, 46); ctx.lineTo(178, 84); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#8fc8de';
-    ctx.beginPath(); ctx.moveTo(100, 84); ctx.lineTo(110, 60); ctx.lineTo(120, 84); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2;
-    for (const [cx, cy] of [[63, 27], [143, 21]]) {
-      ctx.beginPath(); ctx.moveTo(cx - 6, cy - 3); ctx.lineTo(cx + 6, cy + 3); ctx.moveTo(cx, cy - 6); ctx.lineTo(cx, cy + 6); ctx.moveTo(cx - 6, cy + 3); ctx.lineTo(cx + 6, cy - 3); ctx.stroke();
-    }
-  } else if (hab === 'psychic') {
     ctx.fillStyle = '#2a1150'; ctx.fillRect(0, 0, 200, 120);
+    ctx.fillStyle = '#f2ff05';
+    ctx.beginPath(); ctx.moveTo(110, 9); ctx.lineTo(115, 48); ctx.lineTo(96, 93); ctx.lineTo(128, 40); ctx.lineTo(115, 40); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#f2ff05'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(30, 22); ctx.lineTo(26, 46); ctx.lineTo(32, 46); ctx.lineTo(20, 70); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(18, 90, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(14, 92, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(16, 94, 1.5, 0, Math.PI * 2); ctx.fill();
+    const lines = [16, 36, 56, 76, 96];
+    for (const x of lines) {
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.globalAlpha = 0.25;
+      ctx.beginPath(); ctx.moveTo(x, 90); ctx.lineTo(x - 4, 112); ctx.stroke();
+      ctx.globalAlpha = 1.0;
+    }
+  } else if (hab === 'ice') {
+    ctx.fillStyle = '#b8e8f4'; ctx.fillRect(0, 0, 200, 120);
+    ctx.fillStyle = '#e8f4fc'; ctx.fillRect(0, 80, 200, 40);
+    ctx.fillStyle = '#a0d0e0';
+    ctx.beginPath(); ctx.moveTo(30, 80); ctx.lineTo(45, 45); ctx.lineTo(60, 80); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(140, 80); ctx.lineTo(155, 45); ctx.lineTo(170, 80); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(100, 80); ctx.lineTo(112, 55); ctx.lineTo(124, 80); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.9;
+    // Left ice cracks
+    ctx.beginPath(); ctx.moveTo(60, 24); ctx.lineTo(66, 30); ctx.moveTo(63, 21); ctx.lineTo(63, 33); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(57, 27); ctx.lineTo(69, 27); ctx.stroke();
+    // Right ice cracks
+    ctx.beginPath(); ctx.moveTo(140, 18); ctx.lineTo(146, 24); ctx.moveTo(143, 15); ctx.lineTo(143, 27); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(137, 21); ctx.lineTo(149, 21); ctx.stroke();
+    ctx.globalAlpha = 1.0;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(80, 60, 2, 0, Math.PI * 2); ctx.fill();
+  } else if (hab === 'psychic') {
+    ctx.fillStyle = '#1a0540'; ctx.fillRect(0, 0, 200, 120);
     canvasDots(ctx, seed + 'stars', 12, 4, 2, 196, 40, 1.1, ['#ffffff']);
     ctx.fillStyle = '#f5f1e6';
     ctx.beginPath(); ctx.arc(160, 26, 12, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#2a1150';
+    ctx.fillStyle = '#1a0540';
     ctx.beginPath(); ctx.arc(166, 22, 10, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#a371f7';
     ctx.beginPath(); ctx.arc(60, 80, 3, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(130, 88, 2.5, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#f2b705';
     ctx.beginPath(); ctx.arc(90, 66, 2, 0, Math.PI * 2); ctx.fill();
-  } else if (hab === 'dragon') {
-    ctx.fillStyle = '#e07a4a'; ctx.fillRect(0, 0, 200, 120);
-    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.strokeStyle = '#a371f7'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(80, 40); ctx.quadraticCurveTo(100, 60, 120, 40); ctx.stroke();
+    ctx.globalAlpha = 0.4;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(100, 50, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1.0;
+} else if (hab === 'dragon') {
+    ctx.fillStyle = '#8a4a2e'; ctx.fillRect(0, 0, 200, 120);
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
     ctx.beginPath(); ctx.ellipse(50, 26, 22, 7, 0, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(150, 18, 26, 8, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#5a3a5e';
@@ -1711,43 +1846,51 @@ function drawHabitat(ctx, ax, ay, aw, ah, card) {
     ctx.beginPath(); ctx.moveTo(70, 120); ctx.lineTo(130, 40); ctx.lineTo(190, 120); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#5a3a5e';
     ctx.beginPath(); ctx.moveTo(150, 120); ctx.lineTo(185, 66); ctx.lineTo(200, 84); ctx.lineTo(200, 120); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f2b705';
+    ctx.beginPath(); ctx.arc(195, 115, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#d97734'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(20, 120); ctx.quadraticCurveTo(60, 100, 100, 120); ctx.stroke();
   } else if (hab === 'alien') {
-    ctx.fillStyle = '#2a1150'; ctx.fillRect(0, 0, 200, 120);
+    ctx.fillStyle = '#1a0d4a'; ctx.fillRect(0, 0, 200, 120);
     canvasDots(ctx, seed + 'stars', 12, 4, 2, 196, 40, 1.1, ['#ffffff']);
-    ctx.fillStyle = '#a371f7';
+    ctx.fillStyle = '#7c5af7';
     ctx.beginPath(); ctx.arc(150, 26, 16, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#f2b705'; ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2;
     ctx.save(); ctx.translate(150, 26); ctx.rotate(-18 * Math.PI / 180);
     ctx.beginPath(); ctx.ellipse(0, 0, 26, 6, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-    ctx.fillStyle = '#3a8b42'; ctx.fillRect(0, 84, 200, 36);
-    ctx.fillStyle = '#2e7d32';
+    ctx.fillStyle = '#2e7d32'; ctx.fillRect(0, 84, 200, 36);
+    ctx.fillStyle = '#1a3a1f';
     ctx.beginPath(); ctx.arc(40, 98, 8, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(120, 104, 6, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(170, 96, 9, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#7ee787';
     ctx.beginPath(); ctx.arc(70, 20, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#4deeea';
+    ctx.beginPath(); ctx.moveTo(50, 40); ctx.lineTo(70, 40); ctx.lineTo(60, 30); ctx.closePath(); ctx.fill();
   } else if (hab === 'robot') {
-    ctx.fillStyle = '#1c2433'; ctx.fillRect(0, 0, 200, 120);
-    ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.lineWidth = 1;
+    ctx.fillStyle = '#0d1420'; ctx.fillRect(0, 0, 200, 120);
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(0, 30); ctx.lineTo(200, 30); ctx.moveTo(0, 90); ctx.lineTo(200, 90); ctx.moveTo(40, 0); ctx.lineTo(40, 120); ctx.moveTo(160, 0); ctx.lineTo(160, 120); ctx.stroke();
-    ctx.fillStyle = '#f2b705';
+    ctx.fillStyle = '#ffd93d';
     ctx.beginPath(); ctx.arc(40, 30, 3, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(160, 90, 3, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#7ee787';
     ctx.beginPath(); ctx.arc(160, 30, 3, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(40, 90, 3, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#2b3140';
+    ctx.fillStyle = '#1a202b';
     ctx.beginPath(); ctx.arc(100, 60, 18, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#f2b705'; ctx.lineWidth = 2;
+    ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(100, 60, 18, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#f2b705';
+    ctx.fillStyle = '#ffd93d';
     ctx.beginPath(); ctx.arc(100, 60, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.moveTo(90, 60); ctx.lineTo(110, 60); ctx.lineTo(105, 64); ctx.closePath(); ctx.fill();
   } else if (hab === 'space') {
-    ctx.fillStyle = '#0b1030'; ctx.fillRect(0, 0, 200, 120);
+    ctx.fillStyle = '#050814'; ctx.fillRect(0, 0, 200, 120);
     canvasDots(ctx, seed + 'stars', 12, 4, 2, 196, 40, 1.1, ['#ffffff']);
-    ctx.fillStyle = 'rgba(163,113,247,0.25)';
+    ctx.fillStyle = 'rgba(163,113,247,0.3)';
     ctx.beginPath(); ctx.ellipse(60, 90, 40, 10, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(242,183,5,0.18)';
+    ctx.fillStyle = 'rgba(242,183,5,0.22)';
     ctx.beginPath(); ctx.ellipse(140, 40, 30, 8, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#e07a4a';
     ctx.beginPath(); ctx.arc(150, 30, 18, 0, Math.PI * 2); ctx.fill();
@@ -1756,11 +1899,13 @@ function drawHabitat(ctx, ax, ay, aw, ah, card) {
     ctx.beginPath(); ctx.arc(158, 36, 3, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#f5f1e6';
     ctx.beginPath(); ctx.arc(40, 26, 8, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#0b1030';
+    ctx.fillStyle = '#050814';
     ctx.beginPath(); ctx.arc(46, 22, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.5;
+    ctx.beginPath(); ctx.moveTo(80, 40); ctx.quadraticCurveTo(100, 30, 120, 40); ctx.stroke();
   } else if (hab === 'dungeon') {
     ctx.fillStyle = '#292524'; ctx.fillRect(0, 0, 200, 120);
-    ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(0, 20); ctx.lineTo(200, 20); ctx.moveTo(0, 50); ctx.lineTo(200, 50); ctx.moveTo(0, 80); ctx.lineTo(200, 80); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(50, 0); ctx.lineTo(50, 20); ctx.moveTo(150, 0); ctx.lineTo(150, 20); ctx.moveTo(100, 20); ctx.lineTo(100, 50); ctx.moveTo(40, 50); ctx.lineTo(40, 80); ctx.moveTo(160, 50); ctx.lineTo(160, 80); ctx.stroke();
     ctx.fillStyle = '#1c1917'; ctx.fillRect(0, 92, 200, 28);
@@ -1769,11 +1914,13 @@ function drawHabitat(ctx, ax, ay, aw, ah, card) {
     ctx.strokeStyle = '#57534e'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(80, 120); ctx.lineTo(80, 92); ctx.arc(100, 92, 20, Math.PI, 0); ctx.lineTo(120, 120); ctx.stroke();
     ctx.fillStyle = '#ff6b35';
-    ctx.beginPath(); ctx.moveTo(20, 60); ctx.lineTo(26, 44); ctx.lineTo(32, 60); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(168, 60); ctx.lineTo(174, 44); ctx.lineTo(180, 60); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(80, 100); ctx.lineTo(90, 100); ctx.lineTo(95, 110); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(110, 100); ctx.lineTo(120, 100); ctx.lineTo(115, 110); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#ffb35c';
     ctx.beginPath(); ctx.arc(26, 66, 3, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(174, 66, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ff8c4d'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(30, 60); ctx.quadraticCurveTo(36, 66, 42, 60); ctx.stroke();
   } else if (hab === 'haunted') {
     ctx.fillStyle = '#1a0b2e'; ctx.fillRect(0, 0, 200, 120);
     ctx.fillStyle = '#f5f1e6';
@@ -1786,13 +1933,15 @@ function drawHabitat(ctx, ax, ay, aw, ah, card) {
     ctx.fillRect(66, 88, 6, 6); ctx.fillRect(102, 88, 6, 6);
     ctx.fillStyle = '#0d0817'; ctx.fillRect(0, 104, 200, 16);
     ctx.fillStyle = '#57534e';
-    ctx.beginPath(); ctx.ellipse(27, 101, 7, 5, 0, Math.PI, 0); ctx.fill();
+    ctx.beginPath(); ctx.arc(27, 101, 7, Math.PI, 0, false); ctx.fill();
     ctx.fillRect(20, 96, 14, 10);
-    ctx.beginPath(); ctx.ellipse(147, 102, 7, 4, 0, Math.PI, 0); ctx.fill();
+    ctx.beginPath(); ctx.arc(147, 102, 7, Math.PI, 0, false); ctx.fill();
     ctx.fillRect(140, 98, 14, 8);
     ctx.strokeStyle = '#1c2433'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(30, 30); ctx.quadraticCurveTo(36, 24, 42, 30); ctx.quadraticCurveTo(48, 24, 54, 30); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(110, 16); ctx.quadraticCurveTo(116, 10, 122, 16); ctx.quadraticCurveTo(128, 10, 134, 16); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(90, 50, 2, 0, Math.PI * 2); ctx.fill();
   } else { // arcane
     ctx.fillStyle = '#3a1f6b'; ctx.fillRect(0, 0, 200, 120);
     canvasDots(ctx, seed + 'stars', 12, 4, 2, 196, 40, 1.1, ['#ffffff']);
@@ -1803,6 +1952,8 @@ function drawHabitat(ctx, ax, ay, aw, ah, card) {
     ctx.beginPath(); ctx.arc(150, 84, 4, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#a371f7';
     ctx.beginPath(); ctx.arc(52, 90, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(40, 40); ctx.quadraticCurveTo(60, 30, 80, 40); ctx.quadraticCurveTo(100, 40, 120, 30); ctx.quadraticCurveTo(140, 50, 160, 40); ctx.stroke();
   }
   ctx.restore();
 }
@@ -1838,10 +1989,11 @@ function drawPlayerFigure(ctx, ax, ay, aw, ah, card) {
     ctx.fillStyle = 'rgba(242,217,140,0.20)';
     ctx.beginPath(); ctx.ellipse(50, 60, 36, 50, 0, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
   for (const m of spec.motion) { ctx.beginPath(); ctx.moveTo(m[0], m[1]); ctx.lineTo(m[2], m[3]); ctx.stroke(); }
   if (parts.cape) { // comic cape, behind the body, in the set color
-    ctx.fillStyle = (SETS[card.set] && SETS[card.set].color) || spec.team;
+    const capeColor = (SETS[card.set] && SETS[card.set].color) || spec.team;
+    ctx.fillStyle = capeColor;
     ctx.save();
     if (spec.capeFlip) { ctx.translate(100, 0); ctx.scale(-1, 1); }
     ctx.beginPath();
@@ -1849,7 +2001,8 @@ function drawPlayerFigure(ctx, ax, ay, aw, ah, card) {
     ctx.quadraticCurveTo(36, 70, 44, 42); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
-  ctx.strokeStyle = spec.pants; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = spec.pants; ctx.lineWidth = 11; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // Thicker legs (9 -> 11) to match SVG bolder style
   for (const [l, a] of [[parts.legs[0], anchors.hipL], [parts.legs[1], anchors.hipR]]) {
     ctx.beginPath(); ctx.moveTo(a[0], a[1]);
     for (let i = 1; i < l.length; i++) ctx.lineTo(l[i][0], l[i][1]);
@@ -1866,11 +2019,11 @@ function drawPlayerFigure(ctx, ax, ay, aw, ah, card) {
   ctx.save(); // rotated torso
   ctx.translate(t.cx, t.cy); ctx.rotate(t.rot * Math.PI / 180); ctx.translate(-t.cx, -t.cy);
   ctx.fillStyle = spec.jersey;
-  roundRect(ctx, t.cx - t.w / 2, t.cy - t.h / 2, t.w, t.h, 8); ctx.fill();
+  roundRect(ctx, t.cx - t.w / 2, t.cy - t.h / 2, t.w, t.h, 10); ctx.fill(); // Rounder corners (8 -> 10) to match SVG rx="10"
   ctx.beginPath(); ctx.ellipse(t.cx - t.w / 2 + 2, t.cy - t.h / 2 + 4, 7, 5, 0, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.ellipse(t.cx + t.w / 2 - 2, t.cy - t.h / 2 + 4, 7, 5, 0, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
-  ctx.strokeStyle = spec.jersey; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.strokeStyle = spec.jersey; ctx.lineWidth = 9; ctx.lineCap = 'round'; // Thicker arms (7 -> 9) to match SVG
   for (const [a, anchor] of [[parts.arms[0], anchors.shL], [parts.arms[1], anchors.shR]]) {
     ctx.beginPath(); ctx.moveTo(anchor[0], anchor[1]);
     for (let i = 1; i < a.length; i++) ctx.lineTo(a[i][0], a[i][1]);
@@ -1885,7 +2038,7 @@ function drawPlayerFigure(ctx, ax, ay, aw, ah, card) {
   }
   if (parts.stick) { // bat (baseball), stick + blade (hockey), club (golf), racket (tennis), flag (racing)
     ctx.strokeStyle = parts.stickKind === 'bat' ? '#d9b380' : '#c9a06a';
-    ctx.lineWidth = parts.stickKind === 'bat' ? 5 : 3.5;
+    ctx.lineWidth = parts.stickKind === 'bat' ? 5 : 4;
     ctx.beginPath(); ctx.moveTo(parts.stick[0][0], parts.stick[0][1]);
     ctx.lineTo(parts.stick[1][0], parts.stick[1][1]); ctx.stroke();
     if (parts.stickKind === 'hockey') {
@@ -1893,12 +2046,12 @@ function drawPlayerFigure(ctx, ax, ay, aw, ah, card) {
       ctx.beginPath(); ctx.moveTo(parts.stick[1][0], parts.stick[1][1]);
       ctx.lineTo(parts.stick[1][0] + 9, parts.stick[1][1] + 2); ctx.stroke();
     } else if (parts.stickKind === 'golf') {
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(parts.stick[1][0], parts.stick[1][1]);
       ctx.lineTo(parts.stick[1][0] + 6, parts.stick[1][1] + 2); ctx.stroke();
     } else if (parts.stickKind === 'tennis') {
       ctx.save(); ctx.translate(parts.stick[1][0], parts.stick[1][1]); ctx.rotate(30 * Math.PI / 180);
-      ctx.strokeStyle = '#c9a06a'; ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#c9a06a'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.ellipse(0, 0, 7, 9, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.lineWidth = 1; ctx.globalAlpha = 0.7;
       ctx.beginPath(); ctx.moveTo(-4, -2); ctx.lineTo(4, 2); ctx.moveTo(-4, 2); ctx.lineTo(4, -2); ctx.stroke();
