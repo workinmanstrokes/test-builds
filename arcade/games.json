@@ -1,7 +1,39 @@
 {
-  "generated": "2026-11-29T06:15-05:00",
+  "generated": "2026-11-30T06:16-05:00",
   "count": 32,
   "games": [
+    {
+      "id": "soundboard",
+      "title": "Soundboard",
+      "kind": "game",
+      "genre": "New",
+      "desc": "SumthinGood",
+      "icon": "../soundboard/icons/icon-512.png",
+      "art": "../arcade/art/soundboard.jpg",
+      "artPos": null,
+      "play": "../soundboard/",
+      "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/Soundboard.apk?v=20261121",
+      "repo": "https://github.com/workinmanstrokes/soundboard",
+      "added": "2026-11-20",
+      "updated": "2026-11-30",
+      "isNew": true
+    },
+    {
+      "id": "slab-house-tycoon",
+      "title": "Slab House Tycoon",
+      "kind": "game",
+      "genre": "Godot",
+      "desc": "Fresh from the DowntownDiddlerrr workshop.",
+      "icon": "../arcade/brand-512.png",
+      "art": "../arcade/art/slab-house-tycoon.jpg",
+      "artPos": null,
+      "play": "../slab-house-tycoon/",
+      "apk": null,
+      "repo": "https://github.com/workinmanstrokes/slab-house-tycoon",
+      "added": "2026-11-21",
+      "updated": "2026-11-29",
+      "isNew": true
+    },
     {
       "id": "paydirt-soil-assay",
       "title": "Paydirt Soil Assay",
@@ -47,22 +79,6 @@
       "apk": null,
       "repo": "https://github.com/workinmanstrokes/final-cast-v0-2",
       "added": "2026-11-20",
-      "updated": "2026-11-27",
-      "isNew": true
-    },
-    {
-      "id": "slab-house-tycoon",
-      "title": "Slab House Tycoon",
-      "kind": "game",
-      "genre": "Godot",
-      "desc": "Fresh from the DowntownDiddlerrr workshop.",
-      "icon": "../arcade/brand-512.png",
-      "art": "../arcade/art/slab-house-tycoon.jpg",
-      "artPos": null,
-      "play": "../slab-house-tycoon/",
-      "apk": null,
-      "repo": "https://github.com/workinmanstrokes/slab-house-tycoon",
-      "added": "2026-11-21",
       "updated": "2026-11-27",
       "isNew": true
     },
@@ -115,22 +131,6 @@
       "isNew": true
     },
     {
-      "id": "bronze-and-blood",
-      "title": "Bronze & Blood",
-      "kind": "game",
-      "genre": "Real-time strategy",
-      "desc": "Hold your city together as the Bronze Age collapses.",
-      "icon": "../bronze-and-blood/icon-512.png",
-      "art": "../arcade/art/bronze-and-blood.jpg",
-      "artPos": null,
-      "play": "../bronze-and-blood/",
-      "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/BronzeAndBlood.apk?v=20261116",
-      "repo": "https://github.com/Scofather/bronze-and-blood",
-      "added": "2026-11-15",
-      "updated": "2026-11-23",
-      "isNew": true
-    },
-    {
       "id": "ollama-forge",
       "title": "Ollama Forge",
       "kind": "game",
@@ -147,22 +147,6 @@
       "isNew": true
     },
     {
-      "id": "soundboard",
-      "title": "Soundboard",
-      "kind": "game",
-      "genre": "New",
-      "desc": "SumthinGood",
-      "icon": "../soundboard/icons/icon-512.png",
-      "art": "../arcade/art/soundboard.jpg",
-      "artPos": null,
-      "play": "../soundboard/",
-      "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/Soundboard.apk?v=20261121",
-      "repo": "https://github.com/workinmanstrokes/soundboard",
-      "added": "2026-11-20",
-      "updated": "2026-11-21",
-      "isNew": true
-    },
-    {
       "id": "bronze-and-blood",
       "title": "Bronze And Blood",
       "kind": "game",
@@ -176,22 +160,6 @@
       "repo": "https://github.com/workinmanstrokes/bronze-and-blood",
       "added": "2026-11-16",
       "updated": "2026-11-20",
-      "isNew": true
-    },
-    {
-      "id": "head-ang-ers-n-eather",
-      "title": "Head Ang Ers N Eather",
-      "kind": "game",
-      "genre": "New",
-      "desc": "SumthinGood",
-      "icon": "../arcade/brand-512.png",
-      "art": "../arcade/art/head-ang-ers-n-eather.jpg",
-      "artPos": null,
-      "play": "../head-ang-ers-n-eather/",
-      "apk": null,
-      "repo": "https://github.com/workinmanstrokes/Head-ang-ers-n-eather-",
-      "added": "2026-11-15",
-      "updated": "2026-11-15",
       "isNew": true
     },
     {
@@ -323,6 +291,22 @@
       "isNew": false
     },
     {
+      "id": "bronze-and-blood",
+      "title": "Bronze & Blood",
+      "kind": "game",
+      "genre": "Real-time strategy",
+      "desc": "Hold your city together as the Bronze Age collapses.",
+      "icon": "../bronze-and-blood/icon-512.png",
+      "art": "../arcade/art/bronze-and-blood.jpg",
+      "artPos": null,
+      "play": "../bronze-and-blood/",
+      "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/BronzeAndBlood.apk?v=20261116",
+      "repo": "https://github.com/Scofather/bronze-and-blood",
+      "added": "2026-11-15",
+      "updated": "2026-11-23",
+      "isNew": false
+    },
+    {
       "id": "comanche-rpg",
       "title": "Comanche RPG",
       "kind": "game",
@@ -383,6 +367,22 @@
       "apk": null,
       "repo": "https://github.com/workinmanstrokes/NHL94-Remake",
       "added": "2026-11-06",
+      "updated": "2026-11-15",
+      "isNew": false
+    },
+    {
+      "id": "head-ang-ers-n-eather",
+      "title": "Head Ang Ers N Eather",
+      "kind": "game",
+      "genre": "New",
+      "desc": "SumthinGood",
+      "icon": "../arcade/brand-512.png",
+      "art": "../arcade/art/head-ang-ers-n-eather.jpg",
+      "artPos": null,
+      "play": "../head-ang-ers-n-eather/",
+      "apk": null,
+      "repo": "https://github.com/workinmanstrokes/Head-ang-ers-n-eather-",
+      "added": "2026-11-15",
       "updated": "2026-11-15",
       "isNew": false
     },
