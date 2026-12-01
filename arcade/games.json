@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-30T06:16-05:00",
+  "generated": "2026-12-01T06:18-05:00",
   "count": 32,
   "games": [
     {
@@ -147,20 +147,20 @@
       "isNew": true
     },
     {
-      "id": "bronze-and-blood",
-      "title": "Bronze And Blood",
+      "id": "plus-one-aura",
+      "title": "+1 Aura: Tap to Ascend",
       "kind": "game",
-      "genre": "New",
-      "desc": "Bronze & Blood - isometric Bronze Age defense game (HTML canvas + Capacitor Android)",
-      "icon": "../bronze-and-blood/icon-512.png",
-      "art": "../arcade/art/bronze-and-blood.jpg",
+      "genre": "Idle clicker",
+      "desc": "Hyper-casual tap grinder. Stack aura, unlock tiers and ascend.",
+      "icon": "../plus-one-aura/icon-512.png",
+      "art": "../arcade/art/plus-one-aura.jpg",
       "artPos": null,
-      "play": "../bronze-and-blood/",
-      "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/BronzeAndBlood.apk?v=20261116",
-      "repo": "https://github.com/workinmanstrokes/bronze-and-blood",
-      "added": "2026-11-16",
-      "updated": "2026-11-20",
-      "isNew": true
+      "play": "../plus-one-aura/",
+      "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/PlusOneAura.apk?v=20261111",
+      "repo": "https://github.com/workinmanstrokes/plus-one-aura",
+      "added": "2026-10-15",
+      "updated": "2026-12-01",
+      "isNew": false
     },
     {
       "id": "brainrot-aura-rush",
@@ -259,22 +259,6 @@
       "isNew": false
     },
     {
-      "id": "plus-one-aura",
-      "title": "+1 Aura: Tap to Ascend",
-      "kind": "game",
-      "genre": "Idle clicker",
-      "desc": "Hyper-casual tap grinder. Stack aura, unlock tiers and ascend.",
-      "icon": "../plus-one-aura/icon-512.png",
-      "art": "../arcade/art/plus-one-aura.jpg",
-      "artPos": null,
-      "play": "../plus-one-aura/",
-      "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/PlusOneAura.apk?v=20261111",
-      "repo": "https://github.com/workinmanstrokes/plus-one-aura",
-      "added": "2026-10-15",
-      "updated": "2026-11-28",
-      "isNew": false
-    },
-    {
       "id": "whos-the-brainrot",
       "title": "Who's the Brainrot?",
       "kind": "game",
@@ -319,6 +303,22 @@
       "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/ComancheRPG.apk?v=20261123",
       "repo": "https://github.com/workinmanstrokes/comanche-rpg",
       "added": "2026-11-14",
+      "updated": "2026-11-20",
+      "isNew": false
+    },
+    {
+      "id": "bronze-and-blood",
+      "title": "Bronze And Blood",
+      "kind": "game",
+      "genre": "New",
+      "desc": "Bronze & Blood - isometric Bronze Age defense game (HTML canvas + Capacitor Android)",
+      "icon": "../bronze-and-blood/icon-512.png",
+      "art": "../arcade/art/bronze-and-blood.jpg",
+      "artPos": null,
+      "play": "../bronze-and-blood/",
+      "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/BronzeAndBlood.apk?v=20261116",
+      "repo": "https://github.com/workinmanstrokes/bronze-and-blood",
+      "added": "2026-11-16",
       "updated": "2026-11-20",
       "isNew": false
     },
