@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-01T06:18-05:00",
+  "generated": "2026-12-02T06:16-05:00",
   "count": 32,
   "games": [
     {
@@ -147,6 +147,38 @@
       "isNew": true
     },
     {
+      "id": "final-cast",
+      "title": "Final Cast",
+      "kind": "game",
+      "genre": "Fishing",
+      "desc": "Pixel-art idle fishing. Your line fishes for you until the big one bites.",
+      "icon": "../final-cast/icons/icon-512.png",
+      "art": "../arcade/art/final-cast.jpg",
+      "artPos": null,
+      "play": "../final-cast/",
+      "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/FinalCast-M2.apk?v=20261111",
+      "repo": "https://github.com/workinmanstrokes/final-cast",
+      "added": "2026-10-26",
+      "updated": "2026-12-02",
+      "isNew": false
+    },
+    {
+      "id": "comanche-rpg",
+      "title": "Comanche RPG",
+      "kind": "game",
+      "genre": "Action RPG",
+      "desc": "Godot hybrid-combat RPG slice built for the S25 Ultra. Android only.",
+      "icon": "../comanche-rpg/icon.png",
+      "art": "../arcade/art/comanche-rpg.jpg",
+      "artPos": null,
+      "play": null,
+      "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/ComancheRPG.apk?v=20261202",
+      "repo": "https://github.com/workinmanstrokes/comanche-rpg",
+      "added": "2026-11-14",
+      "updated": "2026-12-02",
+      "isNew": false
+    },
+    {
       "id": "plus-one-aura",
       "title": "+1 Aura: Tap to Ascend",
       "kind": "game",
@@ -227,22 +259,6 @@
       "isNew": false
     },
     {
-      "id": "final-cast",
-      "title": "Final Cast",
-      "kind": "game",
-      "genre": "Fishing",
-      "desc": "Pixel-art idle fishing. Your line fishes for you until the big one bites.",
-      "icon": "../final-cast/icons/icon-512.png",
-      "art": "../arcade/art/final-cast.jpg",
-      "artPos": null,
-      "play": "../final-cast/",
-      "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/FinalCast-M2.apk?v=20261111",
-      "repo": "https://github.com/workinmanstrokes/final-cast",
-      "added": "2026-10-26",
-      "updated": "2026-11-29",
-      "isNew": false
-    },
-    {
       "id": "hunterduel",
       "title": "Hunter Duel",
       "kind": "game",
@@ -288,22 +304,6 @@
       "repo": "https://github.com/Scofather/bronze-and-blood",
       "added": "2026-11-15",
       "updated": "2026-11-23",
-      "isNew": false
-    },
-    {
-      "id": "comanche-rpg",
-      "title": "Comanche RPG",
-      "kind": "game",
-      "genre": "Action RPG",
-      "desc": "Godot hybrid-combat RPG slice built for the S25 Ultra. Android only.",
-      "icon": "../comanche-rpg/icon.png",
-      "art": "../arcade/art/comanche-rpg.jpg",
-      "artPos": null,
-      "play": null,
-      "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/ComancheRPG.apk?v=20261123",
-      "repo": "https://github.com/workinmanstrokes/comanche-rpg",
-      "added": "2026-11-14",
-      "updated": "2026-11-20",
       "isNew": false
     },
     {
