@@ -3,11 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#04050d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Neon Crypt">
+<link rel="manifest" href="manifest.json">
 <title>Neon Crypt Descent</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:#04050d;overscroll-behavior:none}
-body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:#cfefff;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{font-family:"Avenir Next","Century Gothic",Futura,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:#cfefff;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #wrap{position:fixed;inset:0;overflow:hidden;background:#04050d}
 canvas{display:block;touch-action:none}
 .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(3,4,16,.86);z-index:5;padding:20px;text-align:center;overflow-y:auto}
@@ -63,6 +69,8 @@ h1{animation:titleGlow 2.6s ease-in-out infinite}
 .boon-card h3{display:flex;align-items:center}
 .shop-row{background:linear-gradient(160deg,rgba(0,240,255,.10),rgba(123,47,255,.08));box-shadow:0 0 14px rgba(0,240,255,.18)}
 .mute-btn{position:absolute;top:10px;right:10px;z-index:8;width:42px;height:42px;border-radius:50%;border:1px solid rgba(0,240,255,.6);background:rgba(3,4,16,.7);color:#00f0ff;font-size:19px;cursor:pointer}
+.pause-btn{right:58px}
+#pause .btn{margin-top:2px}
 h2{letter-spacing:3px}
 </style>
 </head>
@@ -70,6 +78,16 @@ h2{letter-spacing:3px}
 <div id="wrap">
   <canvas id="game"></canvas>
   <button id="btn-mute" class="mute-btn" title="Toggle sound">🔊</button>
+  <button id="btn-pause" class="mute-btn pause-btn" title="Pause">⏸</button>
+
+  <div id="pause" class="overlay hidden">
+    <h2>PAUSED</h2>
+    <div class="sub">Take a breath. The crypt waits.</div>
+    <button class="btn" id="btn-resume">RESUME</button>
+    <button class="btn" id="btn-pause-restart">RESTART RUN</button>
+    <button class="btn ghost" id="btn-pause-menu">QUIT TO MENU</button>
+    <button class="btn ghost" id="btn-pause-mute">SOUND: ON</button>
+  </div>
 
   <div id="menu" class="overlay">
     <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
@@ -168,7 +186,7 @@ function storeSave(save) {
 
 // ---------- config ----------
 const BOONS = {
-  fire:     { name: 'Fire Trail',    icon: '🔥', desc: 'Leave burning fire behind you. Enemies standing in it take damage.', max: 3 },
+  fire:     { name: 'Frost Trail',   icon: '❄️', desc: 'Leave a freezing trail behind you. Enemies standing in it take damage.', max: 3 },
   chain:    { name: 'Chain Lightning', icon: '⚡', desc: 'Your shots arc lightning to nearby enemies.', max: 3 },
   lifesteal:{ name: 'Lifesteal',     icon: '💚', desc: 'Heal a share of the damage you deal.', max: 3 },
   blades:   { name: 'Orbiting Blades', icon: '🌀', desc: 'Blades circle you, shredding anything they touch.', max: 3 },
@@ -216,9 +234,24 @@ function selectStartBoon(save, id) {
 // ---------- synthesized SFX (WebAudio only, zero external files) ----------
 // Lazy AudioContext (created on first user gesture). All calls are safe
 // no-ops when audio is unavailable (test env) or muted.
+// ---------- haptics (guarded no-op where unsupported) ----------
+function haptic(p) {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(p);
+  } catch (e) {}
+}
+
 const AudioFX = (function () {
   const MUTE_KEY = 'neon-crypt-descent-muted';
-  let ac = null, master = null, muted = false;
+  let ac = null, master = null, lp = null, muted = false;
+  // low-pass muffle state (HP < 30%): recorded even without an AudioContext
+  let muffled = false, lastFrac = 1;
+  // pentatonic gold chime: climbs the scale on consecutive pickups, resets after a gap
+  const PENTA = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+  let goldStep = 0, lastGoldAt = 0;
+  // synthwave music loop (oscillator-based, quiet, ducks between rooms)
+  let musicGain = null, musicTimer = null, musicStep = 0, musicMode = 'calm';
+  const BASS_LINE = [55, 55, 65.41, 49, 55, 55, 82.41, 73.42];
   try { muted = (typeof localStorage !== 'undefined') && localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { muted = false; }
   const lastPlay = {};
   const THROTTLE = { hit: 0.07, gold: 0.05 };
@@ -231,13 +264,19 @@ const AudioFX = (function () {
         ac = new AC();
         master = ac.createGain();
         master.gain.value = 0.45;
-        master.connect(ac.destination);
+        // SFX bus -> low-pass (muffle under 30% HP) -> speakers
+        lp = ac.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 20000;
+        master.connect(lp);
+        lp.connect(ac.destination);
+        startMusic();
       }
       if (ac.state === 'suspended') ac.resume();
       return true;
     } catch (e) { return false; }
   }
-  function tone(freq, dur, type, vol, slideTo, delay) {
+  function tone(freq, dur, type, vol, slideTo, delay, dest) {
     if (!ac) return;
     const t0 = ac.currentTime + (delay || 0);
     const o = ac.createOscillator(), g = ac.createGain();
@@ -246,8 +285,53 @@ const AudioFX = (function () {
     if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
     g.gain.setValueAtTime(vol || 0.2, t0);
     g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-    o.connect(g); g.connect(master);
+    o.connect(g); g.connect(dest || master);
     o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  // --- synthwave music: quiet bass pulse + shimmer, 8-step loop, ducks between rooms ---
+  function startMusic() {
+    if (!ac || musicTimer) return;
+    try {
+      musicGain = ac.createGain();
+      musicGain.gain.value = musicMode === 'play' ? 0.05 : 0.02;
+      musicGain.connect(master);
+      musicTimer = setInterval(musicTick, 240);
+    } catch (e) { musicTimer = null; }
+  }
+  function musicTick() {
+    if (!ac || muted || !musicGain) return;
+    try {
+      const f = BASS_LINE[musicStep % BASS_LINE.length];
+      tone(f, 0.22, 'sawtooth', 0.05, 0, 0, musicGain);
+      if (musicStep % 2 === 0) tone(f * 4, 0.16, 'sine', 0.025, 0, 0, musicGain);
+      musicStep++;
+    } catch (e) {}
+  }
+  function setMusicMode(mode) {
+    musicMode = mode;
+    if (ac && musicGain) {
+      try { musicGain.gain.setTargetAtTime(mode === 'play' ? 0.05 : 0.02, ac.currentTime, 0.5); } catch (e) {}
+    }
+  }
+  // --- low-pass muffle: HP below 30% dulls everything, clears above it ---
+  function setHpFrac(frac) {
+    lastFrac = frac;
+    muffled = frac < 0.3;
+    if (ac && lp) {
+      try {
+        const target = muffled ? 400 + (frac / 0.3) * 800 : 20000;
+        lp.frequency.setTargetAtTime(target, ac.currentTime, 0.2);
+      } catch (e) {}
+    }
+  }
+  // --- pentatonic gold chime: consecutive pickups climb the scale ---
+  function nextGoldNote() {
+    const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    if (now - lastGoldAt > 1200) goldStep = 0;
+    lastGoldAt = now;
+    const f = PENTA[goldStep % PENTA.length];
+    goldStep++;
+    return f;
   }
   function noise(dur, vol, freq) {
     if (!ac) return;
@@ -270,10 +354,12 @@ const AudioFX = (function () {
     const th = THROTTLE[name] || 0;
     if (th > 0 && lastPlay[name] && now - lastPlay[name] < th * 1000) return;
     lastPlay[name] = now;
+    let goldFreq = 0;
+    if (name === 'gold') goldFreq = nextGoldNote(); // step advances even without audio (testable)
     if (!ensure()) return;
     try {
       if (name === 'hit') { tone(220, 0.07, 'square', 0.14, 90); noise(0.05, 0.08, 2400); }
-      else if (name === 'gold') { tone(880, 0.07, 'sine', 0.16); tone(1318, 0.09, 'sine', 0.14, 0, 0.05); }
+      else if (name === 'gold') { tone(goldFreq || 880, 0.09, 'sine', 0.16); tone((goldFreq || 880) * 2, 0.07, 'sine', 0.08, 0, 0.03); }
       else if (name === 'boon') { tone(523, 0.1, 'sine', 0.18); tone(659, 0.1, 'sine', 0.18, 0, 0.07); tone(784, 0.12, 'sine', 0.18, 0, 0.14); tone(1046, 0.16, 'sine', 0.16, 0, 0.21); }
       else if (name === 'warn') { tone(110, 0.16, 'sawtooth', 0.16, 82); tone(110, 0.16, 'sawtooth', 0.16, 82, 0.2); }
       else if (name === 'death') { tone(400, 0.6, 'sine', 0.22, 55); noise(0.4, 0.18, 700); }
@@ -290,13 +376,23 @@ const AudioFX = (function () {
     init: ensure,
     play: play,
     toggleMute: toggleMute,
-    isMuted: function () { return muted; }
+    isMuted: function () { return muted; },
+    setHpFrac: setHpFrac,
+    isMuffled: function () { return muffled; },
+    setMusicMode: setMusicMode,
+    getMusicMode: function () { return musicMode; },
+    goldStep: function () { return goldStep; }
   };
 })();
 function sfxPlay(name) { AudioFX.play(name); }
 function sfxInit() { AudioFX.init(); }
 function sfxToggleMute() { return AudioFX.toggleMute(); }
 function sfxIsMuted() { return AudioFX.isMuted(); }
+function sfxSetHpFrac(f) { AudioFX.setHpFrac(f); }
+function sfxIsMuffled() { return AudioFX.isMuffled(); }
+function sfxSetMusicMode(m) { AudioFX.setMusicMode(m); }
+function sfxGetMusicMode() { return AudioFX.getMusicMode(); }
+function sfxGoldStep() { return AudioFX.goldStep(); }
 </script>
 
 <script>
@@ -326,7 +422,9 @@ function newRun(save, W, H) {
     // polish state (visual/feel only — no gameplay numbers)
     hitStop: 0, hurtT: 0, camX: 0, camY: 0,
     clearFx: 0, boonFx: 0, comboMile: 0, comboPop: 0,
-    embers: [], bladeA: 0
+    embers: [], bladeA: 0,
+    // UX pass state: player ribbon trail, explosion ripples, clear zoom pulse
+    trail: [], ripples: [], zoomPulse: 0
   };
   // ambient drifting embers (background life, purely visual)
   const EMBER_COLORS = ['#00f0ff', '#ff2bd6', '#ffd319', '#a6ff00'];
@@ -344,15 +442,31 @@ function newRun(save, W, H) {
 
 // ---------- room generation ----------
 // Room n: obstacles + enemy spawn list. Elites on rooms 3, 6, 9.
+// Obstacles snap to the 46px arena grid and keep a minimum 150px
+// center-to-center spacing, so no two cover rectangles ever overlap.
+const GRID = 46;
 function genRoom(n, rng, W, H) {
   rng = rng || Math.random;
   const obstacles = [];
   const nOb = randi(3, 6, rng);
-  for (let i = 0; i < nOb; i++) {
+  let tries = 0;
+  while (obstacles.length < nOb && tries < 80) {
+    tries++;
     const w = rand(46, 110, rng), h = rand(46, 110, rng);
-    const x = rand(24, W - w - 24, rng), y = rand(120, H - h - 140, rng);
+    const minX = GRID, maxX = Math.max(minX, Math.floor((W - w - 24) / GRID) * GRID);
+    const minY = GRID * 2, maxY = Math.max(minY, Math.floor((H - h - 140) / GRID) * GRID);
+    const x = minX + Math.floor(rng() * (Math.floor((maxX - minX) / GRID) + 1)) * GRID;
+    const y = minY + Math.floor(rng() * (Math.floor((maxY - minY) / GRID) + 1)) * GRID;
     // keep the player spawn (bottom-center) clear
     if (Math.abs(x + w / 2 - W / 2) < 90 && y + h > H * 0.6) continue;
+    // minimum spacing + no overlap (12px gap) against every placed obstacle
+    let ok = true;
+    for (const o of obstacles) {
+      const dx = (x + w / 2) - (o.x + o.w / 2), dy = (y + h / 2) - (o.y + o.h / 2);
+      if (Math.hypot(dx, dy) < 150) { ok = false; break; }
+      if (x < o.x + o.w + 12 && x + w + 12 > o.x && y < o.y + o.h + 12 && y + h + 12 > o.y) { ok = false; break; }
+    }
+    if (!ok) continue;
     obstacles.push({ x: x, y: y, w: w, h: h });
   }
   const spawns = [];
@@ -411,7 +525,8 @@ function makeEnemy(type, x, y, room, elite) {
     speed: base.speed * (elite ? 0.9 : 1) * rand(0.92, 1.08),
     dmg: Math.round(base.dmg * dmgMul * (elite ? 1.4 : 1)),
     color: base.color, flash: 0, hitCd: 0, shootCd: rand(1, 2.2),
-    bladeCd: 0, fireCd: 0, angle: 0, wob: rand(0, TAU)
+    bladeCd: 0, fireCd: 0, angle: 0, wob: rand(0, TAU),
+    spawnT: 0.5, squash: 0, charging: false
   };
   if (elite) e.r = base.r * 1.5;
   return e;
@@ -424,7 +539,7 @@ function makeBoss(x, y) {
     hp: 850, maxHp: 850, speed: 55, dmg: 18, color: '#ff2bd6',
     flash: 0, hitCd: 0, bladeCd: 0, fireCd: 0, angle: 0, wob: 0,
     phase: 1, attackTimer: 2.0, state: 'idle', stateT: 0,
-    spiralA: 0, dashX: 0, dashY: 0
+    spiralA: 0, dashX: 0, dashY: 0, spawnT: 0.5, squash: 0
   };
 }
 function bossPhase(boss) {
@@ -473,7 +588,11 @@ function applyBoon(st, id) {
 
 // ---------- juice helpers ----------
 function addFloat(st, x, y, txt, color, size) {
-  st.floats.push({ x: x, y: y, txt: txt, color: color, size: size || 16, life: 0.9, maxLife: 0.9 });
+  // physics: quick scale-up pop, slight outward arc, fade — color codes the hit
+  st.floats.push({
+    x: x, y: y, txt: txt, color: color, size: size || 16,
+    life: 0.9, maxLife: 0.9, vx: rand(-24, 24), vy: -70
+  });
   if (st.floats.length > 40) st.floats.shift();
 }
 function addParts(st, x, y, color, n, speed) {
@@ -495,6 +614,22 @@ function spawnBurst(st, x, y, color, n, speed, type) {
     st.parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, color: color, life: rand(0.25, 0.6), maxLife: 0.6, r: rand(1.5, 3.5), type: type || 'dot' });
   }
 }
+function spawnShards(st, x, y, color, n) {
+  for (let i = 0; i < n; i++) {
+    if (st.parts.length >= PART_CAP) st.parts.shift();
+    const a = rand(0, TAU);
+    const s = rand(120, 320);
+    st.parts.push({
+      x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+      color: color, life: rand(0.3, 0.55), maxLife: 0.55,
+      r: rand(4, 9), rot: rand(0, TAU), vr: rand(-9, 9), type: 'shard'
+    });
+  }
+}
+function addRipple(st, x, y, maxR) {
+  st.ripples.push({ x: x, y: y, r: 12, maxR: maxR || 180, life: 0.6, maxLife: 0.6 });
+  if (st.ripples.length > 6) st.ripples.shift();
+}
 function addRing(st, x, y, color, r0, r1, life) {
   if (st.parts.length >= PART_CAP) st.parts.shift();
   st.parts.push({ x: x, y: y, vx: 0, vy: 0, color: color, life: life || 0.5, maxLife: life || 0.5, r: r0, r0: r0, r1: r1 || 90, type: 'ring' });
@@ -508,8 +643,8 @@ function bumpCombo(st) {
   if ((st.combo === 10 || st.combo === 25 || st.combo === 50) && st.comboMile !== st.combo) {
     st.comboMile = st.combo;
     st.comboPop = 1.0;
-    addFloat(st, st.W / 2, st.H * 0.3, 'COMBO x' + st.combo + '!', '#ff2bd6', 26);
-    spawnBurst(st, st.player.x, st.player.y, '#ff2bd6', 10, 200, 'spark');
+    addFloat(st, st.W / 2, st.H * 0.3, 'COMBO x' + st.combo + '!', '#00f0ff', 26);
+    spawnBurst(st, st.player.x, st.player.y, '#00f0ff', 10, 200, 'spark');
   }
 }
 function goldMult(st) { return 1 + Math.min(st.combo, 50) * 0.02; }
@@ -526,7 +661,7 @@ function nearestEnemy(st, x, y, maxD) {
   return best;
 }
 
-function damageEnemy(st, e, dmg, srcX, srcY) {
+function damageEnemy(st, e, dmg, srcX, srcY, opts) {
   if (!e || e.hp <= 0) return;
   // shield-bearer: frontal arc blocks 75% (facing = angle toward player)
   if (e.type === 'shield' && srcX !== undefined) {
@@ -535,8 +670,13 @@ function damageEnemy(st, e, dmg, srcX, srcY) {
   }
   e.hp -= dmg;
   e.flash = 0.09;
+  e.squash = 1; // squash-and-stretch on hit
   st.dmgDealt += dmg;
-  addFloat(st, e.x + rand(-8, 8), e.y - e.r - 6, String(Math.round(dmg)), '#ffffff', dmg >= 30 ? 20 : 15);
+  const isCrit = !!(opts && opts.crit);
+  const fSize = isCrit ? 22 : (dmg >= 30 ? 20 : 15);
+  addFloat(st, e.x + rand(-8, 8), e.y - e.r - 6,
+    isCrit ? Math.round(dmg) + '!' : String(Math.round(dmg)),
+    isCrit ? '#ffd319' : '#ffffff', fSize);
   bumpCombo(st);
   // lifesteal
   const ls = st.boons.lifesteal || 0;
@@ -551,8 +691,13 @@ function killEnemy(st, e) {
   st.kills++;
   addParts(st, e.x, e.y, e.color, e.elite ? 26 : 12, 260);
   spawnBurst(st, e.x, e.y, '#ffffff', e.elite ? 8 : 4, 320, 'spark');
+  spawnShards(st, e.x, e.y, e.color, e.elite ? 12 : 6); // directional neon shards
   addRing(st, e.x, e.y, e.color, e.r * 0.5, e.elite ? 120 : 70, 0.45);
-  if (e.elite) st.hitStop = Math.max(st.hitStop || 0, 0.06); // elite kill micro-freeze
+  if (e.elite) {
+    st.hitStop = Math.max(st.hitStop || 0, 0.035); // elite shatter hit-stop: 35ms
+    addRipple(st, e.x, e.y, 170); // grid ripple around the explosion
+  }
+  haptic(12); // subtle tick on a kill
   addShake(st, e.elite ? 0.35 : 0.12);
   // gold drops
   const coins = e.type === 'boss' ? 20 : e.elite ? 5 : randi(1, 3);
@@ -584,6 +729,7 @@ function playerHit(st, dmg) {
   p.iframes = 0.6;
   st.combo = 0;
   st.comboTimer = 0;
+  haptic(70); // heavier thump on taking damage
   st.hurtT = 0.55; // damage vignette
   st.hitStop = Math.max(st.hitStop || 0, 0.05); // hurt micro-freeze
   sfxPlay('hit');
@@ -605,10 +751,11 @@ function fireAutoAttack(st) {
   const a = angTo(p.x, p.y, target.x, target.y);
   p.angle = a;
   const ric = st.boons.ricochet || 0;
+  const crit = Math.random() < 0.10; // 10% crit, x2 damage (base numbers unchanged)
   st.bullets.push({
     x: p.x + Math.cos(a) * (p.r + 6), y: p.y + Math.sin(a) * (p.r + 6),
     vx: Math.cos(a) * p.projSpeed, vy: Math.sin(a) * p.projSpeed,
-    r: 5, dmg: p.dmg, bounces: ric, hitSet: [], life: 1.2
+    r: 5, dmg: crit ? p.dmg * 2 : p.dmg, bounces: ric, hitSet: [], life: 1.2, crit: crit
   });
   // chain lightning: first hit also arcs (applied on impact in updateBullets)
 }
@@ -630,7 +777,7 @@ function chainLightning(st, fromE, dmg) {
     if (!best) break;
     hitAlready.push(best);
     damageEnemy(st, best, dmg * 0.5, from.x, from.y);
-    addFloat(st, best.x, best.y - best.r - 18, '⚡', '#a6ff00', 16);
+    addFloat(st, best.x, best.y - best.r - 18, '⚡', '#7df9ff', 16);
     from = best;
   }
 }
@@ -700,6 +847,23 @@ function update(st, dt, input) {
     em.x += Math.sin(st.time * 0.5 + em.drift) * 6 * dt;
     if (em.y < -4) { em.y = st.H + 4; em.x = rand(0, st.W); }
   }
+  // ---- player ribbon trail (tapered, cool cyan) ----
+  if (p.moving && p.rollT <= 0) {
+    st.trail.push({ x: p.x, y: p.y, life: 0.35, maxLife: 0.35 });
+    if (st.trail.length > 16) st.trail.shift();
+  }
+  for (let i = st.trail.length - 1; i >= 0; i--) {
+    st.trail[i].life -= dt;
+    if (st.trail[i].life <= 0) st.trail.splice(i, 1);
+  }
+  // ---- ripples + zoom pulse decay ----
+  for (let i = st.ripples.length - 1; i >= 0; i--) {
+    st.ripples[i].life -= dt;
+    if (st.ripples[i].life <= 0) st.ripples.splice(i, 1);
+  }
+  st.zoomPulse = Math.max(0, (st.zoomPulse || 0) - dt * 1.2);
+  // ---- audio state: low-HP muffle follows player HP ----
+  sfxSetHpFrac(p.hp / p.maxHp);
 
   // ---- player movement / dodge roll ----
   if (input && input.roll && p.rollCd <= 0 && p.rollT <= 0) {
@@ -785,12 +949,17 @@ function update(st, dt, input) {
   for (const e of st.enemies.slice()) {
     if (e.hp <= 0) continue;
     e.flash = Math.max(0, e.flash - dt);
+    e.squash = Math.max(0, (e.squash || 0) - dt * 6);
+    // spawn portal: materializing enemies can't move, shoot, or touch you yet
+    if (e.spawnT > 0) { e.spawnT -= dt; continue; }
     e.hitCd = Math.max(0, e.hitCd - dt);
     e.shootCd -= dt;
     const d = Math.hypot(p.x - e.x, p.y - e.y);
     const a = Math.atan2(p.y - e.y, p.x - e.x);
     e.angle = a;
     if (e.type === 'shooter') {
+      // charging ring in the last 0.5s before firing — every shot is telegraphed
+      e.charging = e.shootCd <= 0.5 && e.shootCd > 0 && d < 420;
       if (d > 250) { e.x += Math.cos(a) * e.speed * dt; e.y += Math.sin(a) * e.speed * dt; }
       else if (d < 170) { e.x -= Math.cos(a) * e.speed * 0.8 * dt; e.y -= Math.sin(a) * e.speed * 0.8 * dt; }
       if (e.shootCd <= 0 && d < 420) {
@@ -850,7 +1019,8 @@ function update(st, dt, input) {
         if (e.hp <= 0 || b.hitSet.indexOf(e) !== -1) continue;
         if (dist2(b.x, b.y, e.x, e.y) < (b.r + e.r) * (b.r + e.r)) {
           b.hitSet.push(e);
-          damageEnemy(st, e, b.dmg, b.x - b.vx * 0.05, b.y - b.vy * 0.05);
+          damageEnemy(st, e, b.dmg, b.x - b.vx * 0.05, b.y - b.vy * 0.05, { crit: b.crit });
+          addShake(st, 0.06); // tiny nudge on a hit
           chainLightning(st, e, b.dmg);
           spawnBurst(st, b.x, b.y, '#00f0ff', 5, 200, 'spark');
           sfxPlay('hit');
@@ -900,7 +1070,8 @@ function update(st, dt, input) {
       st.goldEarned += val;
       addFloat(st, g.x, g.y - 10, '+' + val, '#ffd319', 14);
       spawnBurst(st, g.x, g.y, '#ffd319', 4, 120, 'spark');
-      sfxPlay('gold');
+      sfxPlay('gold'); // pentatonic chime climbs with consecutive pickups
+      haptic(6); // subtle tick on pickup
       st.pickups.splice(i, 1);
     }
   }
@@ -911,6 +1082,7 @@ function update(st, dt, input) {
     q.life -= dt;
     q.x += q.vx * dt; q.y += q.vy * dt;
     q.vx *= 0.96; q.vy *= 0.96;
+    if (q.type === 'shard') q.rot = (q.rot || 0) + (q.vr || 0) * dt;
     if (q.type === 'ring') { // expand toward r1 as it fades
       const prog = 1 - Math.max(0, q.life) / q.maxLife;
       q.r = (q.r0 || 0) + ((q.r1 || 90) - (q.r0 || 0)) * prog;
@@ -920,7 +1092,9 @@ function update(st, dt, input) {
   for (let i = st.floats.length - 1; i >= 0; i--) {
     const f = st.floats[i];
     f.life -= dt;
-    f.y -= 42 * dt;
+    f.vy += 26 * dt; // slight gravity: numbers arc outward, then settle
+    f.x += (f.vx || 0) * dt;
+    f.y += f.vy * dt;
     if (f.life <= 0) st.floats.splice(i, 1);
   }
   if (st.comboTimer > 0) {
@@ -938,8 +1112,13 @@ function update(st, dt, input) {
   // ---- room flow ----
   if (!st.bossRoom && !st.roomCleared && st.enemies.length === 0) {
     st.roomCleared = true;
-    st.clearT = 0.9;
-    st.clearFx = 1.2; // transition flourish
+    st.clearT = 1.4; // a beat to breathe before the boon pick appears
+    st.clearFx = 1.8; // transition flourish (outlasts the beat)
+    st.banner = 'ROOM CLEAR';
+    st.bannerT = 1.4;
+    st.zoomPulse = 1; // brief camera zoom pulse on clear
+    addShake(st, 0.4); // heavier punch on room clear
+    addRipple(st, st.W / 2, st.H * 0.42, 200);
     addRing(st, st.W / 2, st.H * 0.42, '#a6ff00', 10, 190, 0.9);
     addRing(st, st.W / 2, st.H * 0.42, '#00f0ff', 6, 130, 0.7);
     sfxPlay('clear');
@@ -963,6 +1142,8 @@ function update(st, dt, input) {
 function updateBoss(st, dt) {
   const boss = st.boss;
   if (!boss || boss.hp <= 0) return;
+  boss.squash = Math.max(0, (boss.squash || 0) - dt * 6);
+  if (boss.spawnT > 0) { boss.spawnT -= dt; return; } // boss materializes through a portal
   const p = st.player;
   const phase = bossPhase(boss);
   if (phase !== boss.phase) {
@@ -972,6 +1153,7 @@ function updateBoss(st, dt) {
     st.banner = 'PHASE ' + phase;
     st.bannerT = 1.4;
     st.hitStop = Math.max(st.hitStop || 0, 0.08);
+    addRipple(st, boss.x, boss.y, 180);
     addRing(st, boss.x, boss.y, '#ff2bd6', boss.r, 170, 0.6);
     sfxPlay('phase');
     addShake(st, 0.5);
@@ -1118,6 +1300,22 @@ function enemyPath(ctx, e, t) {
 function drawEnemy(ctx, e, t) {
   ctx.save();
   ctx.translate(e.x, e.y);
+  // spawn portal: glowing ring while the enemy materializes (0.5s telegraph)
+  if (e.spawnT > 0) {
+    const a = clamp(e.spawnT / 0.5, 0, 1);
+    ctx.globalAlpha = 0.35 + 0.45 * a;
+    ctx.strokeStyle = e.color; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, e.r * (1.7 - a * 0.5), 0, TAU); ctx.stroke();
+    ctx.globalAlpha = 0.5 * a;
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, e.r * 0.6, (t || 0) * 3, (t || 0) * 3 + Math.PI * 1.2); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    return;
+  }
+  // squash-and-stretch on hit (squash decays in update)
+  const sq = e.squash || 0;
+  if (sq > 0.01) ctx.scale(1 + 0.25 * sq, 1 - 0.2 * sq);
   const flash = e.flash > 0;
   const body = flash ? '#ffffff' : e.color;
   // 1) halo pass — wide faint stroke of the silhouette (layered neon glow)
@@ -1162,6 +1360,14 @@ function drawEnemy(ctx, e, t) {
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.arc(0, 0, e.r * 0.18, 0, TAU); ctx.fill();
   }
+  // shooter charging ring — the 0.5s tell before it fires
+  if (e.type === 'shooter' && e.charging) {
+    const frac = clamp((e.shootCd || 0) / 0.5, 0, 1);
+    ctx.globalAlpha = 0.5 + 0.4 * Math.sin((t || 0) * 16);
+    ctx.strokeStyle = '#ff9f1c'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, e.r + 6 + frac * 14, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
   // elite aura — pulsing gold ring
   if (e.elite && e.type !== 'boss') {
     const pulse = 6 + Math.sin((t || 0) * 4 + e.wob) * 2;
@@ -1180,9 +1386,19 @@ function drawEnemy(ctx, e, t) {
   ctx.restore();
 }
 
+// sharp geometric typeface feel from the system stack only (no external fonts)
+const GF = '"Avenir Next","Century Gothic",Futura,"Segoe UI",system-ui,sans-serif';
+
 function draw(st, ctx) {
   const W = st.W, H = st.H;
   ctx.save();
+  // camera zoom pulse on ROOM CLEAR (render-only, gameplay coords untouched)
+  const zoom = 1 + 0.05 * (st.zoomPulse || 0);
+  if (zoom > 1.001) {
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-W / 2, -H / 2);
+  }
   // smooth camera follow + impact shake (render-only)
   const sh = st.shake > 0 ? st.shake * st.shake * 12 : 0;
   ctx.translate(-(st.camX || 0) + (sh ? rand(-sh, sh) : 0), -(st.camY || 0) + (sh ? rand(-sh, sh) : 0));
@@ -1221,10 +1437,21 @@ function draw(st, ctx) {
   for (let x = 0; x <= W; x += 46) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
   for (let y = 0; y <= H; y += 46) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
   ctx.stroke();
+  // grid ripples — expanding rings where explosions happened
+  for (const rp of st.ripples || []) {
+    const prog = 1 - clamp(rp.life / rp.maxLife, 0, 1);
+    const rr2 = rp.r + (rp.maxR - rp.r) * prog;
+    ctx.globalAlpha = (1 - prog) * 0.45;
+    ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(rp.x, rp.y, rr2, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = (1 - prog) * 0.25;
+    ctx.beginPath(); ctx.arc(rp.x, rp.y, rr2 * 0.7, 0, TAU); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
   // arena border
   ctx.strokeStyle = 'rgba(0,240,255,0.45)';
   ctx.lineWidth = 2;
-  ctx.strokeRect(6, 52, W - 12, H - 58);
+  ctx.strokeRect(6, 62, W - 12, H - 68);
 
   // obstacles
   for (const o of st.obstacles) {
@@ -1234,11 +1461,11 @@ function draw(st, ctx) {
     ctx.lineWidth = 2;
     ctx.strokeRect(o.x, o.y, o.w, o.h);
   }
-  // fire patches
+  // frost-trail patches (player effect — cool cyan/blue only)
   for (const f of st.firePatches) {
-    ctx.fillStyle = 'rgba(255,80,0,' + (0.16 + 0.1 * Math.sin(st.time * 9)) + ')';
+    ctx.fillStyle = 'rgba(0,180,255,' + (0.16 + 0.1 * Math.sin(st.time * 9)) + ')';
     ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,159,28,0.6)';
+    ctx.strokeStyle = 'rgba(125,249,255,0.6)';
     ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.stroke();
   }
   // gold pickups
@@ -1266,6 +1493,15 @@ function draw(st, ctx) {
       ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, TAU); ctx.fill(); ctx.stroke();
     }
   }
+  // shooter aim lines — faint, only while the shot is charging
+  for (const e of st.enemies) {
+    if (e.type === 'shooter' && e.charging) {
+      ctx.globalAlpha = 0.18;
+      ctx.strokeStyle = '#ff9f1c'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(st.player.x, st.player.y); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
   // enemies + boss
   for (const e of st.enemies) drawEnemy(ctx, e, st.time);
   if (st.boss) drawEnemy(ctx, st.boss, st.time);
@@ -1275,7 +1511,7 @@ function draw(st, ctx) {
   if (bladeLvl > 0 && st.mode === 'playing') {
     const n = 1 + bladeLvl;
     const a0 = st.bladeA || 0;
-    ctx.fillStyle = '#a6ff00';
+    ctx.fillStyle = '#00f0ff';
     for (let b = 0; b < n; b++) {
       const a = a0 + (b * TAU) / n;
       const bx = st.player.x + Math.cos(a) * 66, by = st.player.y + Math.sin(a) * 66;
@@ -1287,6 +1523,19 @@ function draw(st, ctx) {
     }
   }
 
+  // player ribbon trail — smooth tapered glowing ribbon (cool cyan)
+  if (st.trail && st.trail.length > 1) {
+    ctx.lineCap = 'round';
+    for (let i = 1; i < st.trail.length; i++) {
+      const a = st.trail[i - 1], b = st.trail[i];
+      const f = i / st.trail.length; // 0 = oldest/thinnest, 1 = newest/widest
+      ctx.globalAlpha = 0.12 + 0.4 * f * clamp(a.life / a.maxLife, 0, 1);
+      ctx.strokeStyle = '#00f0ff';
+      ctx.lineWidth = 2 + 10 * f;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
   // player
   const p = st.player;
   if (st.mode === 'playing' || st.mode === 'boon') {
@@ -1348,6 +1597,14 @@ function draw(st, ctx) {
       ctx.strokeStyle = q.color; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(q.x, q.y);
       ctx.lineTo(q.x - q.vx * 0.03, q.y - q.vy * 0.03); ctx.stroke();
+    } else if (q.type === 'shard') {
+      ctx.globalAlpha = al;
+      ctx.fillStyle = q.color;
+      ctx.save();
+      ctx.translate(q.x, q.y);
+      ctx.rotate(q.rot || 0);
+      ctx.fillRect(-q.r, -1.5, q.r * 2, 3);
+      ctx.restore();
     } else {
       ctx.globalAlpha = al;
       ctx.fillStyle = q.color;
@@ -1355,14 +1612,20 @@ function draw(st, ctx) {
     }
   }
   ctx.globalAlpha = 1;
-  // floating numbers (soft glow)
+  // floating numbers — quick scale-up pop, outward arc, fade (color-coded)
   ctx.textAlign = 'center';
   for (const f of st.floats) {
+    const age = f.maxLife - f.life;
+    const pop = age < 0.12 ? 1.6 - (age / 0.12) * 0.6 : 1; // 1.6 -> 1.0 in 120ms
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    ctx.scale(pop, pop);
     ctx.globalAlpha = clamp(f.life / f.maxLife, 0, 1);
-    ctx.font = '700 ' + f.size + 'px "Segoe UI", system-ui, sans-serif';
+    ctx.font = '700 ' + f.size + 'px ' + GF;
     ctx.shadowColor = f.color; ctx.shadowBlur = 8;
     ctx.fillStyle = f.color;
-    ctx.fillText(f.txt, f.x, f.y);
+    ctx.fillText(f.txt, 0, 0);
+    ctx.restore();
   }
   ctx.shadowBlur = 0;
   ctx.globalAlpha = 1;
@@ -1407,8 +1670,12 @@ function draw(st, ctx) {
   }
 
   // ---- HUD (no shake) ----
+  // Row 1 (y 10-26): HP bar left, gold right. Row 2 (y 30-42): combo left,
+  // room pips centered. Boss bar sits on row 3 (y 48-58) when it exists.
+  // letterSpacing is guarded: harmless where unsupported (e.g. test stubs).
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '2px';
   ctx.textAlign = 'left';
-  ctx.font = '700 13px "Segoe UI", system-ui, sans-serif';
+  ctx.font = '700 13px ' + GF;
   // HP bar — rounded, gradient fill, glow frame
   const hpW = Math.min(180, W * 0.44);
   const hpGrad = ctx.createLinearGradient(10, 0, 10 + hpW, 0);
@@ -1426,32 +1693,45 @@ function draw(st, ctx) {
   ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 6;
   ctx.fillText(Math.ceil(p.hp) + ' / ' + p.maxHp, 14, 22);
   ctx.shadowBlur = 0;
-  // room + gold (gold glow)
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffd319';
-  ctx.font = '700 14px "Segoe UI", system-ui, sans-serif';
-  ctx.shadowColor = '#ffd319'; ctx.shadowBlur = 8;
-  ctx.fillText(st.bossRoom ? 'BOSS' : 'ROOM ' + st.room + '/' + st.roomsTotal, W / 2, 22);
+  // gold (top right, gold glow)
   ctx.textAlign = 'right';
+  ctx.fillStyle = '#ffd319';
+  ctx.font = '700 14px ' + GF;
+  ctx.shadowColor = '#ffd319'; ctx.shadowBlur = 8;
   ctx.fillText('◈ ' + Math.round(st.goldEarned), W - 12, 22);
   ctx.shadowBlur = 0;
   ctx.textAlign = 'left';
-  // combo meter — rounded, magenta gradient
+  // room progress — sleek pips, centered on row 2 (never behind the HP bar)
+  if (!st.bossRoom) {
+    for (let i = 0; i < st.roomsTotal; i++) {
+      const px = W / 2 - (st.roomsTotal - 1) * 7 + i * 14;
+      ctx.beginPath(); ctx.arc(px, 37, 4, 0, TAU);
+      if (i < st.room - 1) { ctx.fillStyle = '#00b7ff'; ctx.fill(); }
+      else if (i === st.room - 1) {
+        ctx.fillStyle = '#00f0ff';
+        ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 8;
+        ctx.fill(); ctx.shadowBlur = 0;
+      } else {
+        ctx.strokeStyle = 'rgba(0,240,255,0.4)'; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+    }
+  }
+  // combo meter — rounded, cool cyan gradient (warm reserved for enemies)
   if (st.combo >= 2) {
     const cw = 110;
     const cg = ctx.createLinearGradient(10, 0, 10 + cw, 0);
-    cg.addColorStop(0, '#ff2bd6');
-    cg.addColorStop(1, '#a200ff');
-    rr(ctx, 10, 32, cw, 14, 7);
+    cg.addColorStop(0, '#00f0ff');
+    cg.addColorStop(1, '#0077ff');
+    rr(ctx, 10, 30, cw, 14, 7);
     ctx.fillStyle = 'rgba(0,0,0,.55)';
     ctx.fill();
-    rr(ctx, 10, 32, cw * clamp(st.comboTimer / 2.5, 0, 1), 14, 7);
+    rr(ctx, 10, 30, cw * clamp(st.comboTimer / 2.5, 0, 1), 14, 7);
     ctx.fillStyle = cg;
     ctx.fill();
     ctx.fillStyle = '#fff';
-    ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
-    ctx.shadowColor = '#ff2bd6'; ctx.shadowBlur = 6;
-    ctx.fillText('COMBO x' + st.combo, 14, 43);
+    ctx.font = '700 12px ' + GF;
+    ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 6;
+    ctx.fillText('COMBO x' + st.combo, 14, 41);
     ctx.shadowBlur = 0;
   }
   // combo milestone popup (big, pulsing, center screen)
@@ -1462,45 +1742,45 @@ function draw(st, ctx) {
     ctx.translate(W / 2, H * 0.3);
     ctx.scale(scale, scale);
     ctx.globalAlpha = clamp(st.comboPop, 0, 1);
-    ctx.font = '800 30px "Segoe UI", system-ui, sans-serif';
+    ctx.font = '800 30px ' + GF;
     ctx.textAlign = 'center';
-    ctx.shadowColor = '#ff2bd6'; ctx.shadowBlur = 18;
-    ctx.fillStyle = '#ff2bd6';
+    ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 18;
+    ctx.fillStyle = '#00f0ff';
     ctx.fillText('COMBO x' + st.comboMile + '!', 0, 0);
     ctx.restore();
     ctx.textAlign = 'left';
   }
-  // boss HP bar — gradient, phase tick marks, glowing label
+  // boss HP bar — gradient, phase tick marks, glowing label (row 3)
   if (st.boss) {
     const bw = W - 40;
     const bg = ctx.createLinearGradient(20, 0, 20 + bw, 0);
     bg.addColorStop(0, '#ff2bd6');
     bg.addColorStop(1, '#a200ff');
-    rr(ctx, 20, 34, bw, 10, 5);
+    rr(ctx, 20, 48, bw, 10, 5);
     ctx.fillStyle = 'rgba(0,0,0,.6)';
     ctx.fill();
-    rr(ctx, 20, 34, bw * clamp(st.boss.hp / st.boss.maxHp, 0, 1), 10, 5);
+    rr(ctx, 20, 48, bw * clamp(st.boss.hp / st.boss.maxHp, 0, 1), 10, 5);
     ctx.fillStyle = bg;
     ctx.fill();
     ctx.strokeStyle = '#ff2bd6'; ctx.lineWidth = 1.5;
-    rr(ctx, 20, 34, bw, 10, 5); ctx.stroke();
+    rr(ctx, 20, 48, bw, 10, 5); ctx.stroke();
     // phase ticks at 66% / 33%
     ctx.strokeStyle = 'rgba(4,5,13,0.9)'; ctx.lineWidth = 2;
     for (const f of [0.66, 0.33]) {
-      ctx.beginPath(); ctx.moveTo(20 + bw * f, 32); ctx.lineTo(20 + bw * f, 46); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(20 + bw * f, 46); ctx.lineTo(20 + bw * f, 60); ctx.stroke();
     }
     ctx.fillStyle = '#ffd7f6';
-    ctx.font = '700 11px "Segoe UI", system-ui, sans-serif';
+    ctx.font = '700 11px ' + GF;
     ctx.textAlign = 'center';
     ctx.shadowColor = '#ff2bd6'; ctx.shadowBlur = 8;
-    ctx.fillText('NEON WARDEN — PHASE ' + st.boss.phase, W / 2, 30);
+    ctx.fillText('NEON WARDEN — PHASE ' + st.boss.phase, W / 2, 44);
     ctx.shadowBlur = 0;
     ctx.textAlign = 'left';
   }
   // banner (glowing)
   if (st.bannerT > 0 && st.banner) {
     ctx.globalAlpha = clamp(st.bannerT, 0, 1);
-    ctx.font = '800 26px "Segoe UI", system-ui, sans-serif';
+    ctx.font = '800 26px ' + GF;
     ctx.textAlign = 'center';
     ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 16;
     ctx.fillStyle = '#00f0ff';
@@ -1512,13 +1792,14 @@ function draw(st, ctx) {
   // controls hint during room 1
   if (st.room === 1 && st.time < 6 && st.mode === 'playing') {
     ctx.globalAlpha = 0.75;
-    ctx.font = '13px "Segoe UI", system-ui, sans-serif';
+    ctx.font = '13px ' + GF;
     ctx.textAlign = 'center';
     ctx.fillStyle = '#8fd8ff';
     ctx.fillText('Drag to move — tap to dodge-roll', W / 2, H - 24);
     ctx.globalAlpha = 1;
     ctx.textAlign = 'left';
   }
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
 }
 </script>
 
@@ -1558,11 +1839,30 @@ function refreshMenu() {
 }
 function showMenu() {
   if (state) state.mode = 'menu';
+  sfxSetMusicMode('calm');
   hideAllOverlays();
   refreshMenu();
   show('menu');
 }
 
+// ---------- pause menu ----------
+function refreshPauseMute() {
+  const b = el('btn-pause-mute');
+  if (b) b.textContent = sfxIsMuted() ? 'SOUND: OFF' : 'SOUND: ON';
+}
+function togglePause() {
+  if (!state) return;
+  if (state.mode === 'playing') {
+    state.mode = 'paused';
+    sfxSetMusicMode('calm');
+    refreshPauseMute();
+    show('pause');
+  } else if (state.mode === 'paused') {
+    state.mode = 'playing';
+    sfxSetMusicMode('play');
+    hide('pause');
+  }
+}
 function pips(lvl) {
   let s = '';
   for (let i = 0; i < SHOP_MAX; i++) s += i < lvl ? '●' : '○';
@@ -1613,6 +1913,7 @@ function showShop() {
 }
 
 function showBoonPick(st) {
+  sfxSetMusicMode('calm'); // music ducks between rooms
   const picks = rollBoons(st);
   const box = el('boon-cards');
   if (!box) { // no DOM (test env): auto-pick first
@@ -1635,6 +1936,7 @@ function showBoonPick(st) {
       sfxPlay('boon');
       hide('boon');
       st.mode = 'playing';
+      sfxSetMusicMode('play');
       loadRoom(st, st.room + 1);
     });
     box.appendChild(card);
@@ -1647,6 +1949,7 @@ function fmtTime(s) {
   return m + ':' + (ss < 10 ? '0' : '') + ss;
 }
 function showOver(st, won) {
+  sfxSetMusicMode('calm');
   hideAllOverlays();
   const t = el('over-title');
   if (t) t.textContent = won ? 'DESCENT COMPLETE' : 'YOU DIED';
@@ -1671,6 +1974,7 @@ function showOver(st, won) {
 
 function startRun() {
   sfxInit();
+  sfxSetMusicMode('play');
   const save = loadSave();
   hideAllOverlays();
   state = newRun(save, W, H);
@@ -1714,9 +2018,15 @@ function bindInput() {
     window.addEventListener('keydown', function (e) {
       keys[e.key.toLowerCase()] = true;
       if (e.key === ' ') { rollQueued = true; if (e.preventDefault) e.preventDefault(); }
+      if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') togglePause();
     });
     window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
     window.addEventListener('resize', resize);
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden && state && state.mode === 'playing') togglePause();
+      });
+    }
   }
 }
 function keyboardInput() {
@@ -1760,6 +2070,17 @@ function init() {
   wire('btn-over-shop', showShop);
   wire('btn-shop-back', showMenu);
   wire('btn-over-menu', showMenu);
+  wire('btn-pause', togglePause);
+  wire('btn-resume', togglePause);
+  wire('btn-pause-restart', function () { hide('pause'); startRun(); });
+  wire('btn-pause-menu', function () { hide('pause'); showMenu(); });
+  wire('btn-pause-mute', function () {
+    sfxInit();
+    sfxToggleMute();
+    refreshPauseMute();
+    const mb = el('btn-mute');
+    if (mb) mb.textContent = sfxIsMuted() ? '🔇' : '🔊';
+  });
   wire('btn-buy-hp', function () { const s = loadSave(); if (buyUpgrade(s, 'hp')) refreshShop(); });
   wire('btn-buy-dmg', function () { const s = loadSave(); if (buyUpgrade(s, 'dmg')) refreshShop(); });
   const mb = el('btn-mute');
@@ -1787,7 +2108,10 @@ globalThis.NCD = {
   defaultSave: defaultSave, BOONS: BOONS, BOON_IDS: BOON_IDS,
   ENEMY_TYPES: ENEMY_TYPES, mulberry32: mulberry32, clamp: clamp,
   sfxPlay: sfxPlay, sfxInit: sfxInit, sfxToggleMute: sfxToggleMute, sfxIsMuted: sfxIsMuted,
-  spawnBurst: spawnBurst, addRing: addRing,
+  sfxSetHpFrac: sfxSetHpFrac, sfxIsMuffled: sfxIsMuffled,
+  sfxSetMusicMode: sfxSetMusicMode, sfxGetMusicMode: sfxGetMusicMode, sfxGoldStep: sfxGoldStep,
+  spawnBurst: spawnBurst, spawnShards: spawnShards, addRing: addRing, addRipple: addRipple,
+  haptic: haptic, togglePause: togglePause, startRun: startRun,
   getState: function () { return state; }
 };
 </script>
