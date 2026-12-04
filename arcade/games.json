@@ -1,7 +1,23 @@
 {
-  "generated": "2026-12-03T06:14-05:00",
-  "count": 32,
+  "generated": "2026-12-03T20:14-05:00",
+  "count": 33,
   "games": [
+    {
+      "id": "neon-crypt-descent",
+      "title": "Neon Crypt Descent",
+      "kind": "game",
+      "genre": "Roguelite",
+      "desc": "One-thumb neon roguelike: drag to move, auto-attack, dodge-roll through 10 generated rooms, boons, elites, and a 3-phase boss.",
+      "icon": "../arcade/brand-512.png",
+      "art": null,
+      "artPos": null,
+      "play": "../neon-crypt-descent/",
+      "apk": null,
+      "repo": null,
+      "added": "2026-12-03",
+      "updated": "2026-12-03",
+      "isNew": true
+    },
     {
       "id": "soundboard",
       "title": "Soundboard",
