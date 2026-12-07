@@ -1,7 +1,23 @@
 {
   "generated": "2026-12-06T06:16-05:00",
-  "count": 32,
+  "count": 33,
   "games": [
+    {
+      "id": "rhythm-beat-rush",
+      "title": "Rhythm Beat Rush",
+      "kind": "game",
+      "genre": "Rhythm",
+      "desc": "Hold to dash, release to jump — hit the beat gates on 3 tracks and upgrade your dash moves.",
+      "icon": "../arcade/brand-512.png",
+      "art": null,
+      "artPos": null,
+      "play": "../rhythm-beat-rush/",
+      "apk": null,
+      "repo": null,
+      "added": "2026-12-07",
+      "updated": "2026-12-07",
+      "isNew": true
+    },
     {
       "id": "ollama-forge",
       "title": "Ollama Forge",

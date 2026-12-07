@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070312">
+<title>Rhythm Beat Rush</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#070312;color:#f2eaff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+body{min-height:100dvh;overflow:hidden}
+#wrap{position:fixed;inset:0;display:flex;flex-direction:column}
+canvas{display:block;width:100%;flex:1;touch-action:none}
+.hidden{display:none!important}
+/* HUD */
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(8px + env(safe-area-inset-top)) 12px 0;pointer-events:none;z-index:5}
+#hud .stat{background:rgba(10,6,28,.72);border:1px solid rgba(168,120,255,.35);border-radius:12px;padding:6px 10px;font-size:14px;line-height:1.25}
+#hud .stat b{font-size:17px}
+#hud .stat .lbl{font-size:10px;letter-spacing:2px;color:#b9a8e8}
+#hudbtns{display:flex;gap:8px;pointer-events:auto}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid rgba(168,120,255,.4);background:rgba(10,6,28,.8);color:#fff;font-size:20px;cursor:pointer}
+/* Hold control */
+#holdzone{position:absolute;left:0;right:0;bottom:0;height:34%;display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(18px + env(safe-area-inset-bottom));z-index:4;touch-action:none}
+#holdbtn{width:min(78vw,340px);height:96px;border-radius:24px;border:2px solid #ff2ea6;background:linear-gradient(180deg,rgba(255,46,166,.28),rgba(255,46,166,.08));color:#fff;font-size:22px;font-weight:800;letter-spacing:2px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
+#holdbtn.dashing{background:linear-gradient(180deg,#ff2ea6,#a100ff);box-shadow:0 0 34px rgba(255,46,166,.75)}
+#holdhint{text-align:center;color:#cbb8ff;font-size:13px;margin-top:8px}
+/* Overlays */
+.overlay{position:absolute;inset:0;background:rgba(5,2,16,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;z-index:10;overflow-y:auto;text-align:center}
+.overlay h1{font-size:40px;line-height:.95;margin:4px 0 6px;background:linear-gradient(180deg,#ffe95e,#ff2ea6 55%,#a100ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.overlay h2{font-size:24px;margin:6px 0}
+.overlay p{color:#cbb8ff;font-size:15px;line-height:1.5;max-width:340px;margin:6px 0}
+.bigbtn{display:block;width:min(320px,86vw);margin:8px auto;padding:15px;border-radius:16px;border:1px solid rgba(255,46,166,.6);background:linear-gradient(180deg,#ff2ea6,#a100ff);color:#fff;font-size:18px;font-weight:800;cursor:pointer}
+.ghostbtn{display:block;width:min(320px,86vw);margin:8px auto;padding:13px;border-radius:16px;border:1px solid rgba(168,120,255,.5);background:rgba(20,10,50,.7);color:#e9ddff;font-size:16px;font-weight:700;cursor:pointer}
+.ghostbtn:disabled{opacity:.45;cursor:not-allowed}
+.trackcard{width:min(340px,88vw);margin:8px auto;padding:14px;border-radius:16px;border:1px solid rgba(168,120,255,.4);background:rgba(20,10,50,.75);text-align:left;cursor:pointer}
+.trackcard.sel{border-color:#ffe95e;box-shadow:0 0 18px rgba(255,233,94,.35)}
+.trackcard b{font-size:18px}
+.trackcard .meta{color:#b9a8e8;font-size:13px;margin-top:2px}
+.shopitem{width:min(340px,88vw);margin:8px auto;padding:12px 14px;border-radius:16px;border:1px solid rgba(168,120,255,.4);background:rgba(20,10,50,.75);text-align:left}
+.shopitem.owned{border-color:#39ff88}
+.shopitem.locked{opacity:.55}
+.shopitem b{font-size:16px}
+.shopitem .desc{color:#b9a8e8;font-size:13px;margin:3px 0}
+.shopitem .buy{float:right;background:#ff2ea6;border:none;color:#fff;font-weight:800;border-radius:10px;padding:8px 12px;cursor:pointer}
+.shopitem .buy:disabled{background:#555;cursor:not-allowed}
+.mission{width:min(340px,88vw);margin:5px auto;padding:10px 14px;border-radius:12px;background:rgba(20,10,50,.75);border:1px solid rgba(168,120,255,.3);text-align:left;font-size:14px}
+.mission.done{border-color:#39ff88}
+#judge{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);font-size:30px;font-weight:900;letter-spacing:2px;z-index:6;pointer-events:none;text-shadow:0 0 18px rgba(0,0,0,.8);opacity:0}
+#combo{position:absolute;left:50%;top:42%;transform:translateX(-50%);font-size:17px;font-weight:800;color:#ffe95e;z-index:6;pointer-events:none;text-shadow:0 0 12px rgba(0,0,0,.8)}
+#countin{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:64px;font-weight:900;z-index:6;pointer-events:none;color:#ffe95e;text-shadow:0 0 24px rgba(255,46,166,.8)}
+.small{font-size:12px;color:#9d8cc9}
+.kbd{color:#ffe95e;font-weight:700}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="stat"><span class="lbl">SCORE</span><br><b id="hudScore">0</b></div>
+    <div class="stat"><span class="lbl">BEATS</span><br><b id="hudCurr">0</b></div>
+    <div class="stat"><span class="lbl">HEARTS</span><br><b id="hudHearts">♥♥♥</b></div>
+    <div id="hudbtns">
+      <button class="iconbtn" id="muteBtn" aria-label="Sound">🔊</button>
+      <button class="iconbtn" id="pauseBtn" aria-label="Pause">⏸</button>
+    </div>
+  </div>
+
+  <div id="holdzone" class="hidden">
+    <div style="width:100%;display:flex;flex-direction:column;align-items:center">
+      <button id="holdbtn">HOLD TO DASH</button>
+      <div id="holdhint">Hold to dash through gates &nbsp;•&nbsp; Release to jump barriers</div>
+    </div>
+  </div>
+
+  <div id="judge"></div>
+  <div id="combo"></div>
+  <div id="countin" class="hidden"></div>
+
+  <!-- MENU -->
+  <div id="menu" class="overlay">
+    <div style="font-size:44px">🎵⚡</div>
+    <h1>RHYTHM<br>BEAT RUSH</h1>
+    <p>Run on the beat. <span class="kbd">Hold</span> to dash through gates, <span class="kbd">release</span> to jump the barriers. Miss the beat, lose a heart.</p>
+    <div id="trackList"></div>
+    <button class="bigbtn" id="playBtn">▶ PLAY</button>
+    <button class="ghostbtn" id="shopBtn">🛒 DASH SHOP — <span id="menuCurr">0</span> beats</button>
+    <button class="ghostbtn" id="dailyBtn">🎁 DAILY REWARD</button>
+    <button class="ghostbtn" id="howBtn">❓ HOW TO PLAY</button>
+    <div id="streakLine" class="small"></div>
+  </div>
+
+  <!-- SHOP -->
+  <div id="shop" class="overlay hidden">
+    <h2>🛒 DASH SHOP</h2>
+    <p>Beats earned in runs. Upgrades change how you play — they are not just numbers.</p>
+    <div class="stat" style="margin-bottom:8px"><span class="lbl">YOUR BEATS</span><br><b id="shopCurr">0</b></div>
+    <div id="shopList"></div>
+    <button class="ghostbtn" id="shopBack">← BACK</button>
+  </div>
+
+  <!-- HOW TO -->
+  <div id="howto" class="overlay hidden">
+    <h2>HOW TO PLAY</h2>
+    <p style="text-align:left;max-width:340px">
+    🟣 <b>Gates</b> — hold the button to dash through them.<br><br>
+    🟧 <b>Barriers</b> — let go to jump over them.<br><br>
+    🟡 <b>Beat coins</b> — dash or jump through them to collect.<br><br>
+    ⏱️ Hit them right on the beat for PERFECT (+300). Slightly off is GOOD (+100). Wrong move or no move is a MISS — you lose a heart and your combo.<br><br>
+    ❤️ 3 hearts per run. The shop sells dash moves that unlock new ways to play.</p>
+    <button class="ghostbtn" id="howBack">← BACK</button>
+  </div>
+
+  <!-- PAUSE -->
+  <div id="pauseMenu" class="overlay hidden">
+    <h2>⏸ PAUSED</h2>
+    <button class="bigbtn" id="resumeBtn">▶ RESUME</button>
+    <button class="ghostbtn" id="quitBtn">QUIT TO MENU</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results" class="overlay hidden">
+    <h2 id="resTitle">RUN OVER</h2>
+    <p id="resStats"></p>
+    <div id="resMissions"></div>
+    <button class="bigbtn" id="againBtn">↻ PLAY AGAIN</button>
+    <button class="ghostbtn" id="resMenuBtn">MENU</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= Rhythm Beat Rush — pure logic (tested by harness) ================= */
+const RBR = (function () {
+  const SAVE_KEY = 'rhythm-beat-rush-save-v1';
+  const TRACKS = [
+    { id: 'chill', name: 'Chill Groove', bpm: 100, len: 60, desc: '100 BPM — learn the moves' },
+    { id: 'rush', name: 'Beat Rush', bpm: 120, len: 60, desc: '120 BPM — the main track' },
+    { id: 'turbo', name: 'Turbo Rush', bpm: 140, len: 75, desc: '140 BPM — fast, dense chart' }
+  ];
+  const UPGRADES = [
+    { id: 'dash1', name: 'Dash Step', cost: 200, req: null, desc: 'Dash lasts 50% longer — gates get easier.' },
+    { id: 'dash2', name: 'Double Dash', cost: 600, req: 'dash1', desc: 'Smashing a gate refreshes your dash instantly.' },
+    { id: 'dash3', name: 'Air Dash', cost: 1000, req: 'dash2', desc: 'Hold while airborne to dash in the air — smash gates mid-jump.' },
+    { id: 'magnet', name: 'Groove Magnet', cost: 800, req: null, desc: 'Beat coins fly to you, and all beats earned +25%.' },
+    { id: 'shield', name: 'Beat Shield', cost: 1500, req: null, desc: 'Survive one miss per run, free.' },
+    { id: 'heart', name: 'Extra Heart', cost: 1200, req: null, desc: 'Start every run with 4 hearts instead of 3.' }
+  ];
+  const MISSIONS = [
+    { id: 'm1', name: 'Score 5,000 in one run', reward: 150, test: (s) => s.score >= 5000 },
+    { id: 'm2', name: 'Hit 25 PERFECTs in one run', reward: 150, test: (s) => s.perfects >= 25 },
+    { id: 'm3', name: 'Finish 3 runs', reward: 150, test: (s) => s.totalRuns >= 3 }
+  ];
+  const PERFECT_MS = 80, GOOD_MS = 160;
+  const BASE_DASH_MS = 260;
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function beatIntervalMs(bpm) { return 60000 / bpm; }
+  function timingFor(deltaMs) {
+    const d = Math.abs(deltaMs);
+    if (d <= PERFECT_MS) return 'perfect';
+    if (d <= GOOD_MS) return 'good';
+    return 'miss';
+  }
+  function pointsFor(judgement, combo) {
+    const base = judgement === 'perfect' ? 300 : judgement === 'good' ? 100 : 0;
+    const mult = 1 + Math.min(combo, 50) / 100;
+    return Math.round(base * mult);
+  }
+  /* Chart: notes land on the beat grid. First 4 beats are a count-in (no notes).
+     type: 'gate' (dash through), 'barrier' (jump over), 'coin' (dash/jump through). */
+  function genChart(track, seed) {
+    const rng = mulberry32(seed);
+    const iv = beatIntervalMs(track.bpm);
+    const beats = Math.round(track.len * track.bpm / 60);
+    const notes = [];
+    let lastObstacleBeat = -99;
+    for (let i = 4; i < beats; i++) {
+      const r = rng();
+      const density = track.bpm >= 140 ? 0.52 : track.bpm >= 120 ? 0.44 : 0.36;
+      if (r < density) {
+        const isObstacle = rng() < 0.62;
+        if (isObstacle) {
+          if (i - lastObstacleBeat < 2) continue; // never two obstacles 1 beat apart
+          const type = rng() < 0.5 ? 'gate' : 'barrier';
+          notes.push({ beat: i, t: i * iv, type: type });
+          lastObstacleBeat = i;
+        } else {
+          notes.push({ beat: i, t: i * iv, type: 'coin' });
+        }
+      }
+    }
+    return notes;
+  }
+  /* Resolve one obstacle at the hit line. state: {dashing, airborne, hasAirDash, airDashUsed, hasShield, shieldUsed} */
+  function resolveObstacle(note, state, deltaMs) {
+    const timing = timingFor(deltaMs);
+    if (note.type === 'coin') {
+      const collected = state.dashing || state.airborne || state.hasMagnet;
+      return { result: collected ? 'coin' : 'coinmiss', timing: collected ? timing : 'miss', points: collected ? 50 : 0 };
+    }
+    if (note.type === 'gate') {
+      const canDash = state.dashing || (state.airborne && state.hasAirDash && !state.airDashUsed);
+      if (!canDash) return { result: 'miss', timing: 'miss', points: 0 };
+      return { result: timing === 'miss' ? 'miss' : 'hit', timing: timing, points: timing === 'miss' ? 0 : pointsFor(timing, state.combo || 0) };
+    }
+    if (note.type === 'barrier') {
+      if (!state.airborne) return { result: 'miss', timing: 'miss', points: 0 };
+      return { result: timing === 'miss' ? 'miss' : 'hit', timing: timing, points: timing === 'miss' ? 0 : pointsFor(timing, state.combo || 0) };
+    }
+    return { result: 'miss', timing: 'miss', points: 0 };
+  }
+  function dashDurationMs(owned) {
+    return owned.indexOf('dash1') >= 0 ? Math.round(BASE_DASH_MS * 1.5) : BASE_DASH_MS;
+  }
+  function maxHearts(owned) { return owned.indexOf('heart') >= 0 ? 4 : 3; }
+  function applyMiss(hp, owned, shieldUsed) {
+    if (owned.indexOf('shield') >= 0 && !shieldUsed) return { hp: hp, shieldUsed: true, survived: true };
+    return { hp: hp - 1, shieldUsed: shieldUsed, survived: false };
+  }
+  function currencyForRun(score, coins, owned) {
+    let c = Math.floor(score / 10) + coins * 5;
+    if (owned.indexOf('magnet') >= 0) c = Math.round(c * 1.25);
+    return c;
+  }
+  function upgradeById(id) { return UPGRADES.find((u) => u.id === id) || null; }
+  function canBuy(up, owned, currency) {
+    if (!up) return { ok: false, reason: 'no such upgrade' };
+    if (owned.indexOf(up.id) >= 0) return { ok: false, reason: 'already owned' };
+    if (up.req && owned.indexOf(up.req) < 0) return { ok: false, reason: 'needs ' + up.req };
+    if (currency < up.cost) return { ok: false, reason: 'not enough beats' };
+    return { ok: true, reason: '' };
+  }
+  function buyUpgrade(up, owned, currency) {
+    const chk = canBuy(up, owned, currency);
+    if (!chk.ok) return { ok: false, reason: chk.reason, owned: owned, currency: currency };
+    return { ok: true, owned: owned.concat([up.id]), currency: currency - up.cost };
+  }
+  function nextStreak(lastDate, today, streak) {
+    if (!lastDate) return { streak: 1, changed: true };
+    if (lastDate === today) return { streak: streak, changed: false };
+    const d1 = new Date(lastDate + 'T12:00:00'), d2 = new Date(today + 'T12:00:00');
+    const diff = Math.round((d2 - d1) / 86400000);
+    if (diff === 1) return { streak: streak + 1, changed: true };
+    return { streak: 1, changed: true };
+  }
+  function todayStr(d) {
+    d = d || new Date();
+    const m = String(d.getMonth() + 1).padStart(2, '0'), day = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+  function defaultSave() {
+    return { currency: 0, owned: [], best: {}, streak: 0, lastPlayed: '', dailyClaimed: '', missionsDone: [], totalRuns: 0 };
+  }
+  function loadSave(storage) {
+    try {
+      const raw = storage.getItem(SAVE_KEY);
+      if (!raw) return defaultSave();
+      const s = JSON.parse(raw);
+      const d = defaultSave();
+      return { currency: s.currency | 0, owned: Array.isArray(s.owned) ? s.owned : [], best: s.best || {}, streak: s.streak | 0, lastPlayed: s.lastPlayed || '', dailyClaimed: s.dailyClaimed || '', missionsDone: Array.isArray(s.missionsDone) ? s.missionsDone : [], totalRuns: s.totalRuns | 0 };
+    } catch (e) { return defaultSave(); }
+  }
+  return {
+    SAVE_KEY: SAVE_KEY, TRACKS: TRACKS, UPGRADES: UPGRADES, MISSIONS: MISSIONS,
+    PERFECT_MS: PERFECT_MS, GOOD_MS: GOOD_MS, BASE_DASH_MS: BASE_DASH_MS,
+    beatIntervalMs: beatIntervalMs, timingFor: timingFor, pointsFor: pointsFor,
+    genChart: genChart, resolveObstacle: resolveObstacle, dashDurationMs: dashDurationMs,
+    maxHearts: maxHearts, applyMiss: applyMiss, currencyForRun: currencyForRun,
+    upgradeById: upgradeById, canBuy: canBuy, buyUpgrade: buyUpgrade,
+    nextStreak: nextStreak, todayStr: todayStr, defaultSave: defaultSave, loadSave: loadSave
+  };
+})();
+window.RBR = RBR;
+
+/* ================= UI + audio + rendering ================= */
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('game'), ctx = canvas.getContext('2d');
+  const save = RBR.loadSave(localStorage);
+  let selectedTrack = RBR.TRACKS[1];
+  let muted = false;
+  let audioCtx = null, masterGain = null, musicTimer = null;
+  let state = 'menu'; // menu | playing | paused | results
+  let run = null; // active run object
+  let rafId = 0, shakeT = 0, lastFrame = 0;
+
+  function persist() { try { localStorage.setItem(RBR.SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+  function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const r = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.round(r.width * dpr));
+    canvas.height = Math.max(1, Math.round(r.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+
+  /* ---- audio: created ONLY on a user gesture (never on load) ---- */
+  function ensureAudio() {
+    if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return true; }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = muted ? 0 : 0.5;
+      masterGain.connect(audioCtx.destination);
+      return true;
+    } catch (e) { return false; }
+  }
+  function tone(freq, t0, dur, type, vol, slideTo) {
+    if (!audioCtx || muted) return;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(masterGain);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  function noiseBurst(t0, dur, vol) {
+    if (!audioCtx || muted) return;
+    const len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = audioCtx.createBufferSource(), g = audioCtx.createGain();
+    src.buffer = buf; g.gain.value = vol || 0.15;
+    src.connect(g); g.connect(masterGain); src.start(t0);
+  }
+  /* One beat of the track, scheduled at audio-clock time t0. */
+  function scheduleBeat(track, beatIdx, t0) {
+    const iv = RBR.beatIntervalMs(track.bpm) / 1000;
+    tone(150, t0, 0.16, 'sine', 0.5, 42);            // kick
+    if (beatIdx % 2 === 1) noiseBurst(t0, 0.09, 0.12); // snare-ish on 2 & 4
+    if (beatIdx % 2 === 0) tone(220, t0 + iv / 2, 0.1, 'triangle', 0.12, 110); // bass off-beat
+    const scale = [0, 3, 5, 7, 10, 12];
+    const step = scale[beatIdx % scale.length];
+    tone(440 * Math.pow(2, step / 12), t0, 0.12, 'square', 0.05); // lead blip
+    noiseBurst(t0 + iv / 2, 0.03, 0.04);             // hat
+  }
+  function sfx(name) {
+    if (!audioCtx || muted) return;
+    const t = audioCtx.currentTime;
+    if (name === 'perfect') { tone(880, t, 0.12, 'sine', 0.25); tone(1320, t + 0.05, 0.14, 'sine', 0.2); }
+    else if (name === 'good') { tone(660, t, 0.1, 'sine', 0.2); }
+    else if (name === 'miss') { tone(180, t, 0.25, 'sawtooth', 0.22, 70); }
+    else if (name === 'coin') { tone(1200, t, 0.08, 'sine', 0.18); tone(1600, t + 0.06, 0.1, 'sine', 0.15); }
+    else if (name === 'jump') { tone(300, t, 0.12, 'sine', 0.15, 600); }
+    else if (name === 'dash') { noiseBurst(t, 0.14, 0.18); }
+  }
+
+  /* ---- run lifecycle ---- */
+  function startRun() {
+    if (!ensureAudio()) { /* audio optional: run still works on a perf clock */ }
+    const track = selectedTrack;
+    const seed = (Date.now() % 100000) | 0;
+    const chart = RBR.genChart(track, seed);
+    run = {
+      track: track, chart: chart, seed: seed,
+      // Song time is measured on the AUDIO clock when available, so notes
+      // land exactly on the music's beats. startPerf is the no-audio fallback.
+      // Beat 0 is the count-in start; the first notes are at beat 4.
+      startPerf: performance.now(),
+      score: 0, combo: 0, bestCombo: 0, perfects: 0, goods: 0, misses: 0, coins: 0,
+      hp: RBR.maxHearts(save.owned), shieldUsed: false,
+      holding: false, dashUntil: 0, dashActive: false, airDashUsed: false,
+      y: 0, vy: 0, airborne: false, x: 0,
+      nextNote: 0, scheduledBeat: 0, over: false, revived: false,
+      particles: [], floats: [], hitFlash: 0
+    };
+    run.audioStart = audioCtx ? audioCtx.currentTime + 0.1 : 0;
+    state = 'playing';
+    show('hud'); show('holdzone');
+    hide('menu'); hide('results'); hide('pauseMenu');
+    $('holdbtn').classList.remove('dashing');
+    updateHud();
+    lastFrame = performance.now();
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(frame);
+    countIn();
+  }
+  function countIn() {
+    const el = $('countin');
+    el.classList.remove('hidden');
+    const iv = RBR.beatIntervalMs(run.track.bpm);
+    let n = 4;
+    el.textContent = '4';
+    const tick = () => {
+      if (state !== 'playing') { el.classList.add('hidden'); return; }
+      n--;
+      if (n <= 0) { el.classList.add('hidden'); return; }
+      el.textContent = String(n);
+      setTimeout(tick, iv);
+    };
+    setTimeout(tick, iv);
+  }
+  function runTimeMs(now) {
+    // Audio clock is the master when available: note times and the music
+    // share it, so a note hits the line exactly on its beat. Otherwise the
+    // performance clock from the tap.
+    if (audioCtx && run.audioStart) return (audioCtx.currentTime - run.audioStart) * 1000;
+    return now - run.startPerf;
+  }
+  function nowMs() { return performance.now(); }
+
+  function endRun(reason) {
+    if (!run || run.over) return;
+    run.over = true;
+    state = 'results';
+    cancelAnimationFrame(rafId);
+    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+    const earned = RBR.currencyForRun(run.score, run.coins, save.owned);
+    save.currency += earned;
+    save.totalRuns += 1;
+    const today = RBR.todayStr();
+    const ns = RBR.nextStreak(save.lastPlayed, today, save.streak);
+    save.streak = ns.streak; save.lastPlayed = today;
+    const best = save.best[run.track.id] || 0;
+    if (run.score > best) save.best[run.track.id] = run.score;
+    // missions
+    const stats = { score: run.score, perfects: run.perfects, totalRuns: save.totalRuns };
+    const newly = [];
+    RBR.MISSIONS.forEach((m) => {
+      if (save.missionsDone.indexOf(m.id) < 0 && m.test(stats)) {
+        save.missionsDone.push(m.id);
+        save.currency += m.reward;
+        newly.push(m);
+      }
+    });
+    persist();
+    hide('hud'); hide('holdzone');
+    $('resTitle').textContent = reason === 'clear' ? '🎉 TRACK CLEAR!' : '💔 RUN OVER';
+    $('resStats').innerHTML =
+      'Track: <b>' + run.track.name + '</b><br>' +
+      'Score: <b>' + run.score + '</b> &nbsp;•&nbsp; Best: <b>' + Math.max(best, run.score) + '</b><br>' +
+      'PERFECT ' + run.perfects + ' &nbsp;•&nbsp; GOOD ' + run.goods + ' &nbsp;•&nbsp; MISS ' + run.misses + '<br>' +
+      'Best combo: <b>' + run.bestCombo + '</b> &nbsp;•&nbsp; Coins: ' + run.coins + '<br>' +
+      'Beats earned: <b>+' + earned + '</b>' + (newly.length ? ' &nbsp;•&nbsp; Missions: <b>+' + newly.reduce((a, m) => a + m.reward, 0) + '</b>' : '') +
+      '<br>Streak: <b>' + save.streak + ' day' + (save.streak === 1 ? '' : 's') + '</b> &nbsp;•&nbsp; Total beats: <b>' + save.currency + '</b>';
+    $('resMissions').innerHTML = newly.length
+      ? newly.map((m) => '<div class="mission done">✅ ' + m.name + ' — +' + m.reward + ' beats</div>').join('')
+      : RBR.MISSIONS.map((m) => '<div class="mission' + (save.missionsDone.indexOf(m.id) >= 0 ? ' done' : '') + '">' + (save.missionsDone.indexOf(m.id) >= 0 ? '✅ ' : '○ ') + m.name + ' — +' + m.reward + '</div>').join('');
+    show('results');
+    vibrate(200);
+  }
+
+  /* ---- input: hold to dash, release to jump ---- */
+  const holdBtn = $('holdbtn');
+  function pressStart(e) {
+    if (e) e.preventDefault();
+    if (state !== 'playing' || !run || run.over) return;
+    run.holding = true;
+    const now = nowMs();
+    const dur = RBR.dashDurationMs(save.owned);
+    if (!run.airborne) {
+      run.dashUntil = now + dur;
+      run.dashActive = true;
+      sfx('dash');
+    } else if (save.owned.indexOf('dash3') >= 0 && !run.airDashUsed) {
+      run.dashUntil = now + dur;
+      run.dashActive = true;
+      run.airDashUsed = true;
+      sfx('dash');
+    }
+    holdBtn.classList.add('dashing');
+    holdBtn.textContent = 'DASHING…';
+  }
+  function pressEnd(e) {
+    if (e) e.preventDefault();
+    if (state !== 'playing' || !run || run.over) return;
+    run.holding = false;
+    holdBtn.classList.remove('dashing');
+    holdBtn.textContent = 'HOLD TO DASH';
+    // release to jump (only from the ground — no double jump)
+    if (!run.airborne) {
+      run.vy = -11.5;
+      run.airborne = true;
+      sfx('jump');
+    }
+  }
+  holdBtn.addEventListener('pointerdown', pressStart);
+  holdBtn.addEventListener('pointerup', pressEnd);
+  holdBtn.addEventListener('pointercancel', pressEnd);
+  holdBtn.addEventListener('pointerleave', pressEnd);
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) pressStart(); }
+  });
+  window.addEventListener('keyup', (e) => { if (e.code === 'Space') pressEnd(); });
+
+  /* ---- per-frame update ---- */
+  function frame(now) {
+    if (state !== 'playing' || !run || run.over) return;
+    const dt = Math.min(50, now - lastFrame);
+    lastFrame = now;
+    const t = runTimeMs(now);
+    const r = canvas.getBoundingClientRect();
+    const W = r.width, H = r.height;
+    const groundY = H * 0.72;
+    const playerX = W * 0.22;
+    const speed = W * 0.55 / 1000; // px per ms the world scrolls
+    // music scheduling (audio clock when available)
+    if (audioCtx) {
+      const iv = RBR.beatIntervalMs(run.track.bpm) / 1000;
+      const ahead = audioCtx.currentTime + 0.25;
+      while (run.audioStart + run.scheduledBeat * iv < ahead) {
+        scheduleBeat(run.track, run.scheduledBeat, Math.max(audioCtx.currentTime + 0.02, run.audioStart + run.scheduledBeat * iv));
+        run.scheduledBeat++;
+        if (run.scheduledBeat * iv > run.track.len + 8) break;
+      }
+    }
+    // dash state
+    run.dashActive = now < run.dashUntil;
+    // physics
+    if (run.airborne) {
+      run.vy += 0.55 * (dt / 16.7);
+      run.y += run.vy * (dt / 16.7);
+      if (run.y >= 0) { run.y = 0; run.vy = 0; run.airborne = false; run.airDashUsed = false; }
+    }
+    // notes: judged at the hit line. A note is only resolved once it reaches
+    // the player (delta >= 0). Until the GOOD window closes the player still
+    // has time to dash/jump, so a wrong state now is not a miss yet.
+    while (run.nextNote < run.chart.length && !run.over) {
+      const note = run.chart[run.nextNote];
+      const delta = t - note.t; // ms since the note hit the line
+      if (delta < 0) break; // not at the line yet
+      const cur = {
+        dashing: run.dashActive, airborne: run.airborne,
+        hasAirDash: save.owned.indexOf('dash3') >= 0, airDashUsed: run.airDashUsed,
+        hasMagnet: save.owned.indexOf('magnet') >= 0, combo: run.combo
+      };
+      if (note.type === 'coin') {
+        if (cur.dashing || cur.airborne || cur.hasMagnet) {
+          hitNote(note, RBR.resolveObstacle(note, cur, delta), delta);
+          run.nextNote++;
+        } else if (delta > RBR.GOOD_MS) {
+          run.nextNote++; // coin sailed past — no damage, just missed
+        } else {
+          break; // still inside the window, player may still grab it
+        }
+        continue;
+      }
+      const inRightState = note.type === 'gate'
+        ? (cur.dashing || (cur.airborne && cur.hasAirDash && !cur.airDashUsed))
+        : cur.airborne;
+      if (inRightState) {
+        hitNote(note, RBR.resolveObstacle(note, cur, delta), delta);
+        run.nextNote++;
+      } else if (delta > RBR.GOOD_MS) {
+        missNote(note); // window closed, wrong move (or none) — a miss
+        run.nextNote++;
+      } else {
+        break; // window still open, keep waiting for the player's move
+      }
+    }
+    if (run.over) return;
+    // end of track (song time; beats 0-3 are the count-in)
+    const trackEnd = run.track.len * 1000;
+    if (t > trackEnd) { endRun('clear'); return; }
+    render(W, H, groundY, playerX, t, speed);
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function judgePopup(text, color) {
+    const el = $('judge');
+    el.textContent = text;
+    el.style.color = color;
+    el.style.opacity = '1';
+    el.style.transition = 'none';
+    requestAnimationFrame(() => {
+      el.style.transition = 'opacity .45s ease';
+      el.style.opacity = '0';
+    });
+    $('combo').textContent = run.combo > 1 ? run.combo + ' COMBO' : '';
+  }
+  function addFloat(x, y, text, color) {
+    run.floats.push({ x: x, y: y, text: text, color: color, life: 1 });
+  }
+  function burst(x, y, color, n) {
+    for (let i = 0; i < (n || 12); i++) {
+      const a = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 4;
+      run.particles.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1, life: 1, color: color });
+    }
+  }
+  function hitNote(note, res, delta) {
+    const r = canvas.getBoundingClientRect();
+    const px = r.width * 0.22, gy = r.height * 0.72 + run.y;
+    if (res.result === 'coin') {
+      run.coins++;
+      sfx('coin');
+      burst(px + 30, gy - 40, '#ffe95e', 8);
+      addFloat(px + 30, gy - 60, '+5', '#ffe95e');
+      return;
+    }
+    if (res.result === 'hit') {
+      run.combo++;
+      run.bestCombo = Math.max(run.bestCombo, run.combo);
+      if (res.timing === 'perfect') { run.perfects++; judgePopup('PERFECT!', '#39ff88'); sfx('perfect'); }
+      else { run.goods++; judgePopup('GOOD', '#7ec8ff'); sfx('good'); }
+      run.score += res.points;
+      burst(px + 30, gy - 30, res.timing === 'perfect' ? '#39ff88' : '#7ec8ff', res.timing === 'perfect' ? 16 : 10);
+      addFloat(px + 30, gy - 60, '+' + res.points, '#fff');
+      vibrate(15);
+      // Double Dash: smashing a gate refreshes the dash
+      if (note.type === 'gate' && save.owned.indexOf('dash2') >= 0 && run.holding) {
+        run.dashUntil = nowMs() + RBR.dashDurationMs(save.owned);
+        run.dashActive = true;
+      }
+      updateHud();
+      return;
+    }
+    // miss (wrong move or bad timing)
+    missNote(note);
+  }
+  function missNote(note) {
+    run.misses++;
+    run.combo = 0;
+    const res = RBR.applyMiss(run.hp, save.owned, run.shieldUsed);
+    run.hp = res.hp; run.shieldUsed = res.shieldUsed;
+    judgePopup(res.survived ? 'SHIELD!' : 'MISS', res.survived ? '#7ec8ff' : '#ff4d6d');
+    sfx('miss');
+    shakeT = 14;
+    vibrate([40, 40, 80]);
+    updateHud();
+    if (run.hp <= 0) { endRun('fail'); }
+  }
+
+  function updateHud() {
+    if (!run) return;
+    $('hudScore').textContent = run.score;
+    $('hudCurr').textContent = save.currency;
+    $('hudHearts').textContent = '♥'.repeat(Math.max(0, run.hp)) + '♡'.repeat(Math.max(0, RBR.maxHearts(save.owned) - run.hp));
+  }
+
+  /* ---- rendering ---- */
+  function render(W, H, groundY, playerX, t, speed) {
+    const beatIv = RBR.beatIntervalMs(run.track.bpm);
+    const beatPhase = (t % beatIv) / beatIv; // 0..1 within the beat
+    const pulse = 1 - beatPhase;
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    if (shakeT > 0) { ctx.translate((Math.random() - 0.5) * shakeT, (Math.random() - 0.5) * shakeT); shakeT *= 0.86; if (shakeT < 0.5) shakeT = 0; }
+    // background
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0d0626'); bg.addColorStop(0.7, '#1a0b3d'); bg.addColorStop(1, '#070312');
+    ctx.fillStyle = bg; ctx.fillRect(-20, -20, W + 40, H + 40);
+    // beat pulse rings from the hit line
+    ctx.strokeStyle = 'rgba(255,46,166,' + (0.25 * pulse) + ')';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(playerX, groundY - 30, 30 + pulse * 70, 0, Math.PI * 2); ctx.stroke();
+    // ground
+    ctx.fillStyle = '#160b33';
+    ctx.fillRect(0, groundY, W, H - groundY);
+    ctx.fillStyle = 'rgba(255,46,166,.5)';
+    ctx.fillRect(0, groundY, W, 2);
+    // progress bar
+    const total = run.track.len * 1000;
+    ctx.fillStyle = 'rgba(255,255,255,.15)';
+    ctx.fillRect(12, 12, W - 24, 4);
+    ctx.fillStyle = '#ff2ea6';
+    ctx.fillRect(12, 12, (W - 24) * Math.min(1, Math.max(0, t / total)), 4);
+    // notes
+    run.chart.forEach((note, i) => {
+      if (i < run.nextNote) return;
+      const nx = playerX + (note.t - t) * speed * (run.dashActive ? 1.15 : 1);
+      if (nx < -60 || nx > W + 60) return;
+      if (note.type === 'gate') {
+        ctx.fillStyle = '#a100ff';
+        ctx.fillRect(nx - 5, groundY - 110, 10, 110);
+        ctx.fillStyle = 'rgba(255,46,166,.85)';
+        ctx.fillRect(nx - 16, groundY - 110, 32, 8);
+        ctx.fillRect(nx - 16, groundY - 8, 32, 8);
+        ctx.fillStyle = '#ff2ea6';
+        ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText('DASH', nx, groundY - 122);
+      } else if (note.type === 'barrier') {
+        ctx.fillStyle = '#ff7a1a';
+        ctx.fillRect(nx - 16, groundY - 34, 32, 34);
+        ctx.fillStyle = '#ffd23e';
+        ctx.fillRect(nx - 16, groundY - 34, 32, 6);
+        ctx.fillStyle = '#ff7a1a';
+        ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText('JUMP', nx, groundY - 44);
+      } else {
+        const bob = Math.sin((t + note.t) / 180) * 4;
+        ctx.fillStyle = '#ffe95e';
+        ctx.beginPath(); ctx.arc(nx, groundY - 70 + bob, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#7a5b00';
+        ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText('♪', nx, groundY - 66 + bob);
+      }
+    });
+    // hit line
+    ctx.fillStyle = 'rgba(255,255,255,.35)';
+    ctx.fillRect(playerX - 1, groundY - 130, 2, 130);
+    // player
+    const py = groundY + run.y;
+    ctx.save();
+    ctx.translate(playerX, py);
+    if (run.dashActive) { ctx.shadowColor = '#ff2ea6'; ctx.shadowBlur = 24; }
+    ctx.fillStyle = run.dashActive ? '#ff2ea6' : '#39ff88';
+    ctx.beginPath(); ctx.arc(0, -34, 16, 0, Math.PI * 2); ctx.fill(); // head
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(6, -38, 4, 0, Math.PI * 2); ctx.fill(); // eye
+    ctx.fillStyle = run.dashActive ? '#ff2ea6' : '#22c55e';
+    ctx.fillRect(-12, -22, 26, 22); // body
+    ctx.fillStyle = '#0b1020';
+    ctx.fillRect(-12, -4, 10, 5); ctx.fillRect(4, -4, 10, 5); // feet
+    ctx.restore();
+    // dash trail
+    if (run.dashActive) {
+      ctx.fillStyle = 'rgba(255,46,166,.35)';
+      ctx.fillRect(playerX - 46, py - 40, 34, 12);
+      ctx.fillRect(playerX - 34, py - 22, 24, 10);
+    }
+    // particles
+    run.particles = run.particles.filter((p) => p.life > 0);
+    run.particles.forEach((p) => {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.12; p.life -= 0.03;
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x, p.y, 4, 4);
+    });
+    ctx.globalAlpha = 1;
+    // floating texts
+    run.floats = run.floats.filter((f) => f.life > 0);
+    run.floats.forEach((f) => {
+      f.y -= 0.8; f.life -= 0.02;
+      ctx.globalAlpha = Math.max(0, f.life);
+      ctx.fillStyle = f.color;
+      ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(f.text, f.x, f.y);
+    });
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  /* ---- screens ---- */
+  function show(id) { $(id).classList.remove('hidden'); }
+  function hide(id) { $(id).classList.add('hidden'); }
+  function renderMenu() {
+    $('menuCurr').textContent = save.currency;
+    $('streakLine').textContent = save.streak > 0
+      ? '🔥 ' + save.streak + '-day streak' + (save.dailyClaimed === RBR.todayStr() ? ' • daily reward claimed' : ' • daily reward ready') : '';
+    $('trackList').innerHTML = RBR.TRACKS.map((tr) => {
+      const best = save.best[tr.id] || 0;
+      return '<div class="trackcard' + (selectedTrack.id === tr.id ? ' sel' : '') + '" data-track="' + tr.id + '">' +
+        '<b>' + tr.name + '</b> ' + (best ? '<span style="float:right">best ' + best + '</span>' : '') +
+        '<div class="meta">' + tr.desc + ' • ' + tr.len + 's</div></div>';
+    }).join('');
+    document.querySelectorAll('.trackcard').forEach((el) => {
+      el.addEventListener('click', () => {
+        selectedTrack = RBR.TRACKS.find((t) => t.id === el.dataset.track);
+        renderMenu();
+      });
+    });
+  }
+  function renderShop() {
+    $('shopCurr').textContent = save.currency;
+    $('shopList').innerHTML = RBR.UPGRADES.map((up) => {
+      const owned = save.owned.indexOf(up.id) >= 0;
+      const chk = RBR.canBuy(up, save.owned, save.currency);
+      const locked = !owned && up.req && save.owned.indexOf(up.req) < 0;
+      return '<div class="shopitem' + (owned ? ' owned' : locked ? ' locked' : '') + '">' +
+        '<button class="buy" data-buy="' + up.id + '"' + (owned || !chk.ok ? ' disabled' : '') + '>' +
+        (owned ? 'OWNED ✓' : up.cost + ' ♪') + '</button>' +
+        '<b>' + up.name + '</b>' +
+        (locked ? '<div class="desc">🔒 Needs ' + (RBR.upgradeById(up.req) || {}).name + ' first.</div>' : '') +
+        '<div class="desc">' + up.desc + '</div></div>';
+    }).join('');
+    document.querySelectorAll('[data-buy]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const up = RBR.upgradeById(el.dataset.buy);
+        const res = RBR.buyUpgrade(up, save.owned, save.currency);
+        if (res.ok) { save.owned = res.owned; save.currency = res.currency; persist(); renderShop(); renderMenu(); vibrate(40); }
+      });
+    });
+  }
+
+  $('playBtn').addEventListener('click', () => { resize(); startRun(); });
+  $('shopBtn').addEventListener('click', () => { renderShop(); hide('menu'); show('shop'); });
+  $('shopBack').addEventListener('click', () => { hide('shop'); renderMenu(); show('menu'); });
+  $('howBtn').addEventListener('click', () => { hide('menu'); show('howto'); });
+  $('howBack').addEventListener('click', () => { hide('howto'); show('menu'); });
+  $('dailyBtn').addEventListener('click', () => {
+    const today = RBR.todayStr();
+    if (save.dailyClaimed === today) { alert('Already claimed today — come back tomorrow.'); return; }
+    const ns = RBR.nextStreak(save.lastPlayed, today, save.streak);
+    save.streak = ns.streak; save.lastPlayed = today;
+    save.currency += 100;
+    save.dailyClaimed = today;
+    persist(); renderMenu();
+    alert('🎁 +100 beats! Streak: ' + save.streak + ' day' + (save.streak === 1 ? '' : 's'));
+  });
+  $('pauseBtn').addEventListener('click', () => {
+    if (state !== 'playing') return;
+    state = 'paused';
+    cancelAnimationFrame(rafId);
+    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+    if (audioCtx) audioCtx.suspend(); // freezes the song clock so notes don't run ahead
+    show('pauseMenu');
+  });
+  $('resumeBtn').addEventListener('click', () => {
+    hide('pauseMenu');
+    state = 'playing';
+    if (audioCtx) audioCtx.resume();
+    lastFrame = performance.now();
+    rafId = requestAnimationFrame(frame);
+  });
+  $('quitBtn').addEventListener('click', () => {
+    hide('pauseMenu'); hide('hud'); hide('holdzone');
+    cancelAnimationFrame(rafId);
+    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+    run = null; state = 'menu';
+    renderMenu(); show('menu');
+  });
+  $('muteBtn').addEventListener('click', () => {
+    muted = !muted;
+    if (masterGain) masterGain.gain.value = muted ? 0 : 0.5;
+    $('muteBtn').textContent = muted ? '🔇' : '🔊';
+  });
+  $('againBtn').addEventListener('click', () => { hide('results'); startRun(); });
+  $('resMenuBtn').addEventListener('click', () => { hide('results'); run = null; state = 'menu'; renderMenu(); show('menu'); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && state === 'playing') $('pauseBtn').click();
+  });
+
+  // boot: menu only, no audio, no game loop until Play is tapped
+  resize();
+  renderMenu();
+})();
+</script>
+</body>
+</html>
