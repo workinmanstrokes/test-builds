@@ -2,6 +2,7 @@
   "name": "Final Cast",
   "short_name": "Final Cast",
   "description": "A pixel-art idle fishing game: quests, gear, lures and three waters to explore.",
+  "id": "./index.html",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
