@@ -73,10 +73,11 @@ button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
 .btn.ghost:disabled{color:var(--muted)}
 .btn.ghost[aria-pressed="true"]{border-color:var(--gold);color:var(--gold);box-shadow:0 0 10px rgba(243,182,64,.2)}
 .list{display:flex;flex-direction:column;gap:0}
-.list .li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed #24505b;font-size:14px}
+.list .li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed #24505b;font-size:14px}
 .list .li:last-child{border-bottom:0}
 .list .li span:first-child{min-width:0}
 .num{font-variant-numeric:tabular-nums}
+.ficon{width:58px;height:auto;image-rendering:pixelated;vertical-align:middle;margin-right:8px}
 .legend-tag{color:var(--gold);font-weight:700;text-shadow:0 0 8px rgba(243,182,64,.35)}
 a{color:var(--gold)}
 
@@ -926,7 +927,7 @@ function renderPanel(){
   }else if(tab==='log'){
     var rows=Object.keys(SPECIES).filter(function(k){return bySp(k)>0||SPECIES[k].legend}).map(function(k){
       var sp=SPECIES[k],n=bySp(k);
-      return '<div class="li"><span>'+(sp.legend?'<span class="legend-tag">'+sp.n+'</span>':sp.n)+'</span><span class="num">'+(n>0?n+' · best '+best(k).toFixed(1)+' lb':(sp.legend?'not landed':'-'))+'</span></div>';
+      return '<div class="li"><span><img class="ficon" alt="" src="'+fishIcon(k,n>0||!sp.legend)+'">'+(sp.legend?'<span class="legend-tag">'+sp.n+'</span>':sp.n)+'</span><span class="num">'+(n>0?n+' · best '+best(k).toFixed(1)+' lb':(sp.legend?'not landed':'-'))+'</span></div>';
     }).join('');
     h+='<div class="card"><h3>Records</h3><div class="list">'+(rows||'<div class="muted">Nothing yet.</div>')+'</div><div class="small muted num">Total '+Math.floor(S.stats.total)+' · by hand '+S.stats.manual+' · lost '+S.stats.lost+'</div><div class="small muted num">Hooksets '+(S.stats.hooked||0)+' · too early '+(S.stats.early||0)+' · too late '+(S.stats.late||0)+'</div></div>';
     h+='<div class="card small muted">Final Cast by Diddlerrr. Progress is saved on this device only. <a href="privacy.html">Privacy policy</a></div>';
@@ -1120,21 +1121,108 @@ function ring(cx,cy,rx,col,a){
   ctx.globalAlpha=1;
 }
 /* Fish seen from above the water: a tapered body, forked tail and dorsal fin. Shadows are one colour; a fish coming to the bait shows its colours. */
-function drawFish(x,y,len,dir,col,alpha,full){
-  var c=typeof col==='string'?hexc(col):col,hh=Math.max(1,len*.2),bk=rgb(shade(c,.62)),bl=rgb(mix(c,[240,240,225],.35)),cc=rgb(c);
-  ctx.globalAlpha=alpha;
+/* ---------- Fish sprites ----------
+   Each species gets a real fish silhouette: tapered body, forked or fanned tail, dorsal and belly fins, an eye,
+   a dark back and pale belly, and its own markings. Sprites face right, are built once per species/length/frame
+   and cached, then mirrored and drawn with one drawImage so low-alpha "shadow" fish don't double up. */
+var FISHART={
+  bluegill:{d:.62,tail:'fan',fin:'spiny',pat:'bars',ear:1},
+  bass:{d:.4,tail:'fan',fin:'spiny',pat:'stripe',jaw:1},
+  catfish:{d:.3,tail:'fork',fin:'tall',pat:'speck',whisk:1,flat:1},
+  brook:{d:.33,tail:'fan',pat:'brook'},
+  rainbow:{d:.33,tail:'fan',pat:'rainbow'},
+  smallmouth:{d:.4,tail:'fan',fin:'spiny',pat:'bars',jaw:1},
+  walleye:{d:.3,tail:'fork',fin:'spiny',pat:'saddle',bigeye:1},
+  pike:{d:.22,tail:'fork',fin:'rear',pat:'pike',jaw:1},
+  laketrout:{d:.3,tail:'fork',pat:'spots'},
+  scarface:{d:.42,tail:'fan',fin:'spiny',pat:'stripe',jaw:1,scar:1},
+  silverghost:{d:.33,tail:'fan',pat:'spots',ghost:1},
+  drownedking:{d:.26,tail:'fork',fin:'crown',pat:'spots',jaw:1}
+};
+function fHex(h){var n=parseInt(h.slice(1),16);return[n>>16&255,n>>8&255,n&255]}
+function fsh(h,f){var c=fHex(h);return rgb(f<1?c.map(function(v){return Math.round(v*f)}):c.map(function(v){return Math.round(v+(255-v)*(f-1))}))}
+var fishCache={};
+function fishSprite(spk,len,fr,mono){
+  var key=spk+'|'+len+'|'+fr+'|'+(mono||'');
+  if(fishCache[key])return fishCache[key];
+  var A=FISHART[spk]||FISHART.bass,col=SPECIES[spk].col;
+  var T=Math.max(2,Math.round(len*.24)),H=Math.max(3,Math.round(len*A.d)),pad=3;
+  var cw=T+len+pad+3,ch=H+pad*2+4,cv2=document.createElement('canvas');cv2.width=cw;cv2.height=ch;
+  var g=cv2.getContext('2d'),ox=T+1,cy=(ch/2)|0;
+  function p(x,y,c){g.fillStyle=c;g.fillRect(x|0,y|0,1,1)}
+  var back=fsh(col,.55),edge=fsh(col,.38),body=col,belly=fsh(col,1.55),mark=fsh(col,.42),light=fsh(col,1.75);
+  var ph=fr*Math.PI/2,amp=Math.max(.6,len*.06),cols=[];
   for(var i=0;i<len;i++){
-    var s=(i+.5)/len,h=Math.max(1,Math.round(hh*2*Math.pow(Math.sin(Math.PI*clamp(s*.92+.04,0,1)),.75)));
-    var xx=Math.round(dir>0?x-i:x+i),y0=Math.round(y-h/2);
-    ctx.fillStyle=cc;ctx.fillRect(xx,y0,1,h);
-    if(full&&h>=3){ctx.fillStyle=bk;ctx.fillRect(xx,y0,1,1);ctx.fillStyle=bl;ctx.fillRect(xx,y0+h-1,1,1)}
+    var u=(i+.5)/len,s;
+    if(u<.62)s=.34+.66*Math.sin(u/.62*Math.PI/2);
+    else{var v=(u-.62)/.38;s=Math.sqrt(Math.max(0,1-v*v*v*.9))}
+    var h=Math.max(1,Math.round(s*H)),yo=Math.round(Math.sin(ph-u*2.6)*amp*Math.pow(1-u,1.6));
+    var top=cy-Math.floor(h/2)+yo;if(A.flat)top=cy-Math.floor(h*.62)+yo;
+    cols.push({x:ox+i,top:top,h:h,u:u});
+    for(var r=0;r<h;r++){
+      var f=h<=2?(r===0?back:body):(r===0?edge:r<h*.38?back:r>=h-Math.max(1,Math.round(h*.3))?belly:body);
+      p(ox+i,top+r,f);
+    }
   }
-  var tx=Math.round(dir>0?x-len:x+len-1),th=Math.max(2,Math.round(hh*1.6));
-  ctx.fillStyle=full?bk:cc;ctx.fillRect(tx-(dir>0?1:0),Math.round(y-th),2,Math.max(1,th-1));ctx.fillRect(tx-(dir>0?1:0),Math.round(y+1),2,Math.max(1,th-1));
-  if(len>=7){ctx.fillStyle=full?bk:cc;ctx.fillRect(Math.round(dir>0?x-len*.55:x+len*.45),Math.round(y-hh-1),Math.max(2,len*.18|0),1)}
-  if(full&&len>=6){ctx.fillStyle='#10161a';ctx.fillRect(Math.round(dir>0?x-1:x+1),Math.round(y-1),1,1)}
-  ctx.globalAlpha=1;
+  // tail fin
+  var c0=cols[0],tm=c0.top+c0.h/2;
+  for(var t=1;t<=T;t++){
+    var tu=t/T,base=Math.max(1,c0.h/2),sp=base+tu*(H*(A.tail==='fork'?.78:.62)-base),y0=Math.round(tm-sp),y1=Math.round(tm+sp-1);
+    for(var y=y0;y<=y1;y++){
+      var notch=A.tail==='fork'&&tu>.4&&Math.abs(y-tm+.5)<sp*(tu-.15);
+      if(!notch)p(ox-t,y,(y===y0||y===y1)?edge:back);
+    }
+  }
+  // dorsal fin
+  for(var k=0;k<cols.length;k++){
+    var cc=cols[k],u2=cc.u;
+    if(A.fin==='rear'?(u2>.12&&u2<.32):(u2>.3&&u2<.68)){
+      var fh=A.fin==='spiny'?((k&1)?2:1):A.fin==='tall'?(u2<.5?2:1):A.fin==='crown'?((k%2)?2:1):1;
+      if(len<9)fh=1;
+      for(var q=1;q<=fh;q++)p(cc.x,cc.top-q,A.fin==='crown'&&q===fh?'#f3c24a':edge);
+    }
+    // belly (anal + pelvic) fin
+    if((u2>.18&&u2<.3)||(u2>.5&&u2<.58&&len>=10))p(cc.x,cc.top+cc.h,back);
+  }
+  // markings
+  for(var m=0;m<cols.length;m++){
+    var c=cols[m],U=c.u,mid=c.top+Math.floor(c.h/2),rnd2=hash(m*31+len*7+spk.length);
+    if(U>.86)continue;
+    if(A.pat==='bars'&&U>.18&&m%3===0)for(var b=1;b<Math.max(2,c.h*.7);b++)p(c.x,c.top+b,mark);
+    if(A.pat==='stripe'&&U>.08&&c.h>2)p(c.x,mid,mark),(rnd2<.4&&c.h>4)&&p(c.x,mid-1,mark);
+    if(A.pat==='speck'&&rnd2<.35&&c.h>2)p(c.x,c.top+1+((rnd2*7|0)%Math.max(1,c.h-2)),mark);
+    if(A.pat==='brook'&&c.h>2){if(m%2===0)p(c.x,c.top+1,light);if(m%3===1)p(c.x,mid,'#e2493f')}
+    if(A.pat==='rainbow'&&c.h>2){p(c.x,mid,'#e56b8f');if(c.h>4)p(c.x,mid-1,'#d86a9a');if(rnd2<.3)p(c.x,c.top+1,mark)}
+    if(A.pat==='saddle'&&U>.15&&(m%4===0||m%4===1))p(c.x,c.top+1,mark),c.h>4&&p(c.x,c.top+2,mark);
+    if(A.pat==='pike'&&c.h>2&&U>.1){if((m%3)===0)p(c.x,c.top+1+(m%2),light);if((m%3)===1&&c.h>3)p(c.x,mid+1,light)}
+    if(A.pat==='spots'&&c.h>2&&rnd2<.45)p(c.x,c.top+1+((rnd2*11|0)%Math.max(1,c.h-2)),light);
+  }
+  if(A.scar){for(var z=0;z<4;z++){var zc=cols[Math.round(len*.45)+z];if(zc)p(zc.x,zc.top+1+z,'#f6e2c0')}}
+  // head: gill line, mouth, eye
+  var gi=cols[Math.min(len-1,Math.round(len*.74))],ec=cols[Math.min(len-1,Math.round(len*.86))],nc=cols[len-1];
+  if(len>=8)for(var gy=1;gy<gi.h-1;gy++)p(gi.x,gi.top+gy,edge);
+  if(A.ear&&len>=6)p(gi.x-1,gi.top+Math.max(1,Math.round(gi.h*.35)),'#1a1c3a');
+  if(A.jaw&&len>=8)p(nc.x,nc.top+Math.round(nc.h*.6),edge);
+  var ey=ec.top+Math.max(0,Math.round(ec.h*.3));
+  p(ec.x,ey,A.bigeye?'#f4f0b0':'#0d1218');
+  if(len>=12){p(ec.x+1,ey,'#0d1218');if(!A.bigeye)p(ec.x,ey,'#e8eef2')}
+  if(A.whisk){var wy=nc.top+Math.round(nc.h*.55);p(nc.x+1,wy,edge);p(nc.x+2,wy+1,edge);if(len>=8){p(nc.x+1,wy+1,edge);p(nc.x+2,wy+3,edge);p(nc.x+1,wy-1,edge);p(nc.x+2,wy-2,edge)}}
+  if(mono){g.globalCompositeOperation='source-in';g.fillStyle=mono;g.fillRect(0,0,cw,ch)}
+  else if(A.ghost){g.globalCompositeOperation='destination-over';g.globalAlpha=.35;g.fillStyle='#ffffff';
+    var cp=document.createElement('canvas');cp.width=cw;cp.height=ch;cp.getContext('2d').drawImage(cv2,0,0);
+    [[-1,0],[1,0],[0,-1],[0,1]].forEach(function(o){g.drawImage(cp,o[0],o[1])});
+    g.globalCompositeOperation='source-atop';g.globalAlpha=1}
+  var out={c:cv2,ox:ox,cy:cy};fishCache[key]=out;return out;
 }
+function drawFish(x,y,len,dir,spk,alpha,fr,mono){
+  /* (x,y) is the fish's nose; the body trails behind it. */
+  var S2=fishSprite(spk,len,fr||0,mono),hx=S2.ox+len-1;
+  ctx.save();ctx.globalAlpha=alpha;
+  if(dir>0)ctx.translate(Math.round(x)-hx,Math.round(y)-S2.cy);
+  else{ctx.translate(Math.round(x)+hx+1,Math.round(y)-S2.cy);ctx.scale(-1,1)}
+  ctx.drawImage(S2.c,0,0);ctx.restore();ctx.globalAlpha=1;
+}
+function fishIcon(spk,known){var k=spk+(known?'':'?');if(!iconCache[k])iconCache[k]=fishSprite(spk,16,1,known?null:'#4a5a66').c.toDataURL();return iconCache[k]}
 function line(x0,y0,x1,y1,sag,col){
   ctx.fillStyle=col;
   var n=Math.max(12,Math.round(Math.hypot(x1-x0,y1-y0)*1.4));
@@ -1149,7 +1237,7 @@ function watchFx(){
   if(seen.loc!==S.loc){seen.loc=S.loc;seen.total=st.total;seen.lost=st.lost;FX.length=0}
   if(seen.st==='cast'&&C.st!=='cast'&&C.st!=='reel'){splash(C.bx,C.by,5,'#e8f6ff',.6);rippleFx(C.bx,C.by+1,7,'#dff4ff')}
   if(seen.total>=0&&st.total>seen.total&&b){splash(b.x,b.y,14,'#ffffff',1);rippleFx(b.x,b.y+1,12,'#ffffff');
-    var f=seen.fish;seen.caught=f||seen.caught;FX.push({jump:1,x0:b.x,y0:b.y,x1:40,y1:68,age:0,life:.75,col:f&&SPECIES[f.sp]?SPECIES[f.sp].col:'#9fc0c8',len:f?clamp(Math.round(3+f.w*.8),5,14):7})}
+    var f=seen.fish;seen.caught=f||seen.caught;FX.push({jump:1,x0:b.x,y0:b.y,x1:40,y1:68,age:0,life:.75,col:f&&SPECIES[f.sp]?SPECIES[f.sp].col:'#9fc0c8',sp:f&&SPECIES[f.sp]?f.sp:null,len:f?clamp(Math.round(7+f.w*.9),8,18):9})}
   if(seen.lost>=0&&st.lost>seen.lost&&b){splash(b.x,b.y,6,'#cfe4ee',.7);rippleFx(b.x,b.y+1,9,'#9fc0c8')}
   seen.fish=(F&&F.f)||C.f||seen.fish;seen.st=C.st;seen.total=st.total;seen.lost=st.lost;
 }
@@ -1158,7 +1246,7 @@ function drawFx(dt){
     var p=FX[i];p.age+=dt;if(p.age>=p.life){FX.splice(i,1);continue}
     var k=1-p.age/p.life;
     if(p.ring){ring(p.x,p.y,lerp(1,p.max,p.age/p.life),p.col,.7*k)}
-    else if(p.jump){var u=p.age/p.life,jx=lerp(p.x0,p.x1,u),jy=lerp(p.y0,p.y1,u)-Math.sin(Math.PI*u)*22;drawFish(jx,jy,p.len,p.x1>p.x0?1:-1,p.col,1,true);
+    else if(p.jump){var u=p.age/p.life,jx=lerp(p.x0,p.x1,u),jy=lerp(p.y0,p.y1,u)-Math.sin(Math.PI*u)*22;drawFish(jx,jy,p.len,p.x1>p.x0?1:-1,p.sp||'bluegill',1,(p.age*14|0)%4);
       if(u<.2){ctx.globalAlpha=.6;px(jx-1,jy+2,1,1,'#ffffff');ctx.globalAlpha=1}}
     else{p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.globalAlpha=Math.min(1,k*1.4);px(p.x,p.y,1,1,p.col);ctx.globalAlpha=1}
   }
@@ -1221,7 +1309,7 @@ function drawScene(now){
   var pop=S.pop[S.loc],shadowC=mix(shade(L.w2,.45),[6,10,20],.35);
   for(i=0;i<pop.length;i++){
     var f=pop[i],s=spr[f.id];if(!s)continue;
-    var spc=SPECIES[f.sp],len=clamp(Math.round(3+f.w*.8),4,16);if(spc.legend)len=18;
+    var spc=SPECIES[f.sp],len=clamp(Math.round(7+f.w*.9),8,20);if(spc.legend)len=24;
     var hooked=F&&F.f===f,tgt=C.f===f&&(C.st==='wait'||C.st==='alert'||C.st==='fight');
     var dir=s.vx>=0?1:-1,fx2=s.x,fy2=s.y;
     if(hooked){var ru=.5+.5*Math.sin(F.tick*.035+f.w);fx2=F.x-F.dir*3+Math.sin(t*9)*ru;fy2=F.y+1+Math.cos(t*7)*ru;dir=F.dir;
@@ -1229,8 +1317,10 @@ function drawScene(now){
       if((F.tell>0||F.sg>0)&&Math.random()<.5)splash(fx2,fy2-1,1,'#ffffff',.8)}
     else if(tgt){dir=C.bx>=s.x?1:-1}
     if(C.st==='hand'&&C.f===f){tgt=true;dir=C.lure==='worm'?(C.bx>=s.x?1:-1):-1}
-    if(hooked||tgt)drawFish(fx2,fy2,len,dir,spc.col,hooked?1:.85,true);
-    else{drawFish(fx2,fy2+1,len,dir,shadowC,.5,false);if(spc.legend){ctx.globalAlpha=.25+.15*Math.sin(t*2);px(fx2-dir*len*.5,fy2-3,1,1,'#f3e2a0');ctx.globalAlpha=1}}
+    var fr=(Math.floor(t*(hooked?12:tgt?7:4)+hash(i*7+3)*4))%4;
+    if(hooked||tgt)drawFish(fx2,fy2,len,dir,f.sp,hooked?1:.9,fr);
+    else if(spc.legend){drawFish(fx2,fy2+1,len,dir,f.sp,.6,fr,rgb(shadowC));ctx.globalAlpha=.25+.15*Math.sin(t*2);px(fx2-dir*len*.5,fy2-3,1,1,'#f3e2a0');ctx.globalAlpha=1}
+    else{drawFish(fx2+1,fy2+2,len,dir,f.sp,.22,fr,rgb(shadowC));drawFish(fx2,fy2,len,dir,f.sp,.42+.3*sceneLit,fr)}
   }
   drawSpots(L,t,true);
   /* dock: deck, beam, posts and their ripples */
