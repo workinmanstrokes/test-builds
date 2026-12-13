@@ -1,10 +1,4 @@
 
-ls -lh leonida-field-guide.html
-
-git credential-cache exit 2>/dev/null
-rm -f ~/.git-credentials
-git remote set-url origin https://workinmanstrokes@github.com/workinmanstrokes/test-builds.git
-git add leonida-field-guide.html
-git commit -m "Add Leonida Field Guide GTA VI navigator"
+head -n 1 leonida-field-guide.html
+git commit -am "Upload actual Leonida Field Guide HTML"
 git push origin gh-pages
-
