@@ -1,4 +1,2603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090b14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Leonida Guide" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23090b14'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36'>🌴</text></svg>" />
+  <title>LEONIDA FIELD GUIDE — GTA VI Campaign Navigator</title>
+  <style>
+    :root {
+      --bg-base: #090b14;
+      --bg-surface: rgba(18, 22, 38, 0.82);
+      --bg-surface-solid: #121626;
+      --border-subtle: rgba(255, 255, 255, 0.09);
 
-head -n 1 leonida-field-guide.html
-git commit -am "Upload actual Leonida Field Guide HTML"
-git push origin gh-pages
+      --neon-coral: #ff4d7d;
+      --neon-cyan: #00f0ff;
+      --miami-gold: #ffc857;
+      --alert-crimson: #ff2a55;
+      --emerald-ok: #2ee59d;
+      --violet-egg: #b66dff;
+
+      --text-primary: #f4f6fb;
+      --text-secondary: #a8b3d1;
+      --text-muted: #8c98bc;
+
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    body.modal-open {
+      overflow: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(255, 77, 125, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(0, 240, 255, 0.13), transparent 40%),
+        radial-gradient(circle at 50% 95%, rgba(255, 200, 87, 0.08), transparent 45%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--neon-cyan);
+      outline-offset: 2px;
+    }
+
+    .palm-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.07;
+      overflow: hidden;
+    }
+
+    .palm-backdrop svg {
+      position: absolute;
+      bottom: -20px;
+      right: -30px;
+      width: 420px;
+      height: auto;
+      fill: var(--neon-coral);
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: calc(18px + env(safe-area-inset-top)) 16px calc(80px + env(safe-area-inset-bottom));
+    }
+
+    /* Header */
+    .top-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 22px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, rgba(22, 27, 48, 0.92), rgba(14, 17, 30, 0.88));
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(14px);
+      margin-bottom: 18px;
+    }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .brand-kicker {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--neon-cyan);
+    }
+
+    .brand-title {
+      font-size: clamp(1.35rem, 3.2vw, 2rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #ffffff 0%, var(--miami-gold) 48%, var(--neon-coral) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Completion Ring */
+    .progress-ring-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(9, 11, 20, 0.7);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .ring-svg {
+      width: 44px;
+      height: 44px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.1);
+      stroke-width: 4.5;
+    }
+
+    .ring-fill {
+      fill: none;
+      stroke: url(#ringGrad);
+      stroke-width: 4.5;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.4s ease;
+    }
+
+    .ring-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .ring-pct {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .ring-count {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+      font-weight: 700;
+      font-size: 0.84rem;
+      min-height: 40px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .btn-cyan {
+      background: rgba(0, 240, 255, 0.12);
+      border-color: rgba(0, 240, 255, 0.4);
+      color: var(--neon-cyan);
+    }
+
+    .btn-cyan:hover {
+      background: rgba(0, 240, 255, 0.22);
+    }
+
+    .btn-gold {
+      background: rgba(255, 200, 87, 0.14);
+      border-color: rgba(255, 200, 87, 0.4);
+      color: var(--miami-gold);
+    }
+
+    .btn-gold:hover {
+      background: rgba(255, 200, 87, 0.24);
+    }
+
+    .btn-danger {
+      background: rgba(255, 42, 85, 0.12);
+      border-color: rgba(255, 42, 85, 0.35);
+      color: #ff8aa1;
+    }
+
+    .btn-danger:hover {
+      background: rgba(255, 42, 85, 0.24);
+      color: #fff;
+    }
+
+    /* Chapter Tabs */
+    .chapter-nav {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 820px) {
+      .chapter-nav {
+        display: flex;
+        overflow-x: auto;
+        padding-bottom: 8px;
+        scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+      }
+      .chapter-tab {
+        min-width: 180px;
+        flex: 0 0 auto;
+        scroll-snap-align: start;
+      }
+    }
+
+    .chapter-tab {
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.22s ease;
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .chapter-tab:hover {
+      border-color: rgba(0, 240, 255, 0.35);
+      color: var(--text-primary);
+    }
+
+    .chapter-tab.active {
+      background: linear-gradient(145deg, rgba(255, 77, 125, 0.22), rgba(0, 240, 255, 0.12));
+      border-color: var(--neon-coral);
+      color: var(--text-primary);
+      box-shadow: 0 0 22px rgba(255, 77, 125, 0.18);
+    }
+
+    .ch-num {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--neon-cyan);
+    }
+
+    .chapter-tab.active .ch-num {
+      color: var(--miami-gold);
+    }
+
+    .ch-name {
+      font-size: 0.92rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .ch-bar-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .ch-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-coral));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .ch-stat {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* PONR Alert Banner */
+    .ponr-card {
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      background: linear-gradient(135deg, rgba(255, 42, 85, 0.18), rgba(22, 14, 28, 0.92));
+      border: 1px solid rgba(255, 42, 85, 0.55);
+      box-shadow: 0 8px 26px rgba(255, 42, 85, 0.14);
+      backdrop-filter: blur(12px);
+    }
+
+    .ponr-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .ponr-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #ff9ab0;
+    }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--alert-crimson);
+      box-shadow: 0 0 10px var(--alert-crimson);
+      animation: pulse 1.6s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.55; }
+    }
+
+    .ponr-trigger {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--miami-gold);
+      background: rgba(0, 0, 0, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 200, 87, 0.35);
+    }
+
+    .ponr-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      font-size: 0.88rem;
+    }
+
+    @media (max-width: 680px) {
+      .ponr-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .ponr-box {
+      background: rgba(9, 11, 20, 0.48);
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .ponr-box strong {
+      display: block;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+
+    .ponr-box.locks strong { color: #ff7a95; }
+    .ponr-box.keeps strong { color: var(--emerald-ok); }
+
+    /* Interactive Map Panel */
+    .map-panel {
+      border-radius: var(--radius-lg);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 18px;
+      overflow: hidden;
+      backdrop-filter: blur(12px);
+    }
+
+    .map-toggle-bar {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 0.92rem;
+    }
+
+    .map-toggle-bar:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .map-body {
+      padding: 0 18px 18px;
+      display: block;
+    }
+
+    .map-body.collapsed {
+      display: none;
+    }
+
+    .map-canvas-wrap {
+      position: relative;
+      border-radius: var(--radius-md);
+      background: radial-gradient(circle at 60% 45%, #10203a 0%, #091122 65%, #060a14 100%);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      overflow: hidden;
+    }
+
+    .leonida-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      max-height: 430px;
+    }
+
+    .region-shape {
+      fill: rgba(26, 36, 62, 0.85);
+      stroke: rgba(0, 240, 255, 0.28);
+      stroke-width: 1.5;
+      transition: fill 0.25s ease;
+    }
+
+    .region-shape:hover {
+      fill: rgba(36, 52, 88, 0.95);
+    }
+
+    .region-label {
+      fill: rgba(255, 255, 255, 0.48);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    .map-pin {
+      cursor: pointer;
+      transition: transform 0.2s ease;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .map-pin:hover,
+    .map-pin:focus-visible {
+      transform: scale(1.35);
+      outline: none;
+    }
+
+    .map-pin:focus-visible circle.pin-core {
+      stroke: #ffffff;
+      stroke-width: 2.4;
+    }
+
+    .map-pin.done circle.pin-core {
+      opacity: 0.45;
+      stroke: var(--emerald-ok);
+      stroke-width: 2;
+    }
+
+    .map-pin circle.pin-halo {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .map-pin.highlighted circle.pin-halo {
+      transform: scale(1.65);
+      opacity: 0.78;
+      animation: pinPulse 1.1s infinite;
+    }
+
+    @keyframes pinPulse {
+      0%, 100% { opacity: 0.85; }
+      50% { opacity: 0.2; }
+    }
+
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 12px;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    /* Search & Filter Toolbar */
+    .toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 14px 16px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(10px);
+    }
+
+    .search-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .search-input,
+    .code-input {
+      flex: 1 1 220px;
+      min-height: 42px;
+      background: rgba(9, 11, 20, 0.75);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.92rem;
+    }
+
+    .code-input {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .search-input:focus,
+    .code-input:focus {
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.14);
+      outline: none;
+    }
+
+    .scope-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 42px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(9, 11, 20, 0.55);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .scope-toggle input {
+      accent-color: var(--neon-cyan);
+      width: 16px;
+      height: 16px;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      min-height: 36px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .pill:hover {
+      border-color: rgba(255, 255, 255, 0.25);
+      color: var(--text-primary);
+    }
+
+    .pill.active {
+      background: var(--neon-cyan);
+      color: #07101d;
+      border-color: var(--neon-cyan);
+    }
+
+    /* Location Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
+    }
+
+    .loc-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(10px);
+      transition: transform 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .loc-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(0, 240, 255, 0.35);
+    }
+
+    .loc-card.flash-highlight {
+      border-color: var(--miami-gold);
+      box-shadow: 0 0 0 2px rgba(255, 200, 87, 0.45), 0 12px 32px rgba(255, 200, 87, 0.2);
+    }
+
+    .loc-card.completed {
+      opacity: 0.65;
+      border-color: rgba(46, 229, 157, 0.3);
+    }
+
+    .loc-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .loc-check-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .loc-checkbox {
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      min-width: 24px;
+      margin-top: 1px;
+      border-radius: 6px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      background: rgba(9, 11, 20, 0.7);
+      cursor: pointer;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+
+    .loc-checkbox:checked {
+      background: var(--emerald-ok);
+      border-color: var(--emerald-ok);
+    }
+
+    .loc-checkbox:checked::after {
+      content: "✓";
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: #071410;
+      font-weight: 900;
+      font-size: 0.9rem;
+    }
+
+    .loc-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .loc-card.completed .loc-title {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+
+    .loc-submeta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .cat-tag {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 4px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .cat-missable { background: rgba(255, 42, 85, 0.18); color: #ff8aa1; border: 1px solid rgba(255, 42, 85, 0.4); }
+    .cat-gear { background: rgba(255, 200, 87, 0.16); color: var(--miami-gold); border: 1px solid rgba(255, 200, 87, 0.35); }
+    .cat-stranger { background: rgba(0, 240, 255, 0.14); color: var(--neon-cyan); border: 1px solid rgba(0, 240, 255, 0.35); }
+    .cat-activity { background: rgba(46, 229, 157, 0.14); color: var(--emerald-ok); border: 1px solid rgba(46, 229, 157, 0.35); }
+    .cat-easter { background: rgba(182, 109, 255, 0.16); color: #d8b4ff; border: 1px solid rgba(182, 109, 255, 0.35); }
+
+    .loc-window {
+      font-size: 0.8rem;
+      color: var(--miami-gold);
+      background: rgba(255, 200, 87, 0.08);
+      border-left: 3px solid var(--miami-gold);
+      padding: 6px 10px;
+      border-radius: 0 6px 6px 0;
+    }
+
+    .loc-desc {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      flex: 1;
+    }
+
+    .loc-reward {
+      font-size: 0.8rem;
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.04);
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .loc-reward span {
+      color: var(--neon-cyan);
+      font-weight: 800;
+    }
+
+    .loc-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 6px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .locate-btn {
+      background: transparent;
+      border: none;
+      color: var(--neon-cyan);
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 6px 4px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .locate-btn:hover {
+      text-decoration: underline;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 42px 20px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 12, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 560px;
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: var(--radius-lg);
+      background: #12172a;
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+      padding: 22px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: var(--miami-gold);
+    }
+
+    .modal-close {
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: var(--text-primary);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1.2rem;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Sync Modal Blocks */
+    .sync-block {
+      background: rgba(9, 11, 20, 0.65);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .sync-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .sync-label {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--neon-cyan);
+      display: block;
+    }
+
+    .qr-mode-toggle {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 2px;
+    }
+
+    .qr-mode-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .qr-mode-btn.active {
+      background: var(--neon-cyan);
+      color: #07101d;
+    }
+
+    .qr-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .qr-frame {
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      line-height: 0;
+    }
+
+    .qr-frame svg {
+      width: 196px;
+      height: 196px;
+      display: block;
+      shape-rendering: crispEdges;
+    }
+
+    .qr-caption {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .sync-code-display {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 1.35rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--miami-gold);
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px dashed rgba(255, 200, 87, 0.45);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      text-align: center;
+      user-select: all;
+      margin-bottom: 10px;
+    }
+
+    .sync-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sync-row .btn {
+      flex: 1 1 140px;
+    }
+
+    .sync-hint {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 8px;
+    }
+
+    .sync-feedback {
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-top: 8px;
+      min-height: 1.2em;
+    }
+
+    .sync-feedback.ok { color: var(--emerald-ok); }
+    .sync-feedback.err { color: #ff8aa1; }
+
+    .tips-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tips-list li {
+      background: rgba(9, 11, 20, 0.65);
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border-left: 3px solid var(--neon-coral);
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    .tips-list li strong {
+      color: var(--text-primary);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: #16203a;
+      color: var(--text-primary);
+      border: 1px solid var(--neon-cyan);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .pulse-dot,
+      .map-pin.highlighted circle.pin-halo {
+        animation: none;
+      }
+      * {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Decorative Palm Backdrop -->
+  <div class="palm-backdrop" aria-hidden="true">
+    <svg viewBox="0 0 300 300">
+      <path d="M175 300 C172 225, 185 160, 210 105 C180 95, 145 98, 110 120 C138 90, 175 78, 212 88 C195 62, 165 44, 125 46 C165 30, 205 42, 228 74 C232 45, 252 24, 285 18 C262 36, 248 58, 242 84 C268 74, 290 78, 300 94 C276 92, 256 98, 240 112 C264 124, 282 145, 288 172 C266 146, 245 128, 224 118 C198 170, 188 232, 194 300 Z" />
+    </svg>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="brand-block">
+        <span class="brand-kicker">State of Leonida • Campaign Navigator</span>
+        <h1 class="brand-title">LEONIDA FIELD GUIDE</h1>
+        <p class="brand-sub">Chapter-by-chapter GTA VI walkthrough, missables &amp; Point of No Return radar.</p>
+      </div>
+
+      <div class="header-controls">
+        <div class="progress-ring-wrap" aria-live="polite" title="Overall Campaign Guide Completion">
+          <svg class="ring-svg" viewBox="0 0 44 44" aria-hidden="true">
+            <defs>
+              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#00f0ff" />
+                <stop offset="100%" stop-color="#ff4d7d" />
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="22" cy="22" r="18"></circle>
+            <circle class="ring-fill" id="overallRing" cx="22" cy="22" r="18" stroke-dasharray="113.1" stroke-dashoffset="113.1"></circle>
+          </svg>
+          <div class="ring-meta">
+            <span class="ring-pct" id="overallPct">0%</span>
+            <span class="ring-count" id="overallCount">0 / 36</span>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-cyan" id="openSyncBtn">🔄 Sync (Phone / PS5)</button>
+        <button type="button" class="btn btn-gold" id="openTipsBtn">💡 Rules</button>
+        <button type="button" class="btn btn-danger" id="openResetBtn">↺ Reset</button>
+      </div>
+    </header>
+
+    <!-- Chapter Tabs -->
+    <nav class="chapter-nav" id="chapterNav" aria-label="Campaign Chapters"></nav>
+
+    <!-- Point of No Return Alert -->
+    <section class="ponr-card" id="ponrCard" aria-live="polite"></section>
+
+    <!-- Collapsible Interactive Leonida SVG Map -->
+    <section class="map-panel">
+      <button type="button" class="map-toggle-bar" id="mapToggleBtn" aria-expanded="true" aria-controls="mapBody">
+        <span>🗺️ Interactive Leonida Map — <span id="mapChapterLabel" style="color: var(--neon-cyan);">Chapter 1 Pins</span></span>
+        <span id="mapChevron">▼ Hide Map</span>
+      </button>
+      <div class="map-body" id="mapBody">
+        <div class="map-canvas-wrap">
+          <svg class="leonida-svg" id="leonidaSvg" viewBox="0 0 800 440" role="img" aria-label="Stylized map of Leonida with interactive location pins">
+            <g stroke="rgba(0,240,255,0.06)" stroke-width="1">
+              <line x1="0" y1="110" x2="800" y2="110" />
+              <line x1="0" y1="220" x2="800" y2="220" />
+              <line x1="0" y1="330" x2="800" y2="330" />
+              <line x1="200" y1="0" x2="200" y2="440" />
+              <line x1="400" y1="0" x2="400" y2="440" />
+              <line x1="600" y1="0" x2="600" y2="440" />
+            </g>
+
+            <!-- Lummox County -->
+            <path class="region-shape" d="M 180 28 L 560 24 L 620 90 L 580 148 L 380 140 L 195 135 Z" />
+            <text class="region-label" x="345" y="72">LUMMOX COUNTY • MT. KALAGA</text>
+
+            <!-- Kelly County -->
+            <path class="region-shape" d="M 110 135 L 360 140 L 355 265 L 155 275 L 95 210 Z" />
+            <text class="region-label" x="140" y="210">KELLY COUNTY</text>
+            <text class="region-label" x="145" y="226" style="font-size:9px; fill:rgba(0,240,255,0.6);">PORT GELLHORN</text>
+
+            <!-- Leonard County -->
+            <path class="region-shape" d="M 365 140 L 605 148 L 655 245 L 490 250 L 360 245 Z" />
+            <ellipse cx="485" cy="195" rx="48" ry="26" fill="rgba(0, 240, 255, 0.14)" stroke="rgba(0,240,255,0.35)" stroke-width="1.2" />
+            <text class="region-label" x="438" y="166">LEONARD COUNTY</text>
+            <text class="region-label" x="453" y="199" style="font-size:8.5px; fill:rgba(0,240,255,0.8);">LAKE LEONIDA</text>
+
+            <!-- Grassrivers -->
+            <path class="region-shape" d="M 185 275 L 470 252 L 465 345 L 220 355 Z" />
+            <text class="region-label" x="250" y="318">GRASSRIVERS • PELICAN VALLEY</text>
+
+            <!-- Vice-Dale County -->
+            <path class="region-shape" d="M 475 250 L 668 245 L 705 335 L 640 375 L 470 348 Z" />
+            <text class="region-label" x="520" y="302">VICE-DALE COUNTY</text>
+            <text class="region-label" x="548" y="318" style="font-size:9.5px; fill:rgba(255,77,125,0.85);">VICE CITY</text>
+
+            <!-- Mariana County -->
+            <path class="region-shape" d="M 455 362 L 560 372 L 515 402 L 390 412 L 265 415 L 185 398 L 285 385 L 385 378 Z" />
+            <text class="region-label" x="305" y="403">MARIANA COUNTY • LEONIDA KEYS</text>
+
+            <g id="mapPinsLayer"></g>
+          </svg>
+        </div>
+
+        <div class="map-legend">
+          <div class="legend-items">
+            <span class="legend-item"><span class="legend-dot" style="background:#ff2a55;"></span>Missable</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#ffc857;"></span>Gear / Loot</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#00f0ff;"></span>Strangers &amp; Freaks</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#2ee59d;"></span>Side Activity</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#b66dff;"></span>Easter Egg</span>
+          </div>
+          <span>Tap or press Enter on any pin to jump to its briefing card.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search & Filter Toolbar -->
+    <section class="toolbar" aria-label="Search and filter locations">
+      <div class="search-row">
+        <input type="search" id="searchInput" class="search-input" aria-label="Search locations, items, NPCs, or missions" placeholder="Search locations, items, NPCs, or missions..." />
+        <label class="scope-toggle">
+          <input type="checkbox" id="searchAllChapters" />
+          <span>Search all 5 chapters</span>
+        </label>
+      </div>
+      <div class="filter-pills" id="filterPills" role="group" aria-label="Filter by category">
+        <button type="button" class="pill active" data-cat="all" aria-pressed="true">All</button>
+        <button type="button" class="pill" data-cat="missable" aria-pressed="false">Missable</button>
+        <button type="button" class="pill" data-cat="gear" aria-pressed="false">Gear / Loot</button>
+        <button type="button" class="pill" data-cat="stranger" aria-pressed="false">Strangers &amp; Freaks</button>
+        <button type="button" class="pill" data-cat="activity" aria-pressed="false">Side Activity</button>
+        <button type="button" class="pill" data-cat="easter" aria-pressed="false">Easter Egg</button>
+      </div>
+    </section>
+
+    <!-- Location Cards -->
+    <main class="cards-grid" id="cardsGrid"></main>
+  </div>
+
+  <!-- Phone & PS5 Sync Modal -->
+  <div class="modal-backdrop" id="syncModal" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 class="modal-title" id="syncModalTitle" style="color:var(--neon-cyan);">🔄 Phone ↔ PS5 Sync</h2>
+        <button type="button" class="modal-close" data-close="syncModal" aria-label="Close modal">×</button>
+      </div>
+
+      <div class="sync-block">
+        <div class="sync-label-row">
+          <span class="sync-label">Scan QR from PS5 Screen</span>
+          <div class="qr-mode-toggle" role="group" aria-label="QR payload mode">
+            <button type="button" class="qr-mode-btn active" id="qrModeLink" aria-pressed="true">Sync Link</button>
+            <button type="button" class="qr-mode-btn" id="qrModeCode" aria-pressed="false">Code Only</button>
+          </div>
+        </div>
+
+        <div class="qr-stage">
+          <div class="qr-frame" id="qrContainer" aria-label="QR code for syncing campaign progress"></div>
+          <p class="qr-caption" id="qrCaption">Point your phone camera at the screen to open &amp; sync instantly.</p>
+        </div>
+
+        <div class="sync-code-display" id="syncCodeDisplay">LFG-0000000</div>
+        <div class="sync-row">
+          <button type="button" class="btn btn-cyan" id="copyCodeBtn">📋 Copy Code</button>
+          <button type="button" class="btn btn-gold" id="copyLinkBtn">🔗 Copy PS5 Sync Link</button>
+        </div>
+        <p class="sync-hint">
+          <strong>Phone → PS5:</strong> Tap <em>Copy PS5 Sync Link</em>, send it to yourself in a PlayStation App message, and open it on PS5.
+        </p>
+      </div>
+
+      <div class="sync-block">
+        <label class="sync-label" for="syncCodeInput" style="margin-bottom:6px;">Load Progress from Code</label>
+        <div class="sync-row">
+          <input type="text" id="syncCodeInput" class="code-input" placeholder="LFG-0000000" autocomplete="off" spellcheck="false" autocapitalize="characters" />
+          <button type="button" class="btn btn-cyan" id="applyCodeBtn" style="flex:0 0 auto;">Apply</button>
+        </div>
+        <div class="sync-feedback" id="syncFeedback" aria-live="polite"></div>
+      </div>
+
+      <div class="sync-block" style="margin-bottom:0;">
+        <span class="sync-label" style="margin-bottom:8px;">Local File Backup (Phone / PC)</span>
+        <div class="sync-row">
+          <button type="button" class="btn" id="exportJsonBtn">⬇ Export JSON</button>
+          <button type="button" class="btn" id="importJsonBtn">⬆ Import JSON</button>
+          <input type="file" id="importJsonFile" accept="application/json,.json" hidden />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Tips Modal -->
+  <div class="modal-backdrop" id="tipsModal" role="dialog" aria-modal="true" aria-labelledby="tipsModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 class="modal-title" id="tipsModalTitle">💡 Leonida Money &amp; Survival Rules</h2>
+        <button type="button" class="modal-close" data-close="tipsModal" aria-label="Close modal">×</button>
+      </div>
+      <ul class="tips-list">
+        <li>
+          <strong>Protect Your Chapter 1 Cash ($5,000 Rule)</strong>
+          Pocket cash and BuckMe checking get wiped at the end of Chapter 1. Transfer $5,000 into <em>Family Savings</em> in the BuckMe app, then spend everything else on guns, weapon attachments, clothes, and tattoos.
+        </li>
+        <li>
+          <strong>Don't Mod Cars in Chapter 1</strong>
+          Jason's starting car, garage vehicles, mods, and Ultimate Edition rides do not carry over into Chapter 2. Save customization cash for Vice City.
+        </li>
+        <li>
+          <strong>Empty Jason's Mailbox Before Recalibration</strong>
+          Payments from Brian's lockup drops sit in the mailbox at Jason's Key Lento house—grab them before starting <em>Recalibration</em> or they vanish.
+        </li>
+        <li>
+          <strong>Watch Hourglass &amp; Pink-Letter Icons</strong>
+          Black/pink optional icons and timed phone calls (like Lucia's Vice City gym invite) expire quickly if you push the main story forward.
+        </li>
+        <li>
+          <strong>Keep a Manual Backup Save Per Chapter</strong>
+          Make a fresh manual save right before every chapter's Point of No Return mission (<em>Tourist Trap</em>, <em>Checking Out</em>, <em>The Cartel Heist</em>, <em>VCIA Takedown</em>, and <em>Unfinished Business</em>).
+        </li>
+      </ul>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-gold" data-close="tipsModal">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div class="modal-backdrop" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 class="modal-title" id="resetModalTitle" style="color:#ff8aa1;">Reset Campaign Progress?</h2>
+        <button type="button" class="modal-close" data-close="resetModal" aria-label="Close modal">×</button>
+      </div>
+      <p style="font-size:0.9rem; color:var(--text-secondary);">
+        This clears all checked locations across Chapters 1–5 from your browser's local storage. This action cannot be undone.
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close="resetModal">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmResetBtn">Yes, Reset Everything</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = "leonida_field_guide_v1_done";
+
+    const CHAPTERS = [
+      {
+        id: 1,
+        code: "Chapter 1",
+        title: "Just Like Paradise",
+        regionSummary: "Mariana County • Key Lento • Grassrivers",
+        ponrTrigger: "Before starting: Tourist Trap",
+        ponrLocks: "Pocket cash & BuckMe checking wipe, Jason's house errands/meditation, Shirley's missions, Donnie's drop-off fence, mailbox payouts (before Recalibration), and all Chapter 1 vehicles/mods.",
+        ponrKeeps: "Up to $5,000 stored in BuckMe Family Savings, purchased weapons, attachments, clothing, tattoos, and unique collectibles already secured in your wardrobe/inventory."
+      },
+      {
+        id: 2,
+        code: "Chapter 2",
+        title: "Paradise Lost",
+        regionSummary: "Kelly County • Port Gellhorn • North Fringe",
+        ponrTrigger: "Before completing: Checking Out",
+        ponrLocks: "Starlet Motel safehouse items, Vicki's post-Girls' Trip dance window, and Delights club interactions. (Wyman's & Thrillbillies lock temporarily in early Ch. 3 until Port Gellhorn heat cools.)",
+        ponrKeeps: "Weapons, unlocked hunting access, Arthur Morgan's Hat, outfits, and cash carried into Vice City."
+      },
+      {
+        id: 3,
+        code: "Chapter 3",
+        title: "Welcome to Vice City",
+        regionSummary: "Vice-Dale County • Vice City • Capri • Bellville",
+        ponrTrigger: "Before starting: The Cartel Heist",
+        ponrLocks: "Dubious Provenance statue drop-off (vanishes once Sinfrontera Bank planning starts), timed gym hangout call with Lucia, and Yago's street-race coaching window.",
+        ponrKeeps: "Unlocked Vice City properties, Pfister Growler, Strangers & Freaks rewards, and bank heist payouts."
+      },
+      {
+        id: 4,
+        code: "Chapter 4",
+        title: "Vice City, Baby",
+        regionSummary: "Ocean Beach • Vice Beach • Lummox County",
+        ponrTrigger: "Before starting: VCIA Takedown / Sunset",
+        ponrLocks: "Chapter-specific VIP choices (Headliners), Gustavo's fate branch, and remaining Ocean Beach pre-climax errands.",
+        ponrKeeps: "Full arsenal, high-end vehicles, Pilot Pete payouts, and Lummox County discoveries."
+      },
+      {
+        id: 5,
+        code: "Chapter 5 + Post",
+        title: "Top of the World, Ma",
+        regionSummary: "All Leonida • Finale & 100% Cleanup",
+        ponrTrigger: "Before starting: Unfinished Business / Protective Custody",
+        ponrLocks: "Triggers the final multi-mission endgame sprint into The End of the Road. Finish any final weapon/armor prep before launching.",
+        ponrKeeps: "Postgame opens the entire State of Leonida for Hidden Bunkers, Mile Zero Keys exploration, Lake Leonida activities, and 100% completion."
+      }
+    ];
+
+    const CAT_META = {
+      missable: { label: "Missable", cls: "cat-missable", color: "#ff2a55" },
+      gear:     { label: "Gear / Loot", cls: "cat-gear", color: "#ffc857" },
+      stranger: { label: "Strangers & Freaks", cls: "cat-stranger", color: "#00f0ff" },
+      activity: { label: "Side Activity", cls: "cat-activity", color: "#2ee59d" },
+      easter:   { label: "Easter Egg", cls: "cat-easter", color: "#b66dff" }
+    };
+
+    const LOCATIONS = [
+      // CHAPTER 1 (10)
+      {
+        id: "c1-1", chapter: 1, category: "missable",
+        name: "Jason's House (Repairs, Meditation & Easter Eggs)",
+        region: "Key Lento, Mariana County",
+        window: "Repairs before Coming Home • Meditation after Down to Earth • Eggs before Tourist Trap",
+        desc: "Complete all house repairs (steps, roof, railing, bedroom wall, paint), grab flowers/groceries, and accept Lucia's morning balcony meditation. Inspect the back deck and shed for Michael's boat, Lethal by Design, and Body Copy.",
+        reward: "Relationship boost, Positive Mental Attitude trophy progress & hidden lore items.",
+        x: 430, y: 388
+      },
+      {
+        id: "c1-2", chapter: 1, category: "stranger",
+        name: "Shirley's House (Rum & Scooter Jobs)",
+        region: "Key Lento, Mariana County",
+        window: "After Pipework — permanently missable after Chapter 1",
+        desc: "Stop at the first house on the right pulling into Jason's place when Shirley calls out. Bring her Salty Squid rum, then return a day later to steal Peggy's mobility scooter across the water onto Shirley's porch.",
+        reward: "Focus buff & free use of Shirley's car.",
+        x: 462, y: 382
+      },
+      {
+        id: "c1-3", chapter: 1, category: "gear",
+        name: "Three Sheets Liquor & Parrot Stash",
+        region: "Key Lento, Mariana County",
+        window: "Deliver Shirley's rum BEFORE investigating noises behind the shop",
+        desc: "Buy Salty Squid rum inside for Shirley first. Once delivered, check behind Three Sheets Liquor for the strange noises to uncover the hidden parrot stash.",
+        reward: "Extra early cash stash & Shirley's quest item.",
+        x: 492, y: 378
+      },
+      {
+        id: "c1-4", chapter: 1, category: "missable",
+        name: "The Siren's Chest (Tomas Necklace)",
+        region: "Southwest Key Lento",
+        window: "After Feng Shui — deadline is BEFORE Coming Home",
+        desc: "Head to the boutique in southwest Key Lento and purchase the custom Tomas necklace for $475 before triggering Lucia's homecoming sequence.",
+        reward: "Custom necklace for Lucia + major relationship boost.",
+        x: 378, y: 396
+      },
+      {
+        id: "c1-5", chapter: 1, category: "gear",
+        name: "Mandy's House (Macizo Cigar Box)",
+        region: "Key Lento, Mariana County",
+        window: "During Pipework",
+        desc: "Right after fixing Mandy's sink while collecting Brian's rent, pick up the Macizo cigar box she throws onto the ground before leaving the property.",
+        reward: "Macizo Cigars (Focus boost consumable).",
+        x: 410, y: 374
+      },
+      {
+        id: "c1-6", chapter: 1, category: "activity",
+        name: "Rusty Anchor Bar (Ring the Bell!)",
+        region: "Mariana County",
+        window: "Answer Cal's text at the start of Swamped",
+        desc: "Reply to Cal's text, meet him at the Rusty Anchor, and give him a safe ride home instead of ignoring the message.",
+        reward: "Unlocks exclusive Rusty Anchor T-Shirt & Cap at the bar.",
+        x: 525, y: 388
+      },
+      {
+        id: "c1-7", chapter: 1, category: "missable",
+        name: "Donnie's Trailer & Car Trunk",
+        region: "Pelican Valley",
+        window: "Sell drugs before Swamped • Loot trunk & bathroom during Don Gone",
+        desc: "Sell narcotics to Donnie for better payouts before finishing Swamped. During Don Gone, loot Donnie's car trunk BEFORE sinking/destroying it, and grab his aviators from the trailer bathroom shelf (save at a wardrobe).",
+        reward: "Unique H&L .38 Revolver + Donnie's Aviator Sunglasses.",
+        x: 332, y: 326
+      },
+      {
+        id: "c1-8", chapter: 1, category: "gear",
+        name: "Cottonmouth Lake & Hamlet Swamp Stashes",
+        region: "Pelican Valley / SW of Hamlet",
+        window: "Unlocks after Buck Me — sell before Chapter 1 ends",
+        desc: "Sweep Cottonmouth Lake and the marshland southwest of Hamlet to recover all four lost drug packages (~$900 each) and fence them before the Chapter 1 cash wipe.",
+        reward: "~$3,600 toward your $5,000 Family Savings cap & gear.",
+        x: 395, y: 296
+      },
+      {
+        id: "c1-9", chapter: 1, category: "missable",
+        name: "Yacht Middle Deck (Lucia's Sunglasses)",
+        region: "Leonida Straits (Day Release)",
+        window: "During mission: Day Release",
+        desc: "On the middle deck of the yacht, speak with the couple standing by the stairs leading down before advancing the objective.",
+        reward: "Exclusive designer sunglasses for Lucia.",
+        x: 575, y: 398
+      },
+      {
+        id: "c1-10", chapter: 1, category: "stranger",
+        name: "Kirk's Roadside Truck (Mr. Mangrove Hunt)",
+        region: "Grassrivers (E. of Pelican River)",
+        window: "Available from Chapter 1 onward",
+        desc: "Cruise along the Grassrivers road east of Pelican River and north of Gullet Marsh to spot Kirk's truck and kick off the Leonida Bigfoot ('Mr. Mangrove') questline.",
+        reward: "Strangers & Freaks progression + swamp lore encounter.",
+        x: 265, y: 302
+      },
+
+      // CHAPTER 2 (7)
+      {
+        id: "c2-1", chapter: 2, category: "gear",
+        name: "Starlet Motel Safehouse",
+        region: "Port Gellhorn, Kelly County",
+        window: "Before completing Checking Out",
+        desc: "Grab the shotgun resting on the motel bed early, and handle Linda's rent & Lucia's necklace interactions before abandoning Port Gellhorn.",
+        reward: "Free early shotgun + recovered rent/necklace items.",
+        x: 205, y: 235
+      },
+      {
+        id: "c2-2", chapter: 2, category: "easter",
+        name: "Port Gellhorn Yard Sale",
+        region: "Port Gellhorn, Kelly County",
+        window: "Chapter 2 (also revisit-able in Ch. 3)",
+        desc: "Stop by the neighborhood yard sale in Port Gellhorn and inspect the memorabilia table for a legendary Rockstar frontier relic.",
+        reward: "Arthur Morgan's Hat (wearable wardrobe piece).",
+        x: 165, y: 208
+      },
+      {
+        id: "c2-3", chapter: 2, category: "missable",
+        name: "Delights Strip Club (Vicki & Dancer Cards)",
+        region: "Port Gellhorn, Kelly County",
+        window: "Right after Girls' Trip & during Afternoon Delight",
+        desc: "Visit Delights immediately after Girls' Trip to trigger Vicki's private dance and secret interactions. Help the dancers during Afternoon Delight to secure collectible cards.",
+        reward: "Vicki Card, Jason's Dancer Card & Afternoon Delight bonus.",
+        x: 238, y: 248
+      },
+      {
+        id: "c2-4", chapter: 2, category: "stranger",
+        name: "Thrillbilly Mud Club (Billy)",
+        region: "North Kelly County",
+        window: "Unlocks in Chapter 2 (concludes in Chapter 3)",
+        desc: "Head north of Port Gellhorn to the Thrillbilly Mud Club to meet Billy and dive into off-road mudding challenges and his multi-chapter storyline.",
+        reward: "Mud Club events & Strangers & Freaks completion.",
+        x: 215, y: 162
+      },
+      {
+        id: "c2-5", chapter: 2, category: "stranger",
+        name: "Kyle McKittrick's Strawberry Farm",
+        region: "North Kelly County (S. of Mt. Kalaga)",
+        window: "Chapters 2–3 (keep Kyle & his plane intact!)",
+        desc: "Visit Kyle's farm south of Mount Kalaga. Keep Kyle and his plane undamaged in the first mission—and note your spare/kill choice in Buddy? decides his return and Red Hulk egg.",
+        reward: "Strangers & Freaks strand + Red Hulk Easter Egg.",
+        x: 288, y: 152
+      },
+      {
+        id: "c2-6", chapter: 2, category: "gear",
+        name: "Dr. Bill's Clinic (Slam Dunk Stash)",
+        region: "Port Gellhorn, Kelly County",
+        window: "During mission: Slam Dunk",
+        desc: "Search Dr. Bill's back area thoroughly during Slam Dunk before exiting the scene to scoop up the hidden extra cash.",
+        reward: "Bonus cash payout for early Chapter 2 upgrades.",
+        x: 182, y: 256
+      },
+      {
+        id: "c2-7", chapter: 2, category: "activity",
+        name: "Killtelligence HQ (Bret Vogel)",
+        region: "Lummox County (W. of Lake Tallaloko)",
+        window: "Available once northern map opens",
+        desc: "Drive northeast of Mount Kalaga National Park to Killtelligence HQ and speak with Bret Vogel to unlock Leonida's full wildlife hunting system.",
+        reward: "Unlocks Hunting activity, cash pelts & 100% progress.",
+        x: 472, y: 112
+      },
+
+      // CHAPTER 3 (9)
+      {
+        id: "c3-1", chapter: 3, category: "missable",
+        name: "Capri Antique Store (Halifax / Dubious Provenance)",
+        region: "Capri, Mariana County",
+        window: "BEFORE Sinfrontera National Bank heist planning starts",
+        desc: "Deliver the statue to Halifax in Capri and wait for Jason & Lucia to mention checking back in on him. If you start bank heist prep first, the drop-off vanishes.",
+        reward: "Full Dubious Provenance storyline & choice payout.",
+        x: 292, y: 342
+      },
+      {
+        id: "c3-2", chapter: 3, category: "gear",
+        name: "Del Rio Boulevard Garage (Pfister Growler)",
+        region: "Vice City, Vice-Dale County",
+        window: "Chapter 3 laptop code puzzle",
+        desc: "Solve Vanessa's laptop code puzzle in Vice City to open the Del Rio Boulevard garage and claim the tuned sports car parked inside.",
+        reward: "Free Pfister Growler sports car.",
+        x: 562, y: 286
+      },
+      {
+        id: "c3-3", chapter: 3, category: "stranger",
+        name: "Vice City Street Races (Yago)",
+        region: "Vice City, Vice-Dale County",
+        window: "Complete before missing Race Against Yago window",
+        desc: "Enter any Vice City street race so Yago approaches you afterward. Complete his multi-part coaching missions before advancing past the Chapter 3 cutoff.",
+        reward: "Free custom race car + Street Racing progression.",
+        x: 598, y: 325
+      },
+      {
+        id: "c3-4", chapter: 3, category: "stranger",
+        name: "South Ocean Beach Lawn (Papa Audacity)",
+        region: "Vice Beach (NE of Catalan Bay)",
+        window: "Chapter 3 onward",
+        desc: "Head to the grassy stretch of south Ocean Beach just northeast of Catalan Bay to meet daredevil stuntman Papa Audacity.",
+        reward: "Strangers & Freaks stunt showcase & cash.",
+        x: 668, y: 332
+      },
+      {
+        id: "c3-5", chapter: 3, category: "stranger",
+        name: "Andy's New House (Cellerica Questline)",
+        region: "Bellville, South Leonard County",
+        window: "Starts in Chapter 3",
+        desc: "Visit Andy's newly purchased home in Bellville as Lucia to kick off the Cellerica multi-level-marketing misadventure.",
+        reward: "Andy's full Chapter 3 questline & unique scenes.",
+        x: 528, y: 228
+      },
+      {
+        id: "c3-6", chapter: 3, category: "stranger",
+        name: "Highway South of VCIA (Protesters)",
+        region: "South Vice-Dale County",
+        window: "Chapter 3 onward",
+        desc: "Pull over by the highway demonstration south of Vice City International Airport to investigate the protesters and unlock wild jobs for both protagonists.",
+        reward: "Multi-NPC Strangers & Freaks branch.",
+        x: 512, y: 344
+      },
+      {
+        id: "c3-7", chapter: 3, category: "easter",
+        name: "Bayside Hideout (Nighttime Furry Rescue)",
+        region: "Bayside, Vice City",
+        window: "One-time night encounter in Chapter 3",
+        desc: "Patrol Bayside at night and rush to the hideout fast enough to intervene before the responding police shoot the fox.",
+        reward: "Hidden one-time Leonida night encounter.",
+        x: 618, y: 272
+      },
+      {
+        id: "c3-8", chapter: 3, category: "missable",
+        name: "Vice City Gym (Lucia Timed Hangout)",
+        region: "Vice City, Vice-Dale County",
+        window: "Chapter 3 — accept the next-day phone call immediately",
+        desc: "Take Lucia to the gym while playing as Jason. The next day she calls saying she's bored at the gym—accept immediately to trigger a time-limited optional hangout mission.",
+        reward: "Missable duo hangout scene & relationship boost.",
+        x: 545, y: 312
+      },
+      {
+        id: "c3-9", chapter: 3, category: "gear",
+        name: "Sinfrontera National Bank & Monty's Stash",
+        region: "Downtown Vice City",
+        window: "During The Missing Link & Bank Heist arc",
+        desc: "Secure Monty's unique 1992 Pistol during his Chapter 3 confrontation and finish all optional prep before launching The Cartel Heist.",
+        reward: "Monty's 1992 Pistol + maximum Cartel Heist cut.",
+        x: 582, y: 298
+      },
+
+      // CHAPTER 4 (5)
+      {
+        id: "c4-1", chapter: 4, category: "stranger",
+        name: "Y Hotel Pool Bar & Heathcliff Heights (Eddie Acosta)",
+        region: "Ocean Beach / Vice City",
+        window: "Chapter 4 onward",
+        desc: "Meet Eddie Acosta at the Y Hotel pool bar and agree to attend his party at the Heathcliff Heights building—pack body armor because things escalate fast.",
+        reward: "Eddie Acosta Strangers & Freaks strand.",
+        x: 656, y: 295
+      },
+      {
+        id: "c4-2", chapter: 4, category: "stranger",
+        name: "Leonida Airfields & Airstrips (Pilot Pete)",
+        region: "Across Leonida (VCIA / Regional Strips)",
+        window: "Chapter 4 onward",
+        desc: "Seek out Pilot Pete at airfields around Leonida to run high-altitude smuggling deliveries while listening to his wild airborne stories.",
+        reward: "Very high cash payouts & Flight skill gains.",
+        x: 495, y: 332
+      },
+      {
+        id: "c4-3", chapter: 4, category: "activity",
+        name: "Ocean Beach Penthouse & Vice Beach",
+        region: "Ocean Beach / Washington Beach",
+        window: "Before VCIA Takedown",
+        desc: "Upgrade your high-roller wardrobe, stock heavy ammo/armor, and carefully pick your VIPs during Headliners and your choice with Gustavo before the endgame spiral.",
+        reward: "Endgame combat readiness & branching story perks.",
+        x: 676, y: 274
+      },
+      {
+        id: "c4-4", chapter: 4, category: "activity",
+        name: "Mount Kalaga National Park",
+        region: "Southwest Lummox County",
+        window: "Ideal exploration window before Finale lock",
+        desc: "Take a break from Vice City heat to trek Mount Kalaga's trails, hunt apex wildlife for Bret Vogel, and scout northern vantage points.",
+        reward: "Hunting trophies, scenic vistas & off-road loot.",
+        x: 318, y: 92
+      },
+      {
+        id: "c4-5", chapter: 4, category: "easter",
+        name: "MacAlister Gold Mine",
+        region: "North Lummox County (Moreau)",
+        window: "Chapter 4 / Postgame",
+        desc: "Venture to the far northern reaches near Moreau and Bonanza to explore the abandoned MacAlister Gold Mine tunnels and hidden secrets.",
+        reward: "Northern exploration secret & collectibles.",
+        x: 455, y: 54
+      },
+
+      // CHAPTER 5 + POSTGAME (5)
+      {
+        id: "c5-1", chapter: 5, category: "gear",
+        name: "Vinny's Contraband Drop (Doggie Bag)",
+        region: "Vice-Dale County",
+        window: "During Doggie Bag — before Unfinished Business",
+        desc: "Meet Vinny to hunt down high-grade contraband and top off every weapon slot, explosive, and armor plate before the Chapter 5 Point of No Return.",
+        reward: "Peak endgame loadout for Operation Savage Glory.",
+        x: 535, y: 274
+      },
+      {
+        id: "c5-2", chapter: 5, category: "activity",
+        name: "Abe Gonzalez's Law Office (Honest Abe)",
+        region: "Downtown Vice City",
+        window: "Right before Unfinished Business / Protective Custody",
+        desc: "Wrap up legal loose ends with Abe and create a dedicated manual save file right before launching Unfinished Business.",
+        reward: "Clean finale entry & safe fallback save point.",
+        x: 576, y: 312
+      },
+      {
+        id: "c5-3", chapter: 5, category: "easter",
+        name: "Leonida Hidden Bunkers",
+        region: "Lummox & Mariana Counties",
+        window: "Postgame Open-World Hunt",
+        desc: "Track down the concealed underground bunkers scattered across rural Lummox County and southern wetlands for endgame lore and rare gear.",
+        reward: "Secret bunker lore & rare postgame loot.",
+        x: 382, y: 112
+      },
+      {
+        id: "c5-4", chapter: 5, category: "activity",
+        name: "Mile Zero Air Station & Riquezas Keys",
+        region: "Far South Mariana County",
+        window: "Postgame Exploration",
+        desc: "Sail or fly down to the southernmost tip of Leonida past Key Lento to explore Mile Zero Air Station, Abismo Key, and deep-water wrecks.",
+        reward: "Full southern map completion & aquatic secrets.",
+        x: 245, y: 404
+      },
+      {
+        id: "c5-5", chapter: 5, category: "activity",
+        name: "Lake Leonida & Richard Barebone State Park",
+        region: "North Leonard County",
+        window: "Postgame 100% Cleanup",
+        desc: "Hit Lake Leonida, Little Hardin Island, and Richard Barebone State Park for fishing, boating, remaining Strangers & Freaks, and 100% completion.",
+        reward: "100% Completion push & open-world mastery.",
+        x: 492, y: 194
+      }
+    ];
+
+    const VALID_IDS = new Set(LOCATIONS.map(l => l.id));
+
+    /* =========================================================================
+       PURE JS QR CODE GENERATOR (ISO/IEC 18004, Versions 1–9, EC Level L)
+       No external libraries required. Supports up to 230 UTF-8 bytes.
+       ========================================================================= */
+    const MiniQR = (() => {
+      const GF_EXP = new Uint8Array(512);
+      const GF_LOG = new Uint8Array(256);
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        GF_EXP[i] = x;
+        GF_LOG[x] = i;
+        x <<= 1;
+        if (x & 0x100) x ^= 0x11d;
+      }
+      for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+
+      const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]];
+
+      // [version, dataCodewords, ecPerBlock, numBlocks, alignCenters]
+      const VERSIONS = [
+        null,
+        [1,  19,  7, 1, []],
+        [2,  34, 10, 1, [6, 18]],
+        [3,  55, 15, 1, [6, 22]],
+        [4,  80, 20, 1, [6, 26]],
+        [5, 108, 26, 1, [6, 30]],
+        [6, 136, 18, 2, [6, 34]],
+        [7, 156, 20, 2, [6, 22, 38]],
+        [8, 194, 24, 2, [6, 24, 42]],
+        [9, 232, 30, 2, [6, 26, 46]]
+      ];
+
+      function rsEncode(data, ecLen) {
+        let gen = [1];
+        for (let i = 0; i < ecLen; i++) {
+          const next = new Array(gen.length + 1).fill(0);
+          const f = GF_EXP[i];
+          for (let j = 0; j < gen.length; j++) {
+            next[j] ^= gen[j];
+            next[j + 1] ^= gfMul(gen[j], f);
+          }
+          gen = next;
+        }
+        const rem = new Uint8Array(ecLen);
+        for (let i = 0; i < data.length; i++) {
+          const factor = data[i] ^ rem[0];
+          for (let j = 0; j < ecLen - 1; j++) {
+            rem[j] = rem[j + 1] ^ gfMul(gen[j + 1], factor);
+          }
+          rem[ecLen - 1] = gfMul(gen[ecLen], factor);
+        }
+        return rem;
+      }
+
+      function formatBits(mask) {
+        const data = (1 << 3) | mask; // EC Level L = 01
+        let d = data << 10;
+        for (let i = 4; i >= 0; i--) {
+          if (d & (1 << (i + 10))) d ^= (0x537 << i);
+        }
+        return ((data << 10) | d) ^ 0x5412;
+      }
+
+      function versionBits(ver) {
+        let d = ver << 12;
+        for (let i = 5; i >= 0; i--) {
+          if (d & (1 << (i + 12))) d ^= (0x1f25 << i);
+        }
+        return (ver << 12) | d;
+      }
+
+      const MASKS = [
+        (r, c) => (r + c) % 2 === 0,
+        (r, c) => r % 2 === 0,
+        (r, c) => c % 3 === 0,
+        (r, c) => (r + c) % 3 === 0,
+        (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0,
+        (r, c) => ((r * c) % 2) + ((r * c) % 3) === 0,
+        (r, c) => (((r * c) % 2) + ((r * c) % 3)) % 2 === 0,
+        (r, c) => (((r + c) % 2) + ((r * c) % 3)) % 2 === 0
+      ];
+
+      function penaltyScore(grid, size) {
+        let score = 0;
+        // Rule 1: runs of 5+ same-color modules
+        for (let r = 0; r < size; r++) {
+          let run = 1;
+          for (let c = 1; c < size; c++) {
+            if (grid[r][c] === grid[r][c - 1]) {
+              run++;
+              if (run === 5) score += 3;
+              else if (run > 5) score += 1;
+            } else run = 1;
+          }
+        }
+        for (let c = 0; c < size; c++) {
+          let run = 1;
+          for (let r = 1; r < size; r++) {
+            if (grid[r][c] === grid[r - 1][c]) {
+              run++;
+              if (run === 5) score += 3;
+              else if (run > 5) score += 1;
+            } else run = 1;
+          }
+        }
+        // Rule 2: 2x2 same-color blocks
+        for (let r = 0; r < size - 1; r++) {
+          for (let c = 0; c < size - 1; c++) {
+            const v = grid[r][c];
+            if (v === grid[r][c + 1] && v === grid[r + 1][c] && v === grid[r + 1][c + 1]) {
+              score += 3;
+            }
+          }
+        }
+        // Rule 4: dark/light balance
+        let dark = 0;
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) if (grid[r][c]) dark++;
+        }
+        const pct = (dark * 100) / (size * size);
+        score += Math.floor(Math.abs(pct - 50) / 5) * 10;
+        return score;
+      }
+
+      function generateMatrix(text) {
+        const bytes = new TextEncoder().encode(text);
+        let spec = null;
+        for (let v = 1; v < VERSIONS.length; v++) {
+          if (bytes.length <= VERSIONS[v][1] - 2) {
+            spec = VERSIONS[v];
+            break;
+          }
+        }
+        if (!spec) return null;
+
+        const [ver, totalData, ecPerBlock, numBlocks, align] = spec;
+        const size = ver * 4 + 17;
+
+        // Build data bitstream (Byte mode: 0100 + 8-bit length + bytes)
+        const bits = [];
+        const pushBits = (val, len) => {
+          for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+        };
+        pushBits(0b0100, 4);
+        pushBits(bytes.length, 8);
+        for (const b of bytes) pushBits(b, 8);
+
+        const capBits = totalData * 8;
+        pushBits(0, Math.min(4, capBits - bits.length));
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        const dataCW = [];
+        for (let i = 0; i < bits.length; i += 8) {
+          let b = 0;
+          for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+          dataCW.push(b);
+        }
+        let padToggle = true;
+        while (dataCW.length < totalData) {
+          dataCW.push(padToggle ? 0xec : 0x11);
+          padToggle = !padToggle;
+        }
+
+        // RS blocks & interleaving
+        const blockLen = totalData / numBlocks;
+        const dataBlocks = [];
+        const ecBlocks = [];
+        for (let b = 0; b < numBlocks; b++) {
+          const slice = dataCW.slice(b * blockLen, (b + 1) * blockLen);
+          dataBlocks.push(slice);
+          ecBlocks.push(rsEncode(slice, ecPerBlock));
+        }
+
+        const stream = [];
+        for (let i = 0; i < blockLen; i++) {
+          for (let b = 0; b < numBlocks; b++) stream.push(dataBlocks[b][i]);
+        }
+        for (let i = 0; i < ecPerBlock; i++) {
+          for (let b = 0; b < numBlocks; b++) stream.push(ecBlocks[b][i]);
+        }
+
+        // Base grid & function mask
+        const grid = Array.from({ length: size }, () => new Uint8Array(size));
+        const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+        const setFunc = (r, c, val) => {
+          if (r >= 0 && r < size && c >= 0 && c < size) {
+            grid[r][c] = val ? 1 : 0;
+            isFunc[r][c] = 1;
+          }
+        };
+
+        // Finder patterns + separators
+        const drawFinder = (tr, tc) => {
+          for (let dr = -1; dr <= 7; dr++) {
+            for (let dc = -1; dc <= 7; dc++) {
+              const r = tr + dr, c = tc + dc;
+              if (r < 0 || r >= size || c < 0 || c >= size) continue;
+              const inside = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+              const onBorder = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+              const inCore = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+              setFunc(r, c, inside && (onBorder || inCore));
+            }
+          }
+        };
+        drawFinder(0, 0);
+        drawFinder(0, size - 7);
+        drawFinder(size - 7, 0);
+
+        // Timing patterns
+        for (let i = 8; i < size - 8; i++) {
+          setFunc(6, i, i % 2 === 0);
+          setFunc(i, 6, i % 2 === 0);
+        }
+
+        // Alignment patterns
+        for (const r of align) {
+          for (const c of align) {
+            if ((r < 9 && c < 9) || (r < 9 && c > size - 9) || (r > size - 9 && c < 9)) continue;
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                const dist = Math.max(Math.abs(dr), Math.abs(dc));
+                setFunc(r + dr, c + dc, dist !== 1);
+              }
+            }
+          }
+        }
+
+        // Reserve format info + dark module
+        for (let i = 0; i <= 8; i++) {
+          if (i !== 6) {
+            setFunc(8, i, 0);
+            setFunc(i, 8, 0);
+          }
+        }
+        for (let i = 0; i < 8; i++) {
+          setFunc(8, size - 1 - i, 0);
+          setFunc(size - 1 - i, 8, 0);
+        }
+        setFunc(size - 8, 8, 1);
+
+        // Version info (V7–V9)
+        if (ver >= 7) {
+          const vb = versionBits(ver);
+          for (let i = 0; i < 18; i++) {
+            const bit = (vb >> i) & 1;
+            const a = Math.floor(i / 3);
+            const b = size - 11 + (i % 3);
+            setFunc(a, b, bit);
+            setFunc(b, a, bit);
+          }
+        }
+
+        // Place data bits in zigzag
+        let bitIdx = 0;
+        const totalBits = stream.length * 8;
+        let dir = -1;
+        for (let col = size - 1; col > 0; col -= 2) {
+          if (col === 6) col = 5;
+          for (let i = 0; i < size; i++) {
+            const r = dir === -1 ? size - 1 - i : i;
+            for (let dx = 0; dx < 2; dx++) {
+              const c = col - dx;
+              if (!isFunc[r][c]) {
+                let bit = 0;
+                if (bitIdx < totalBits) {
+                  bit = (stream[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1;
+                  bitIdx++;
+                }
+                grid[r][c] = bit;
+              }
+            }
+          }
+          dir = -dir;
+        }
+
+        // Write format info helper
+        const applyFormat = (g, mask) => {
+          const fb = formatBits(mask);
+          for (let i = 0; i < 15; i++) {
+            const bit = (fb >> (14 - i)) & 1;
+            // Top-left copy
+            if (i < 6) g[8][i] = bit;
+            else if (i === 6) g[8][7] = bit;
+            else if (i === 7) g[8][8] = bit;
+            else if (i === 8) g[7][8] = bit;
+            else g[14 - i][8] = bit;
+            // Split copy
+            if (i < 7) g[size - 1 - i][8] = bit;
+            else g[8][size - 15 + i] = bit;
+          }
+        };
+
+        // Pick best mask
+        let bestGrid = null;
+        let bestScore = Infinity;
+        for (let m = 0; m < 8; m++) {
+          const cand = grid.map(row => row.slice());
+          const fn = MASKS[m];
+          for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+              if (!isFunc[r][c] && fn(r, c)) cand[r][c] ^= 1;
+            }
+          }
+          applyFormat(cand, m);
+          const sc = penaltyScore(cand, size);
+          if (sc < bestScore) {
+            bestScore = sc;
+            bestGrid = cand;
+          }
+        }
+        return bestGrid;
+      }
+
+      function toSVG(text) {
+        const matrix = generateMatrix(text);
+        if (!matrix) return `<div style="color:#111;padding:12px;font-size:12px;">URL too long for QR</div>`;
+        const n = matrix.length;
+        const quiet = 4;
+        const total = n + quiet * 2;
+        let d = "";
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (matrix[r][c]) {
+              d += `M${c + quiet},${r + quiet}h1v1h-1z`;
+            }
+          }
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" role="img" aria-label="Sync QR Code"><rect width="${total}" height="${total}" fill="#ffffff"/><path d="${d}" fill="#090b14"/></svg>`;
+      }
+
+      return { toSVG };
+    })();
+
+    // Safe Storage Helpers
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = JSON.parse(raw || "[]");
+        return new Set(Array.isArray(parsed) ? parsed.filter(id => VALID_IDS.has(id)) : []);
+      } catch {
+        return new Set();
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...completedSet]));
+      } catch {
+        // Ignore storage quota or private-mode restrictions
+      }
+    }
+
+    // Compact 7-Char Bitmask Sync Code (36 bits -> Base36)
+    function encodeSyncCode() {
+      let mask = 0n;
+      LOCATIONS.forEach((loc, idx) => {
+        if (completedSet.has(loc.id)) {
+          mask |= (1n << BigInt(idx));
+        }
+      });
+      return "LFG-" + mask.toString(36).toUpperCase().padStart(7, "0");
+    }
+
+    function decodeSyncCode(raw) {
+      const clean = String(raw || "")
+        .trim()
+        .toUpperCase()
+        .replace(/^LFG-?/, "")
+        .replace(/[^0-9A-Z]/g, "");
+      if (!clean || clean.length > 8) return null;
+
+      let mask = 0n;
+      for (const ch of clean) {
+        const digit = parseInt(ch, 36);
+        if (Number.isNaN(digit)) return null;
+        mask = mask * 36n + BigInt(digit);
+      }
+
+      const maxMask = (1n << BigInt(LOCATIONS.length)) - 1n;
+      if (mask > maxMask) return null;
+
+      const next = new Set();
+      LOCATIONS.forEach((loc, idx) => {
+        if ((mask & (1n << BigInt(idx))) !== 0n) {
+          next.add(loc.id);
+        }
+      });
+      return next;
+    }
+
+    function getSyncLink() {
+      const base = window.location.href.split("#")[0];
+      return `${base}#s=${encodeSyncCode()}`;
+    }
+
+    // Clipboard helper with fallback for PS5 / non-HTTPS WebViews
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch {
+        // Fallback below
+      }
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch {
+        ok = false;
+      }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    // State
+    let activeChapter = 1;
+    let activeCategory = "all";
+    let searchQuery = "";
+    let searchAll = false;
+    let mapExpanded = true;
+    let qrMode = window.location.protocol.startsWith("http") ? "link" : "code";
+    let completedSet = loadProgress();
+    let pinTimer = null;
+    let cardTimer = null;
+    let toastTimer = null;
+
+    // DOM Elements
+    const chapterNav = document.getElementById("chapterNav");
+    const ponrCard = document.getElementById("ponrCard");
+    const cardsGrid = document.getElementById("cardsGrid");
+    const mapPinsLayer = document.getElementById("mapPinsLayer");
+    const mapChapterLabel = document.getElementById("mapChapterLabel");
+    const overallRing = document.getElementById("overallRing");
+    const overallPct = document.getElementById("overallPct");
+    const overallCount = document.getElementById("overallCount");
+    const searchInput = document.getElementById("searchInput");
+    const searchAllCheckbox = document.getElementById("searchAllChapters");
+    const filterPills = document.getElementById("filterPills");
+    const mapToggleBtn = document.getElementById("mapToggleBtn");
+    const mapBody = document.getElementById("mapBody");
+    const mapChevron = document.getElementById("mapChevron");
+    const syncCodeDisplay = document.getElementById("syncCodeDisplay");
+    const syncCodeInput = document.getElementById("syncCodeInput");
+    const syncFeedback = document.getElementById("syncFeedback");
+    const qrContainer = document.getElementById("qrContainer");
+    const qrCaption = document.getElementById("qrCaption");
+    const qrModeLinkBtn = document.getElementById("qrModeLink");
+    const qrModeCodeBtn = document.getElementById("qrModeCode");
+    const toastEl = document.getElementById("toast");
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+
+    function updateSyncDisplay() {
+      const code = encodeSyncCode();
+      syncCodeDisplay.textContent = code;
+
+      qrModeLinkBtn.classList.toggle("active", qrMode === "link");
+      qrModeLinkBtn.setAttribute("aria-pressed", String(qrMode === "link"));
+      qrModeCodeBtn.classList.toggle("active", qrMode === "code");
+      qrModeCodeBtn.setAttribute("aria-pressed", String(qrMode === "code"));
+
+      const payload = qrMode === "link" ? getSyncLink() : code;
+      qrContainer.innerHTML = MiniQR.toSVG(payload);
+
+      if (qrMode === "link") {
+        qrCaption.textContent = window.location.protocol.startsWith("http")
+          ? "Scan with your phone camera to open the guide & sync automatically."
+          : "Local file detected — host on GitHub Pages for 1-tap camera links, or switch to Code Only.";
+      } else {
+        qrCaption.textContent = `Encodes ${code} — scan to copy the code and paste it into Load Progress.`;
+      }
+    }
+
+    function updateOverallProgress() {
+      const total = LOCATIONS.length;
+      const done = completedSet.size;
+      const pct = Math.round((done / total) * 100);
+      const circumference = 2 * Math.PI * 18;
+      overallRing.style.strokeDashoffset = circumference - (pct / 100) * circumference;
+      overallPct.textContent = `${pct}%`;
+      overallCount.textContent = `${done} / ${total}`;
+    }
+
+    function renderChapterNav() {
+      chapterNav.innerHTML = CHAPTERS.map(ch => {
+        const chLocs = LOCATIONS.filter(l => l.chapter === ch.id);
+        const chDone = chLocs.filter(l => completedSet.has(l.id)).length;
+        const pct = Math.round((chDone / chLocs.length) * 100);
+        const isActive = ch.id === activeChapter;
+        return `
+          <button type="button" class="chapter-tab ${isActive ? "active" : ""}" data-chapter="${ch.id}" aria-pressed="${isActive}">
+            <span class="ch-num">${ch.code}</span>
+            <span class="ch-name">${ch.title}</span>
+            <div class="ch-bar-track"><div class="ch-bar-fill" style="width:${pct}%"></div></div>
+            <div class="ch-stat"><span>${chDone}/${chLocs.length} cleared</span><span>${pct}%</span></div>
+          </button>
+        `;
+      }).join("");
+
+      chapterNav.querySelectorAll(".chapter-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeChapter = Number(btn.dataset.chapter);
+          renderAll();
+        });
+      });
+    }
+
+    function renderPONR() {
+      const ch = CHAPTERS.find(c => c.id === activeChapter);
+      ponrCard.innerHTML = `
+        <div class="ponr-header">
+          <div class="ponr-badge"><span class="pulse-dot" aria-hidden="true"></span> Point of No Return Alert • ${ch.code}</div>
+          <span class="ponr-trigger">⚠ ${ch.ponrTrigger}</span>
+        </div>
+        <div class="ponr-grid">
+          <div class="ponr-box locks">
+            <strong>What Locks / Resets</strong>
+            <span>${ch.ponrLocks}</span>
+          </div>
+          <div class="ponr-box keeps">
+            <strong>What Carries Over</strong>
+            <span>${ch.ponrKeeps}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function getFilteredLocations() {
+      const q = searchQuery.trim().toLowerCase();
+      return LOCATIONS.filter(loc => {
+        const inChapter = searchAll ? true : loc.chapter === activeChapter;
+        const inCat = activeCategory === "all" ? true : loc.category === activeCategory;
+        const inSearch = !q || (
+          loc.name.toLowerCase().includes(q) ||
+          loc.region.toLowerCase().includes(q) ||
+          loc.desc.toLowerCase().includes(q) ||
+          loc.window.toLowerCase().includes(q) ||
+          loc.reward.toLowerCase().includes(q)
+        );
+        return inChapter && inCat && inSearch;
+      });
+    }
+
+    function focusCardFromPin(id) {
+      highlightPin(id);
+      const card = document.querySelector(`[data-card-id="${id}"]`);
+      if (card) {
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.classList.remove("flash-highlight");
+        void card.offsetWidth;
+        card.classList.add("flash-highlight");
+        clearTimeout(cardTimer);
+        cardTimer = setTimeout(() => card.classList.remove("flash-highlight"), 2200);
+      }
+    }
+
+    function renderMapPins(filtered) {
+      mapChapterLabel.textContent = searchAll
+        ? `Showing ${filtered.length} Pins Across All Chapters`
+        : `Chapter ${activeChapter} (${filtered.length} Pins)`;
+
+      mapPinsLayer.innerHTML = filtered.map(loc => {
+        const color = CAT_META[loc.category].color;
+        const isDone = completedSet.has(loc.id);
+        const label = `${loc.name}, ${loc.region}${isDone ? " (completed)" : ""}`;
+        return `
+          <g class="map-pin ${isDone ? "done" : ""}" data-pin-id="${loc.id}" transform="translate(${loc.x}, ${loc.y})" tabindex="0" role="button" aria-label="${label.replace(/"/g, "&quot;")}">
+            <title>${loc.name} (${loc.region})</title>
+            <circle class="pin-halo" r="11" fill="${color}" opacity="0.24"></circle>
+            <circle class="pin-core" r="5.5" fill="${color}" stroke="#090b14" stroke-width="1.6"></circle>
+          </g>
+        `;
+      }).join("");
+
+      mapPinsLayer.querySelectorAll(".map-pin").forEach(pin => {
+        pin.addEventListener("click", () => focusCardFromPin(pin.dataset.pinId));
+        pin.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            focusCardFromPin(pin.dataset.pinId);
+          }
+        });
+      });
+    }
+
+    function highlightPin(id) {
+      mapPinsLayer.querySelectorAll(".map-pin").forEach(p => p.classList.remove("highlighted"));
+      const target = mapPinsLayer.querySelector(`[data-pin-id="${id}"]`);
+      if (target) {
+        target.classList.add("highlighted");
+        clearTimeout(pinTimer);
+        pinTimer = setTimeout(() => target.classList.remove("highlighted"), 2600);
+      }
+    }
+
+    function renderCards(filtered) {
+      if (!filtered.length) {
+        cardsGrid.innerHTML = `
+          <div class="empty-state">
+            <p style="font-size:1rem; font-weight:700; color:var(--text-primary); margin-bottom:6px;">No matching Leonida intel found</p>
+            <p style="font-size:0.86rem;">Try clearing your filter or enabling <strong>Search all 5 chapters</strong>.</p>
+          </div>
+        `;
+        return;
+      }
+
+      cardsGrid.innerHTML = filtered.map(loc => {
+        const meta = CAT_META[loc.category];
+        const isDone = completedSet.has(loc.id);
+        return `
+          <article class="loc-card ${isDone ? "completed" : ""}" data-card-id="${loc.id}">
+            <div class="loc-top">
+              <label class="loc-check-wrap">
+                <input type="checkbox" class="loc-checkbox" data-check-id="${loc.id}" ${isDone ? "checked" : ""} />
+                <div>
+                  <div class="loc-title">${loc.name}</div>
+                  <div class="loc-submeta">📍 ${loc.region} ${searchAll ? `• Ch. ${loc.chapter}` : ""}</div>
+                </div>
+              </label>
+              <span class="cat-tag ${meta.cls}">${meta.label}</span>
+            </div>
+
+            <div class="loc-window">⏱ ${loc.window}</div>
+            <p class="loc-desc">${loc.desc}</p>
+            <div class="loc-reward"><span>Reward:</span> ${loc.reward}</div>
+
+            <div class="loc-footer">
+              <span>${isDone ? "✓ Logged in Field Guide" : "Pending visit"}</span>
+              <button type="button" class="locate-btn" data-locate-id="${loc.id}">🎯 Locate on Map</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      cardsGrid.querySelectorAll(".loc-checkbox").forEach(cb => {
+        cb.addEventListener("change", () => {
+          const id = cb.dataset.checkId;
+          if (cb.checked) completedSet.add(id);
+          else completedSet.delete(id);
+          saveProgress();
+          renderAll();
+        });
+      });
+
+      cardsGrid.querySelectorAll(".locate-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (!mapExpanded) toggleMap();
+          document.getElementById("leonidaSvg").scrollIntoView({ behavior: "smooth", block: "center" });
+          highlightPin(btn.dataset.locateId);
+        });
+      });
+    }
+
+    function toggleMap() {
+      mapExpanded = !mapExpanded;
+      mapBody.classList.toggle("collapsed", !mapExpanded);
+      mapToggleBtn.setAttribute("aria-expanded", String(mapExpanded));
+      mapChevron.textContent = mapExpanded ? "▼ Hide Map" : "▶ Show Map";
+    }
+
+    function renderAll() {
+      updateOverallProgress();
+      updateSyncDisplay();
+      renderChapterNav();
+      renderPONR();
+      const filtered = getFilteredLocations();
+      renderMapPins(filtered);
+      renderCards(filtered);
+    }
+
+    // Modal Helpers
+    function openModal(id) {
+      if (id === "syncModal") {
+        updateSyncDisplay();
+        syncFeedback.textContent = "";
+        syncFeedback.className = "sync-feedback";
+      }
+      document.getElementById(id).classList.add("open");
+      document.body.classList.add("modal-open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+      if (!document.querySelector(".modal-backdrop.open")) {
+        document.body.classList.remove("modal-open");
+      }
+    }
+
+    // Check URL Hash on Startup (#s=LFG-XXXXXXX)
+    function applySyncFromHash() {
+      const match = window.location.hash.match(/#s=([A-Za-z0-9-]+)/);
+      if (!match) return;
+      const decoded = decodeSyncCode(match[1]);
+      if (decoded) {
+        completedSet = decoded;
+        saveProgress();
+        showToast(`Synced ${completedSet.size} / ${LOCATIONS.length} locations from link`);
+      }
+    }
+
+    // Event Bindings
+    mapToggleBtn.addEventListener("click", toggleMap);
+
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      const filtered = getFilteredLocations();
+      renderMapPins(filtered);
+      renderCards(filtered);
+    });
+
+    searchAllCheckbox.addEventListener("change", (e) => {
+      searchAll = e.target.checked;
+      const filtered = getFilteredLocations();
+      renderMapPins(filtered);
+      renderCards(filtered);
+    });
+
+    filterPills.querySelectorAll(".pill").forEach(pill => {
+      pill.addEventListener("click", () => {
+        filterPills.querySelectorAll(".pill").forEach(p => {
+          p.classList.remove("active");
+          p.setAttribute("aria-pressed", "false");
+        });
+        pill.classList.add("active");
+        pill.setAttribute("aria-pressed", "true");
+        activeCategory = pill.dataset.cat;
+        const filtered = getFilteredLocations();
+        renderMapPins(filtered);
+        renderCards(filtered);
+      });
+    });
+
+    qrModeLinkBtn.addEventListener("click", () => {
+      qrMode = "link";
+      updateSyncDisplay();
+    });
+
+    qrModeCodeBtn.addEventListener("click", () => {
+      qrMode = "code";
+      updateSyncDisplay();
+    });
+
+    document.getElementById("openSyncBtn").addEventListener("click", () => openModal("syncModal"));
+    document.getElementById("openTipsBtn").addEventListener("click", () => openModal("tipsModal"));
+    document.getElementById("openResetBtn").addEventListener("click", () => openModal("resetModal"));
+
+    document.querySelectorAll("[data-close]").forEach(btn => {
+      btn.addEventListener("click", () => closeModal(btn.dataset.close));
+    });
+
+    document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) closeModal(backdrop.id);
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        document.querySelectorAll(".modal-backdrop.open").forEach(m => closeModal(m.id));
+      }
+    });
+
+    // Sync Actions
+    document.getElementById("copyCodeBtn").addEventListener("click", async () => {
+      const code = encodeSyncCode();
+      const ok = await copyText(code);
+      showToast(ok ? `Copied ${code}` : "Select and copy the code above");
+    });
+
+    document.getElementById("copyLinkBtn").addEventListener("click", async () => {
+      const ok = await copyText(getSyncLink());
+      showToast(ok ? "Copied PS5 Sync Link!" : "Copy failed — use the 7-char code");
+    });
+
+    function handleApplyCode() {
+      const decoded = decodeSyncCode(syncCodeInput.value);
+      if (!decoded) {
+        syncFeedback.textContent = "Invalid sync code. Expected format like LFG-0000000.";
+        syncFeedback.className = "sync-feedback err";
+        return;
+      }
+      completedSet = decoded;
+      saveProgress();
+      renderAll();
+      syncCodeInput.value = "";
+      syncFeedback.textContent = `Loaded ${completedSet.size} / ${LOCATIONS.length} completed locations.`;
+      syncFeedback.className = "sync-feedback ok";
+      showToast(`Progress synced (${completedSet.size} / ${LOCATIONS.length})`);
+    }
+
+    document.getElementById("applyCodeBtn").addEventListener("click", handleApplyCode);
+    syncCodeInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleApplyCode();
+    });
+
+    // JSON Backup Export / Import
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const payload = {
+        app: "leonida-field-guide",
+        version: 1,
+        syncCode: encodeSyncCode(),
+        exportedAt: new Date().toISOString(),
+        completed: [...completedSet]
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `leonida-guide-${encodeSyncCode().toLowerCase()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("JSON backup downloaded");
+    });
+
+    const importJsonFile = document.getElementById("importJsonFile");
+    document.getElementById("importJsonBtn").addEventListener("click", () => importJsonFile.click());
+    importJsonFile.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result || "{}"));
+          const list = Array.isArray(data) ? data : data.completed;
+          if (!Array.isArray(list)) throw new Error("Invalid format");
+          completedSet = new Set(list.filter(id => VALID_IDS.has(id)));
+          saveProgress();
+          renderAll();
+          syncFeedback.textContent = `Imported ${completedSet.size} / ${LOCATIONS.length} locations from JSON.`;
+          syncFeedback.className = "sync-feedback ok";
+          showToast("JSON backup imported");
+        } catch {
+          syncFeedback.textContent = "Could not read that JSON file.";
+          syncFeedback.className = "sync-feedback err";
+        }
+        importJsonFile.value = "";
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("confirmResetBtn").addEventListener("click", () => {
+      completedSet.clear();
+      saveProgress();
+      closeModal("resetModal");
+      renderAll();
+      showToast("Campaign progress reset");
+    });
+
+    // Init
+    applySyncFromHash();
+    renderAll();
+  </script>
+</body>
+</html>
