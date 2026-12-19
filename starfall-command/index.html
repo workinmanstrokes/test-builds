@@ -40,13 +40,12 @@
   .iconBtn[aria-pressed="true"] { background:#14532d; border-color:#2f9e5f; }
 
   #objective {
-    min-height:30px; display:flex; align-items:center; gap:8px; padding:3px 12px;
+    min-height:30px; display:flex; align-items:center; flex-wrap:wrap; gap:2px 8px; padding:3px 12px;
     background:#0a1220; border-bottom:1px solid #1b2f4f; font-size:13px; color:#bcd6f7;
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
   #objective b { color:#6ff3e4; }
   #waveInfo { color:#ffb3b3; font-weight:700; flex:none; }
-  #objText { overflow:hidden; text-overflow:ellipsis; }
+  #objText { white-space:nowrap; }
 
   /* ---------- stage ---------- */
   #stage { position:relative; flex:1; min-height:240px; overflow:hidden; background:#0a101d; }
@@ -191,7 +190,7 @@
     <button class="iconBtn" id="muteBtn" title="Sound on/off" aria-label="Toggle sound" aria-pressed="false">🔊</button>
     <button class="iconBtn" id="pauseBtn" title="Pause" aria-label="Pause game">⏸</button>
   </div>
-  <div id="objective"><span id="objText">🎯 Scout the fog · raze the enemy stronghold ↗</span><span id="waveInfo"></span></div>
+  <div id="objective"><span id="objText">🎯 Raze the enemy stronghold ↗</span><span id="waveInfo"></span></div>
 
   <div id="stage">
     <canvas id="game"></canvas>
@@ -398,7 +397,7 @@ function newGame(diffKey, faction){
   for(let i=0;i<3;i++){ const t=addUnit("trooper",ENEMY,1180+rand(-40,40),470+i*40); t.role="defender"; t.guard={x:1200,y:480}; }
 
   initFog(); updateFog();
-  $("objText").innerHTML="🎯 Scout the fog · raze the enemy <b>"+buildDef("cc",ENEMY).name+"</b> ↗";
+  $("objText").innerHTML="🎯 Raze the enemy <b>"+buildDef("cc",ENEMY).name+"</b> ↗";
   centerCameraOn(320,1300);
   refreshCommands(true); updateHUD(true);
 }
@@ -808,8 +807,8 @@ function updateBuilding(b,dt){
       const u=addUnit(q.type,b.team,clamp(b.x+Math.cos(a)*rr,24,WORLD.w-24),clamp(b.y+Math.sin(a)*rr,24,WORLD.h-24));
       if(b.team===PLAYER){
         G.stats.trained++;
-        if(q.type==="worker") u.autoHarvest=true;
         if(b.rally) orderMove([u],b.rally.x,b.rally.y,false);
+        if(q.type==="worker") u.autoHarvest=true; /* after rally: orderMove clears it; worker harvests on arrival */
         showAlert("✅ "+unitDef(q.type,PLAYER).name+" ready","info"); sndTrain();
       } else {
         if(q.type==="worker") u.autoHarvest=true;
@@ -1580,9 +1579,9 @@ function updateHUD(force){
   $("clock").textContent=fmtTime(G.time);
   const ecc=findCC(ENEMY);
   $("waveInfo").textContent=G.mode==="playing"
-    ?"· Wave "+(G.ai.waveNum+1)+" · "+fmtTime(Math.max(0,G.ai.waveTimer))+
+    ?"· W"+(G.ai.waveNum+1)+" · "+fmtTime(Math.max(0,G.ai.waveTimer))+
       (ecc?(isVisible(ecc.x,ecc.y)?" · "+buildDef("cc",ENEMY).name+" "+Math.ceil(100*ecc.hp/ecc.maxHp)+"%"
-           :isExplored(ecc.x,ecc.y)?" · enemy base scouted":" · enemy base unscouted"):"")
+           :isExplored(ecc.x,ecc.y)?" · scouted":" · unscouted"):"")
     :"";
   /* queue progress */
   const sel=G.selection.filter(e=>!e.dead);
@@ -1755,7 +1754,7 @@ function pauseGame(on){
   if(on&&G.mode==="playing"){
     G.mode="paused";
     $("pauseStats").textContent="Time "+fmtTime(G.time)+" · ◆"+Math.floor(G.crystals)+
-      " · Army "+G.units.filter(u=>u.team===PLAYER&&u.type!=="worker").length+
+      " · Army "+G.units.filter(u=>u.team===PLAYER&&!u.dead&&u.type!=="worker").length+
       " · Wave "+(G.ai.waveNum+1)+" in "+fmtTime(Math.max(0,G.ai.waveTimer));
     $("pauseOverlay").classList.remove("hidden");
   } else if(!on&&G.mode==="paused"){
