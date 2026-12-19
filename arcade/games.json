@@ -1,13 +1,29 @@
 {
   "generated": "2026-12-06T06:16-05:00",
-  "count": 33,
+  "count": 34,
   "games": [
+    {
+      "id": "starfall-command",
+      "title": "Starfall Command",
+      "kind": "game",
+      "genre": "Strategy",
+      "desc": "Mobile sci-fi RTS: harvest crystals, build your base, scout through fog of war, and raze the enemy stronghold. Play Aegis Compact or Thornkin.",
+      "icon": "../arcade/brand-512.png",
+      "art": null,
+      "artPos": null,
+      "play": "../starfall-command/",
+      "apk": null,
+      "repo": null,
+      "added": "2026-12-19",
+      "updated": "2026-12-19",
+      "isNew": true
+    },
     {
       "id": "rhythm-beat-rush",
       "title": "Rhythm Beat Rush",
       "kind": "game",
       "genre": "Rhythm",
-      "desc": "Hold to dash, release to jump — hit the beat gates on 3 tracks and upgrade your dash moves.",
+      "desc": "Hold to dash, release to jump \u2014 hit the beat gates on 3 tracks and upgrade your dash moves.",
       "icon": "../arcade/brand-512.png",
       "art": null,
       "artPos": null,

@@ -1,0 +1,1921 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Starfall Command</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#05080f; }
+  body {
+    font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    color:#e8f2ff; touch-action:none; overscroll-behavior:none;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  button { font-family:inherit; cursor:pointer; }
+  #app { display:flex; flex-direction:column; height:calc(100dvh - max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); max-width:1180px; margin:0 auto; background:#070b14; position:relative; }
+
+  /* ---------- top resource bar ---------- */
+  #topbar {
+    min-height:50px; display:flex; align-items:center; gap:8px; padding:5px 10px;
+    background:linear-gradient(180deg,#12203a,#0b1526); border-bottom:1px solid #24406b;
+    font-size:15px; font-weight:700; z-index:5;
+  }
+  .res { display:flex; align-items:center; gap:6px; background:#0a1424; border:1px solid #274a7d;
+    border-radius:10px; padding:7px 10px; min-height:38px; white-space:nowrap; }
+  .res .ico { font-size:15px; }
+  #resCrystals { color:#6ff3e4; }
+  #resSupply { color:#ffd479; }
+  #resSupply.capped { color:#ff8f8f; border-color:#8d3434; animation:pulseRed 1s infinite alternate; }
+  @keyframes pulseRed { from { box-shadow:0 0 0 rgba(255,80,80,0);} to { box-shadow:0 0 12px rgba(255,80,80,.55);} }
+  #clock { color:#a9c6ee; font-variant-numeric:tabular-nums; }
+  .spacer { flex:1; }
+  .iconBtn {
+    min-width:46px; min-height:44px; border-radius:10px; border:1px solid #2c5288;
+    background:#122540; color:#e8f2ff; font-size:16px; font-weight:800; padding:6px 10px;
+  }
+  .iconBtn:active { background:#1c3a66; }
+  .iconBtn[aria-pressed="true"] { background:#14532d; border-color:#2f9e5f; }
+
+  #objective {
+    min-height:30px; display:flex; align-items:center; gap:8px; padding:3px 12px;
+    background:#0a1220; border-bottom:1px solid #1b2f4f; font-size:13px; color:#bcd6f7;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  #objective b { color:#6ff3e4; }
+  #waveInfo { color:#ffb3b3; font-weight:700; flex:none; }
+  #objText { overflow:hidden; text-overflow:ellipsis; }
+
+  /* ---------- stage ---------- */
+  #stage { position:relative; flex:1; min-height:240px; overflow:hidden; background:#0a101d; }
+  #game { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  #alert {
+    position:absolute; top:10px; left:50%; transform:translateX(-50%) translateY(-8px);
+    max-width:92%; padding:10px 16px; border-radius:12px; font-size:16px; font-weight:800;
+    text-align:center; pointer-events:none; opacity:0; transition:opacity .18s, transform .18s; z-index:6;
+    background:rgba(60,14,14,.92); border:1px solid #ff7a7a; color:#ffe1e1;
+    box-shadow:0 6px 24px rgba(0,0,0,.5);
+  }
+  #alert.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  #alert.info { background:rgba(10,44,54,.94); border-color:#3fd8c8; color:#d9fff9; }
+  #alert.warn { background:rgba(64,44,6,.94); border-color:#ffc44d; color:#fff1d1; }
+
+  /* ---------- bottom command deck ---------- */
+  #bottom {
+    display:grid; grid-template-columns:118px 1fr; gap:8px; padding:8px;
+    background:linear-gradient(180deg,#0d1930,#081120); border-top:1px solid #24406b; z-index:5;
+  }
+  #leftCol { display:flex; flex-direction:column; gap:6px; }
+  #minimapWrap { position:relative; border:1px solid #2c5288; border-radius:10px; overflow:hidden; background:#060b14; }
+  #minimap { display:block; width:118px; height:118px; touch-action:none; }
+  .squadBtn {
+    min-height:44px; border-radius:10px; border:1px solid #2c5288; background:#13294a;
+    color:#e8f2ff; font-size:13px; font-weight:800; padding:5px 4px; line-height:1.15;
+  }
+  .squadBtn:active { background:#1e4070; }
+  .squadBtn small { display:block; font-size:10px; font-weight:600; color:#9dbfe8; }
+  #rightCol { display:flex; flex-direction:column; gap:6px; min-width:0; }
+  #infoPanel {
+    min-height:52px; background:#0a1424; border:1px solid #213c63; border-radius:10px;
+    padding:6px 10px; font-size:13px; line-height:1.3; overflow:hidden;
+  }
+  #infoPanel .ttl { font-size:15px; font-weight:800; color:#fff; }
+  #infoPanel .sub { color:#a9c6ee; }
+  #infoPanel .hpbar { height:7px; background:#1c2c47; border-radius:4px; margin-top:4px; overflow:hidden; }
+  #infoPanel .hpfill { height:100%; background:linear-gradient(90deg,#37d67a,#8bf0ae); border-radius:4px; }
+  #queueWrap { display:none; margin-top:5px; align-items:center; gap:8px; font-size:12px; color:#ffd479; }
+  #queueBarOuter { flex:1; height:9px; background:#1c2c47; border-radius:5px; overflow:hidden; }
+  #queueBar { height:100%; width:0%; background:linear-gradient(90deg,#ffb340,#ffe08a); }
+  #commands { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .cmdBtn {
+    min-height:54px; border-radius:11px; border:1px solid #2c5288; background:#142a4c;
+    color:#eef6ff; font-size:12.5px; font-weight:800; padding:5px 3px; line-height:1.15;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+  }
+  .cmdBtn .cost { font-size:10.5px; font-weight:700; color:#6ff3e4; }
+  .cmdBtn .cost .sup { color:#ffd479; }
+  .cmdBtn:active { background:#1f4479; }
+  .cmdBtn.armed { background:#7a4b00; border-color:#ffc44d; color:#fff3d6; }
+  .cmdBtn.disabled { opacity:.42; filter:grayscale(.6); }
+  .cmdBtn.danger { border-color:#8d3434; background:#3a1420; }
+  .cmdBtn .glyph { font-size:17px; line-height:1; }
+
+  /* ---------- overlays ---------- */
+  .overlay {
+    position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(ellipse at 50% 30%, rgba(18,48,86,.9), rgba(4,8,16,.97) 75%);
+    padding:14px; padding-bottom:calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    overflow-y:auto; touch-action:pan-y;
+  }
+  .overlay.hidden { display:none; }
+  .card {
+    width:min(560px,100%); max-height:100%; overflow-y:auto; text-align:center;
+    background:rgba(10,20,38,.92); border:1px solid #2c5288; border-radius:18px;
+    padding:18px 18px; touch-action:pan-y; box-shadow:0 18px 60px rgba(0,0,0,.6);
+  }
+  .card h1 {
+    margin:0 0 2px; font-size:clamp(30px,8.5vw,46px); letter-spacing:1.5px; line-height:1.08; font-weight:900;
+    background:linear-gradient(180deg,#bffbff,#38c8e8 55%,#1d6fd1); -webkit-background-clip:text;
+    background-clip:text; color:transparent; text-shadow:none;
+  }
+  .card h2 { margin:0 0 10px; font-size:30px; letter-spacing:1px; }
+  .tagline { color:#a9c6ee; font-size:14.5px; margin:4px 0 10px; }
+  .howto { text-align:left; font-size:13.5px; line-height:1.38; color:#d7e8ff; margin:0 auto 8px; max-width:480px; padding-left:22px; }
+  .howto li { margin-bottom:3px; }
+  .counters {
+    display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin:8px 0 10px; font-size:11.5px;
+  }
+  .counters div { background:#0d1c33; border:1px solid #24406b; border-radius:10px; padding:8px 5px; color:#cfe4ff; }
+  .counters b { display:block; color:#6ff3e4; font-size:12.5px; margin-bottom:2px; }
+  .diffRow { display:flex; gap:8px; justify-content:center; margin:6px 0 12px; }
+  .diffBtn {
+    flex:1; max-width:150px; min-height:50px; border-radius:12px; border:1px solid #2c5288;
+    background:#101f38; color:#cfe4ff; font-size:16px; font-weight:800; padding:8px 4px;
+  }
+  .diffBtn small { display:block; font-size:11px; font-weight:600; color:#8fb2dd; margin-top:2px; }
+  .diffBtn.sel { background:#14532d; border-color:#37d67a; color:#eafff1; }
+  .factionRow { display:flex; gap:8px; justify-content:center; margin:6px 0 4px; }
+  .factionBtn {
+    flex:1; max-width:260px; min-height:64px; border-radius:12px; border:1px solid #2c5288;
+    background:#101f38; color:#cfe4ff; font-size:16px; font-weight:800; padding:8px 6px; line-height:1.2;
+  }
+  .factionBtn small { display:block; font-size:11px; font-weight:600; color:#8fb2dd; margin-top:3px; }
+  .factionBtn.sel { background:#14532d; border-color:#37d67a; color:#eafff1; }
+  .factionBtn.sel small { color:#b9f4cd; }
+  .bigBtn {
+    width:100%; min-height:58px; border:none; border-radius:14px; font-size:21px; font-weight:900;
+    letter-spacing:1px; color:#04222b; background:linear-gradient(180deg,#7df9e8,#22c3d6);
+    box-shadow:0 8px 26px rgba(34,195,214,.4); margin-top:6px;
+  }
+  .bigBtn:active { transform:translateY(1px); }
+  .ghostBtn {
+    width:100%; min-height:50px; border-radius:12px; font-size:16px; font-weight:800; margin-top:9px;
+    background:#13294a; border:1px solid #2c5288; color:#e8f2ff;
+  }
+  .statsGrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:14px 0; }
+  .statsGrid div { background:#0d1c33; border:1px solid #24406b; border-radius:12px; padding:10px; }
+  .statsGrid .v { font-size:24px; font-weight:900; color:#6ff3e4; }
+  .statsGrid .k { font-size:12px; color:#9dbfe8; }
+  .winTitle { color:#5df2a0; } .loseTitle { color:#ff8f8f; }
+
+  @media (min-width:760px) {
+    #bottom { grid-template-columns:170px 1fr; }
+    #minimap { width:170px; height:170px; }
+    #commands { grid-template-columns:repeat(6,1fr); }
+    .cmdBtn { min-height:58px; font-size:13.5px; }
+    #infoPanel { font-size:14px; }
+  }
+  @media (max-width:480px) {
+    #clock { display:none; }
+    .res { padding:6px 8px; font-size:14px; }
+    #topbar { gap:6px; padding:5px 8px; }
+  }
+  @media (max-height:640px) {
+    #minimap { width:92px; height:92px; }
+    #bottom { grid-template-columns:92px 1fr; }
+    .cmdBtn { min-height:46px; }
+    #infoPanel { min-height:44px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div class="res" title="Crystals"><span class="ico">◆</span><span id="resCrystals">0</span></div>
+    <div class="res" id="resSupplyWrap" title="Supply used / cap"><span class="ico">⬢</span><span id="resSupply">0/0</span></div>
+    <div class="res" id="clock" title="Battle time">0:00</div>
+    <div class="spacer"></div>
+    <button class="iconBtn" id="speedBtn" title="Game speed" aria-label="Toggle game speed">1×</button>
+    <button class="iconBtn" id="muteBtn" title="Sound on/off" aria-label="Toggle sound" aria-pressed="false">🔊</button>
+    <button class="iconBtn" id="pauseBtn" title="Pause" aria-label="Pause game">⏸</button>
+  </div>
+  <div id="objective"><span id="objText">🎯 Scout the fog · raze the enemy stronghold ↗</span><span id="waveInfo"></span></div>
+
+  <div id="stage">
+    <canvas id="game"></canvas>
+    <div id="alert" role="status"></div>
+
+    <div class="overlay" id="startOverlay">
+      <div class="card">
+        <h1>STARFALL<br>COMMAND</h1>
+        <p class="tagline" id="tagline">A pocket real-time strategy battle. Pick a faction, build a base, raise an army, and raze the enemy stronghold before theirs razes yours.</p>
+        <div class="factionRow" id="factionRow">
+          <button class="factionBtn sel" data-faction="aegis">🛡 Aegis Compact<small>Tough ranged troops &amp; siege mechs. Pricier, harder to kill.</small></button>
+          <button class="factionBtn" data-faction="thornkin">🌿 Thornkin<small>Cheap, fast organic swarm that slowly regrows. Numbers win.</small></button>
+        </div>
+        <ul class="howto">
+          <li><b>Workers</b> harvest ◆ crystals automatically. Train more at your stronghold.</li>
+          <li><b>Tap</b> a unit or building to select it. With units selected, <b>tap ground</b> to move, <b>tap an enemy</b> to attack.</li>
+          <li><b>Drag</b> the map (or the minimap) to move the camera. Double-tap a unit to select all of its kind.</li>
+          <li>Build <b>supply</b> or production stalls. Add infantry, heavy, and turret structures.</li>
+          <li>🌫 <b>Fog of war:</b> black = unexplored, dim = remembered, bright = your units can see it now. Scout with fast units — hidden enemies can't be targeted.</li>
+          <li>Enemy waves grow stronger — defend, expand your army, then strike top-right.</li>
+        </ul>
+        <div class="counters" id="counterRow">
+          <div><b>Trooper ▸ Runner</b>Light infantry shreds fast raiders</div>
+          <div><b>Lancer ▸ Brute</b>Heavy rifles pierce armor</div>
+          <div><b>Bastion ▸ Base</b>Siege mechs crack buildings</div>
+        </div>
+        <div class="diffRow" id="diffRow">
+          <button class="diffBtn" data-diff="easy">Easy<small>gentle waves</small></button>
+          <button class="diffBtn sel" data-diff="normal">Normal<small>a fair fight</small></button>
+          <button class="diffBtn" data-diff="hard">Hard<small>relentless</small></button>
+        </div>
+        <button class="bigBtn" id="startBtn">▶ &nbsp;START BATTLE</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="pauseOverlay">
+      <div class="card">
+        <h2>⏸ Paused</h2>
+        <p class="tagline" id="pauseStats"></p>
+        <button class="bigBtn" id="resumeBtn">▶ &nbsp;RESUME</button>
+        <button class="ghostBtn" id="restartBtn">↻ &nbsp;Restart battle</button>
+        <button class="ghostBtn" id="quitBtn">⌂ &nbsp;Back to title</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="endOverlay">
+      <div class="card">
+        <h2 id="endTitle">Victory</h2>
+        <p class="tagline" id="endText"></p>
+        <div class="statsGrid" id="endStats"></div>
+        <button class="bigBtn" id="againBtn">↻ &nbsp;PLAY AGAIN</button>
+        <button class="ghostBtn" id="endTitleBtn">⌂ &nbsp;Change faction / difficulty</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="bottom">
+    <div id="leftCol">
+      <div id="minimapWrap"><canvas id="minimap" width="340" height="340"></canvas></div>
+      <button class="squadBtn" id="allArmyBtn">⚔ All Army<small>select every fighter</small></button>
+      <button class="squadBtn" id="idleWorkersBtn">⛏ Idle Workers<small>put them to work</small></button>
+    </div>
+    <div id="rightCol">
+      <div id="infoPanel">
+        <div id="infoMain"><span class="ttl">No selection</span><br><span class="sub">Tap a unit or building.</span></div>
+        <div id="queueWrap"><span id="queueLabel">Training…</span><div id="queueBarOuter"><div id="queueBar"></div></div><span id="queueCount"></span></div>
+      </div>
+      <div id="commands"></div>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+/* ================================================================
+   STARFALL COMMAND — an original pocket RTS.
+   All names, art and sound are generated in code. No external assets.
+   ================================================================ */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b)=>v<a?a:v>b?b:v;
+const dist2 = (ax,ay,bx,by)=>{const dx=ax-bx,dy=ay-by;return dx*dx+dy*dy;};
+const dist = (ax,ay,bx,by)=>Math.hypot(ax-bx,ay-by);
+const rand = (a,b)=>a+Math.random()*(b-a);
+const fmtTime = s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");};
+
+const WORLD = { w:1600, h:1600 };
+const PLAYER='player', ENEMY='enemy';
+
+/* Faction tables: engine roles (worker/trooper/lancer/dart/bastion,
+   cc/depot/barracks/factory/turret) map to per-faction names, stats,
+   colors and silhouettes. All original. */
+const FACTIONS = {
+  aegis: {
+    id:"aegis", name:"Aegis Compact", short:"Aegis", regen:0,
+    colors:{main:"#4da3ff",dark:"#1d4e89",light:"#bfe0ff"},
+    units:{
+      worker:  {name:"Worker",      glyph:"⛏", cost:50,  supply:1, train:6,  hp:50,  speed:102, range:30,  dmg:5,  cd:0.9,  radius:13, armor:"light",   vision:150, desc:"Harvests crystals. Builds structures."},
+      trooper: {name:"Trooper",     glyph:"▲", cost:75,  supply:1, train:7,  hp:95,  speed:112, range:132, dmg:9,  cd:0.65, radius:13, armor:"light",   vision:195, desc:"Light infantry. Beats fast raiders."},
+      lancer:  {name:"Lancer",      glyph:"✦", cost:125, supply:2, train:11, hp:85,  speed:92,  range:196, dmg:27, cd:1.6,  radius:13, armor:"light",   vision:235, desc:"Heavy rifle. Pierces armored brutes/mechs."},
+      dart:    {name:"Dart Raider", glyph:"➤", cost:100, supply:1, train:8,  hp:75,  speed:182, range:98,  dmg:8,  cd:0.45, radius:13, armor:"fast",    vision:305, desc:"Very fast skimmer. Best scout. Hunts workers."},
+      bastion: {name:"Bastion Mech",glyph:"⬢", cost:250, supply:3, train:18, hp:430, speed:64,  range:214, dmg:44, cd:2.2,  radius:22, armor:"armored", vision:225, desc:"Siege mech. Demolishes buildings."},
+    },
+    buildings:{
+      cc:       {name:"Command Spire", glyph:"♜", cost:0,   hp:1250, radius:56, build:1,  supply:10, vision:330, trains:["worker"],            desc:"Trains Workers. Lose it and the battle is over."},
+      depot:    {name:"Supply Pylon",  glyph:"⬢", cost:100, hp:380,  radius:30, build:8,  supply:8,  vision:185, trains:[],                    desc:"+8 supply cap."},
+      barracks: {name:"Barracks",      glyph:"⌂", cost:150, hp:650,  radius:44, build:12, supply:0,  vision:245, trains:["trooper","lancer"],  desc:"Trains Troopers and Lancers."},
+      factory:  {name:"War Foundry",   glyph:"⚙", cost:200, hp:800,  radius:48, build:16, supply:0,  vision:245, trains:["dart","bastion"],    desc:"Builds Dart Raiders and Bastion Mechs."},
+      turret:   {name:"Arc Turret",    glyph:"✜", cost:125, hp:480,  radius:26, build:10, supply:0,  vision:265, trains:[], range:196, dmg:15, cd:0.8, desc:"Static defense. Zaps nearby enemies."},
+    },
+  },
+  thornkin: {
+    id:"thornkin", name:"Thornkin", short:"Thornkin", regen:2.2,
+    colors:{main:"#58d977",dark:"#1e6b34",light:"#d2ffd9"},
+    units:{
+      worker:  {name:"Harvester",   glyph:"🪲", cost:45,  supply:1, train:5,  hp:58,  speed:114, range:32,  dmg:6,  cd:0.8,  radius:13, armor:"light",   vision:155, desc:"Harvests crystals. Grows structures. Regrows slowly."},
+      trooper: {name:"Skitter",     glyph:"✳", cost:45,  supply:1, train:5,  hp:92,  speed:166, range:52,  dmg:11, cd:0.55, radius:12, armor:"light",   vision:200, desc:"Cheap fast melee swarm. Shreds runners in numbers."},
+      lancer:  {name:"Spitter",     glyph:"💧", cost:105, supply:2, train:9,  hp:84,  speed:110, range:208, dmg:27, cd:1.5,  radius:13, armor:"light",   vision:240, desc:"Acid spitter. Melts armored mechs/brutes."},
+      dart:    {name:"Thorn Runner",glyph:"➤", cost:85,  supply:1, train:7,  hp:66,  speed:208, range:88,  dmg:7,  cd:0.4,  radius:12, armor:"fast",    vision:320, desc:"Blisteringly fast scout. Hunts workers."},
+      bastion: {name:"Thorn Brute", glyph:"🦏", cost:220, supply:3, train:16, hp:385, speed:76,  range:152, dmg:40, cd:2.0,  radius:22, armor:"armored", vision:230, desc:"Living siege beast. Crushes buildings, regrows."},
+    },
+    buildings:{
+      cc:       {name:"Heartroot",   glyph:"🌳", cost:0,   hp:1320, radius:56, build:1,  supply:10, vision:330, trains:["worker"],            desc:"Grows Harvesters. Lose it and the battle is over."},
+      depot:    {name:"Brood Nest",  glyph:"🥚", cost:85,  hp:340,  radius:30, build:7,  supply:8,  vision:185, trains:[],                    desc:"+8 supply cap."},
+      barracks: {name:"Spawn Pit",   glyph:"🕳", cost:130, hp:590,  radius:44, build:10, supply:0,  vision:245, trains:["trooper","lancer"],  desc:"Spawns Skitters and Spitters."},
+      factory:  {name:"War Hollow",  glyph:"🌿", cost:175, hp:730,  radius:48, build:14, supply:0,  vision:245, trains:["dart","bastion"],    desc:"Grows Thorn Runners and Thorn Brutes."},
+      turret:   {name:"Spine Turret",glyph:"🌵", cost:110, hp:460,  radius:26, build:9,  supply:0,  vision:260, trains:[], range:192, dmg:14, cd:0.7, desc:"Living defense. Launches spines at enemies."},
+    },
+  },
+};
+let chosenFaction = "aegis";
+function factionKey(team){
+  if(G) return team===ENEMY ? G.enemyFaction : G.playerFaction;
+  return team===ENEMY ? (chosenFaction==="aegis"?"thornkin":"aegis") : chosenFaction;
+}
+function factionDef(team){ return FACTIONS[factionKey(team)]; }
+function unitDef(type,team){ return factionDef(team||PLAYER).units[type]; }
+function buildDef(type,team){ return factionDef(team||PLAYER).buildings[type]; }
+function teamColor(team){ return factionDef(team).colors; }
+const BUILDABLE = ["depot","barracks","factory","turret"];
+const DIFFS = {
+  easy:   {label:"Easy",   aiIncome:4.2, firstWave:190, waveGap:122, waveBase:2, defenderCap:4},
+  normal: {label:"Normal", aiIncome:6.2, firstWave:125, waveGap:88,  waveBase:4, defenderCap:6},
+  hard:   {label:"Hard",   aiIncome:9.0,firstWave:95,  waveGap:68,  waveBase:5, defenderCap:8},
+};
+/* counter table: attacker type -> {armor class: multiplier} */
+const COUNTERS = {
+  worker:{}, trooper:{fast:1.9, armored:0.55, structure:0.7},
+  lancer:{armored:2.1, fast:0.7, structure:0.8},
+  dart:{light:1.5, armored:0.5, structure:0.6},
+  bastion:{structure:2.3, light:0.8},
+  turret:{fast:1.4, structure:0.6},
+};
+
+let nextId = 1;
+let G = null;               // whole game state
+let cam = {x:0,y:0};        // camera top-left in world coords
+let view = {w:390,h:500};   // canvas CSS size
+let shake = 0;
+let speedMul = 1, muted = false;
+let chosenDiff = "normal";
+let markers = [];           // order pings {x,y,t,color}
+
+function newGame(diffKey, faction){
+  if(faction&&FACTIONS[faction]) chosenFaction=faction;
+  const diff = DIFFS[diffKey] || DIFFS.normal;
+  G = {
+    mode:"menu",            // menu | playing | paused | ended
+    diffKey, diff, time:0,
+    playerFaction:chosenFaction,
+    enemyFaction:chosenFaction==="aegis"?"thornkin":"aegis",
+    fog:null,
+    crystals:chosenFaction==="thornkin"?350:275, aiCrystals:220, /* swarm head-start */
+    units:[], buildings:[], crystalsNodes:[], projectiles:[], particles:[], floaters:[],
+    selection:[],           // entity refs (units or buildings)
+    placement:null,         // {type, x, y, valid}
+    armed:null,             // 'move' | 'attackmove' | null
+    stats:{trained:0,lost:0,kills:0,gathered:0,razed:0,waves:0},
+    ai:{waveTimer:diff.firstWave, waveNum:0, warned:false, produceT:2, buildT:20, workerT:5},
+    alertCd:{}, supplyWarned:false, result:null,
+  };
+  markers = []; shake = 0;
+
+  /* crystal fields: near each base + a rich center field */
+  const fields = [ {x:180,y:1130,n:7}, {x:1420,y:470,n:7}, {x:800,y:800,n:6} ];
+  for(const f of fields) for(let i=0;i<f.n;i++){
+    const a=(i/f.n)*Math.PI*2, r=i===0?0:rand(52,86);
+    G.crystalsNodes.push({id:nextId++, kind:"crystal",
+      x:clamp(f.x+Math.cos(a)*r,50,WORLD.w-50), y:clamp(f.y+Math.sin(a)*r,50,WORLD.h-50),
+      amount:1600, radius:24, seed:Math.random()*10});
+  }
+
+  /* player base (bottom-left) */
+  addBuilding("cc", PLAYER, 300, 1330, true);
+  addBuilding("depot", PLAYER, 440, 1420, true);
+  for(let i=0;i<6;i++){ const w=addUnit("worker",PLAYER,300+rand(-90,90),1210+rand(-40,40)); w.autoHarvest=true; }
+  for(let i=0;i<3;i++) addUnit("trooper",PLAYER,430+rand(-30,30),1240+i*44);
+
+  /* enemy base (top-right) */
+  addBuilding("cc", ENEMY, 1300, 270, true);
+  addBuilding("barracks", ENEMY, 1130, 360, true);
+  addBuilding("depot", ENEMY, 1430, 400, true);
+  addBuilding("turret", ENEMY, 1160, 190, true);
+  addBuilding("turret", ENEMY, 1440, 150, true);
+  for(let i=0;i<6;i++){ const w=addUnit("worker",ENEMY,1300+rand(-90,90),400+rand(-30,30)); w.autoHarvest=true; }
+  for(let i=0;i<3;i++){ const t=addUnit("trooper",ENEMY,1180+rand(-40,40),470+i*40); t.role="defender"; t.guard={x:1200,y:480}; }
+
+  initFog(); updateFog();
+  $("objText").innerHTML="🎯 Scout the fog · raze the enemy <b>"+buildDef("cc",ENEMY).name+"</b> ↗";
+  centerCameraOn(320,1300);
+  refreshCommands(true); updateHUD(true);
+}
+
+function addUnit(type, team, x, y){
+  const c = unitDef(type,team);
+  const u = { id:nextId++, kind:"unit", type, team, x, y, hp:c.hp, maxHp:c.hp,
+    radius:c.radius, angle: team===PLAYER?-Math.PI/2:Math.PI/2, state:"idle",
+    tx:x, ty:y, target:null, node:null, carry:0, mineT:0, cd:rand(0,0.3), scanT:rand(0,0.25),
+    flash:0, dead:false, autoHarvest:false, role: team===ENEMY?"attacker":"none",
+    guard:null, home:{x,y}, buildTarget:null };
+  G.units.push(u); return u;
+}
+function addBuilding(type, team, x, y, complete){
+  const c = buildDef(type,team);
+  const b = { id:nextId++, kind:"building", type, team, x, y,
+    hp: complete?c.hp:Math.round(c.hp*0.25), maxHp:c.hp, radius:c.radius,
+    complete:!!complete, buildT: complete?0:c.build, buildTotal:c.build,
+    queue:[], rally:null, cd:0, scanT:rand(0,0.25), flash:0, dead:false, angle:0 };
+  G.buildings.push(b); return b;
+}
+function supplyCap(team){ let s=0; for(const b of G.buildings) if(b.team===team&&!b.dead&&b.complete) s+=buildDef(b.type,team).supply||0; return s; }
+function supplyUsed(team){
+  let s=0;
+  for(const u of G.units) if(u.team===team&&!u.dead) s+=unitDef(u.type,team).supply;
+  for(const b of G.buildings) if(b.team===team&&!b.dead) for(const q of b.queue) s+=unitDef(q.type,team).supply;
+  return s;
+}
+function findCC(team){ return G.buildings.find(b=>b.team===team&&b.type==="cc"&&!b.dead)||null; }
+function centerCameraOn(x,y){
+  cam.x = clamp(x-view.w/2, 0, Math.max(0,WORLD.w-view.w));
+  cam.y = clamp(y-view.h/2, 0, Math.max(0,WORLD.h-view.h));
+}
+
+/* ---------------- fog of war ----------------
+   Grid cells: unexplored (black) / explored (dim memory) / visible.
+   Visibility recomputed on a throttle, never per-pixel. */
+const FOG_CELL=40;
+function initFog(){
+  const cols=Math.ceil(WORLD.w/FOG_CELL), rows=Math.ceil(WORLD.h/FOG_CELL);
+  G.fog={cell:FOG_CELL,cols,rows,timer:0,
+    visible:new Uint8Array(cols*rows), explored:new Uint8Array(cols*rows)};
+}
+function updateFog(){
+  if(!G||!G.fog) return;
+  const f=G.fog; f.visible.fill(0);
+  const mark=(x,y,vision)=>{
+    const c0=Math.max(0,Math.floor((x-vision)/f.cell)), c1=Math.min(f.cols-1,Math.floor((x+vision)/f.cell));
+    const r0=Math.max(0,Math.floor((y-vision)/f.cell)), r1=Math.min(f.rows-1,Math.floor((y+vision)/f.cell));
+    for(let r=r0;r<=r1;r++) for(let c=c0;c<=c1;c++){
+      const cx=(c+0.5)*f.cell, cy=(r+0.5)*f.cell;
+      if(dist2(cx,cy,x,y)<=vision*vision){ const i=r*f.cols+c; f.visible[i]=1; f.explored[i]=1; }
+    }
+  };
+  for(const u of G.units) if(u.team===PLAYER&&!u.dead) mark(u.x,u.y,unitDef(u.type,PLAYER).vision||170);
+  for(const b of G.buildings) if(b.team===PLAYER&&!b.dead)
+    mark(b.x,b.y,(buildDef(b.type,PLAYER).vision||220)*(b.complete?1:0.55));
+}
+function fogIndex(x,y){
+  const f=G.fog;
+  const c=clamp(Math.floor(x/f.cell),0,f.cols-1), r=clamp(Math.floor(y/f.cell),0,f.rows-1);
+  return r*f.cols+c;
+}
+function isVisible(x,y){ return !G.fog || G.fog.visible[fogIndex(x,y)]===1; }
+function isExplored(x,y){ return !G.fog || G.fog.explored[fogIndex(x,y)]===1; }
+function enemySeen(e){ return e.team!==ENEMY || isVisible(e.x,e.y); }
+
+/* ---------------- audio (all synthesized) ---------------- */
+let audioCtx=null, lastShotSnd=0;
+function ensureAudio(){
+  if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(audioCtx && audioCtx.state==="suspended") audioCtx.resume();
+}
+function beep(freq,dur,type,vol,slideTo){
+  if(muted||!audioCtx) return;
+  const t=audioCtx.currentTime, o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.type=type||"square"; o.frequency.setValueAtTime(freq,t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t+dur);
+  g.gain.setValueAtTime(vol||0.05,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t+dur+0.02);
+}
+const sndSelect=()=>beep(880,0.06,"sine",0.035);
+const sndOrder =()=>beep(620,0.07,"sine",0.045,880);
+const sndError =()=>beep(180,0.16,"sawtooth",0.05,120);
+const sndTrain =()=>{beep(740,0.09,"sine",0.05); setTimeout(()=>beep(1100,0.11,"sine",0.05),90);};
+const sndAlert =()=>{beep(520,0.14,"square",0.055); setTimeout(()=>beep(520,0.14,"square",0.055),180);};
+const sndBoom  =()=>beep(120,0.4,"sawtooth",0.09,40);
+function sndShoot(){ const n=performance.now(); if(n-lastShotSnd<110) return; lastShotSnd=n; beep(rand(900,1400),0.05,"square",0.016,300); }
+
+/* ---------------- alerts ---------------- */
+let alertTimer=null;
+function showAlert(text, kind){
+  const el=$("alert"); el.textContent=text; el.className="show "+(kind||"");
+  clearTimeout(alertTimer); alertTimer=setTimeout(()=>{el.className="";},3200);
+}
+function alertOnce(key,text,kind,cooldown){
+  if(G.time-(G.alertCd[key]||-999) < (cooldown||18)) return;
+  G.alertCd[key]=G.time; showAlert(text,kind); if(kind!=="info") sndAlert();
+}
+
+/* ---------------- orders ---------------- */
+function selectedUnits(){ return G.selection.filter(e=>e.kind==="unit"&&!e.dead); }
+function formationOffsets(n){
+  const offs=[], cols=Math.ceil(Math.sqrt(n)), sp=42;
+  for(let i=0;i<n;i++) offs.push({x:(i%cols-(cols-1)/2)*sp, y:(Math.floor(i/cols)-(Math.ceil(n/cols)-1)/2)*sp});
+  return offs;
+}
+function orderMove(units,x,y,attackMove){
+  const offs=formationOffsets(units.length);
+  units.forEach((u,i)=>{
+    u.state=attackMove?"attackmove":"move"; u.target=null; u.node=null; u.autoHarvest=false;
+    u.tx=clamp(x+offs[i].x,24,WORLD.w-24); u.ty=clamp(y+offs[i].y,24,WORLD.h-24);
+    u.home={x:u.tx,y:u.ty};
+  });
+  markers.push({x,y,t:0,color:attackMove?"#ff7a7a":"#5df2a0"});
+  sndOrder();
+}
+function orderAttack(units,target){
+  units.forEach(u=>{ u.state="attack"; u.target=target; u.node=null; u.autoHarvest=false; });
+  markers.push({x:target.x,y:target.y,t:0,color:"#ff5252"}); sndOrder();
+}
+function orderHarvest(units,node){
+  units.forEach(u=>{ if(u.type!=="worker")return; u.autoHarvest=true; u.node=node||null; u.state="toNode"; u.target=null; });
+  if(node) markers.push({x:node.x,y:node.y,t:0,color:"#6ff3e4"});
+  sndOrder();
+}
+function orderStop(units){ units.forEach(u=>{u.state="idle";u.target=null;u.autoHarvest=false;u.home={x:u.x,y:u.y};}); sndOrder(); }
+function orderHold(units){ units.forEach(u=>{u.state="hold";u.target=null;u.autoHarvest=false;}); sndOrder(); }
+
+function nearestNode(x,y){
+  let best=null,bd=1e18;
+  for(const n of G.crystalsNodes){ if(n.amount<=0)continue; const d=dist2(x,y,n.x,n.y); if(d<bd){bd=d;best=n;} }
+  return best;
+}
+
+/* ---------------- production & building ---------------- */
+function trainUnit(building,type,quiet){
+  const team=building.team, c=unitDef(type,team);
+  if(!building.complete||building.dead) return false;
+  if(building.queue.length>=5){ if(!quiet){showAlert("Production queue is full","warn");sndError();} return false; }
+  const funds = team===PLAYER?G.crystals:G.aiCrystals;
+  if(funds<c.cost){ if(!quiet){showAlert("Not enough crystals ◆ "+c.cost+" needed","warn");sndError();} return false; }
+  if(supplyUsed(team)+c.supply>supplyCap(team)){
+    if(!quiet){showAlert("⛔ Supply blocked — build a "+buildDef("depot",team).name+"!","warn");sndError();}
+    return false;
+  }
+  if(team===PLAYER) G.crystals-=c.cost; else G.aiCrystals-=c.cost;
+  building.queue.push({type,t:c.train,total:c.train});
+  if(!quiet) sndSelect();
+  refreshCommands(); updateHUD(true);
+  return true;
+}
+function cancelQueueLast(building){
+  const q=building.queue.pop(); if(!q) return;
+  if(building.team===PLAYER) G.crystals+=unitDef(q.type,PLAYER).cost;
+  showAlert("Cancelled "+unitDef(q.type,PLAYER).name+" — refunded ◆"+unitDef(q.type,PLAYER).cost,"info");
+  refreshCommands(true); updateHUD(true);
+}
+function placementValid(type,x,y){
+  const r=buildDef(type,PLAYER).radius;
+  if(x-r<16||y-r<16||x+r>WORLD.w-16||y+r>WORLD.h-16) return false;
+  for(const b of G.buildings){ if(!b.dead && dist(x,y,b.x,b.y)<r+b.radius+14) return false; }
+  for(const n of G.crystalsNodes){ if(n.amount>0 && dist(x,y,n.x,n.y)<r+n.radius+10) return false; }
+  /* must be within build range of your own structures */
+  let near=false;
+  for(const b of G.buildings){ if(b.team===PLAYER&&!b.dead&&b.complete&&dist(x,y,b.x,b.y)<560){near=true;break;} }
+  return near;
+}
+function startPlacement(type){
+  const c=buildDef(type,PLAYER);
+  if(G.crystals<c.cost){ showAlert("Not enough crystals ◆ "+c.cost+" needed","warn"); sndError(); return; }
+  const cc=findCC(PLAYER);
+  G.placement={type, x:cc?cc.x+170:400, y:cc?cc.y-60:1200, valid:false};
+  G.placement.valid=placementValid(type,G.placement.x,G.placement.y);
+  G.armed=null; sndSelect(); refreshCommands(true);
+  showAlert("Tap a spot to place the "+c.name+" (green = valid)","info");
+}
+function confirmPlacement(){
+  const p=G.placement; if(!p) return;
+  const c=buildDef(p.type,PLAYER);
+  if(!p.valid){ showAlert("Can't build there — need clear ground near your base","warn"); sndError(); return; }
+  if(G.crystals<c.cost){ showAlert("Not enough crystals","warn"); sndError(); G.placement=null; refreshCommands(true); return; }
+  G.crystals-=c.cost;
+  const b=addBuilding(p.type,PLAYER,p.x,p.y,false);
+  G.placement=null; G.selection=[b];
+  spawnParticles(p.x,p.y,16,"#ffd479",130);
+  showAlert("🏗 "+c.name+" under construction ("+c.build+"s)","info"); sndOrder();
+  refreshCommands(true); updateHUD(true);
+}
+function cancelPlacement(){ G.placement=null; sndSelect(); refreshCommands(true); }
+function cancelConstruction(b){
+  if(b.complete||b.dead) return;
+  const refund=Math.floor(buildDef(b.type,PLAYER).cost*0.75);
+  G.crystals+=refund; b.dead=true; b.hp=0;
+  spawnParticles(b.x,b.y,14,"#9dbfe8",110);
+  showAlert("Construction cancelled — refunded ◆"+refund,"info");
+  G.selection=G.selection.filter(e=>e!==b);
+  refreshCommands(true); updateHUD(true);
+}
+
+/* ---------------- damage & death ---------------- */
+function armorOf(e){ return e.kind==="building"?"structure":unitDef(e.type,e.team).armor; }
+function applyDamage(target, rawDmg, attackerType, attackerTeam){
+  if(!target||target.dead) return;
+  const mult=(COUNTERS[attackerType]||{})[armorOf(target)]||1;
+  target.hp-=rawDmg*mult; target.flash=0.12;
+  if(target.team===PLAYER && target.kind==="building" && G.mode==="playing")
+    alertOnce("base","⚠ Base under attack!","",16);
+  if(target.hp<=0) killEntity(target, attackerTeam);
+}
+function killEntity(e, attackerTeam){
+  if(e.dead) return; e.dead=true; e.hp=0;
+  const col=teamColor(e.team).main;
+  spawnParticles(e.x,e.y, e.kind==="building"?46:16, col, e.kind==="building"?230:160);
+  spawnParticles(e.x,e.y, e.kind==="building"?22:8, "#ffd479", 180);
+  if(e.kind==="building"){ sndBoom(); if(dist(e.x,e.y,cam.x+view.w/2,cam.y+view.h/2)<700) shake=Math.min(14,shake+9); }
+  if(e.team===PLAYER && e.kind==="unit") G.stats.lost++;
+  if(e.team===ENEMY && e.kind==="unit") G.stats.kills++;
+  if(e.team===ENEMY && e.kind==="building") G.stats.razed++;
+  G.selection=G.selection.filter(s=>s!==e);
+  if(e.kind==="building"&&e.type==="cc"&&G.mode==="playing"){
+    endGame(e.team===ENEMY);
+  }
+  refreshCommands();
+}
+function spawnParticles(x,y,n,color,speed){
+  for(let i=0;i<n;i++){
+    if(G.particles.length>420) return;
+    const a=rand(0,Math.PI*2), s=rand(speed*0.25,speed);
+    G.particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,life:rand(0.3,0.85),color,r:rand(1.6,3.6)});
+  }
+}
+function endGame(playerWon){
+  if(G.mode==="ended") return;
+  G.mode="ended"; G.result=playerWon?"victory":"defeat";
+  const cc=playerWon?findCC(ENEMY):findCC(PLAYER);
+  shake=16; sndBoom();
+  if(playerWon){ beep(660,0.16,"sine",0.07); setTimeout(()=>beep(880,0.16,"sine",0.07),170); setTimeout(()=>beep(1320,0.3,"sine",0.07),340); }
+  else { beep(330,0.25,"sawtooth",0.06,220); setTimeout(()=>beep(220,0.4,"sawtooth",0.06,110),260); }
+  $("endTitle").textContent=playerWon?"🏆 VICTORY!":"💥 DEFEAT";
+  $("endTitle").className=playerWon?"winTitle":"loseTitle";
+  $("endText").textContent=playerWon
+    ?"The enemy "+buildDef("cc",ENEMY).name+" has fallen. The "+factionDef(PLAYER).name+" claim the starfall field, Commander."
+    :"Your "+buildDef("cc",PLAYER).name+" has been destroyed. The "+factionDef(ENEMY).name+" take the field — rebuild and try again, Commander.";
+  const s=G.stats;
+  $("endStats").innerHTML=
+    statBox(fmtTime(G.time),"Battle time")+statBox(s.trained,"Units trained")+
+    statBox(s.lost,"Units lost")+statBox(s.kills,"Enemy units destroyed")+
+    statBox("◆ "+s.gathered,"Crystals gathered")+statBox(s.waves,"Waves survived");
+  setTimeout(()=>$("endOverlay").classList.remove("hidden"),900);
+}
+function statBox(v,k){ return '<div><div class="v">'+v+'</div><div class="k">'+k+'</div></div>'; }
+
+/* ---------------- simulation ---------------- */
+function moveToward(u,x,y,dt,speedMulU){
+  const c=unitDef(u.type,u.team), d=dist(u.x,u.y,x,y);
+  if(d<2) return true;
+  const step=c.speed*(speedMulU||1)*dt;
+  u.angle=Math.atan2(y-u.y,x-u.x);
+  if(step>=d){ u.x=x; u.y=y; return true; }
+  u.x+=(x-u.x)/d*step; u.y+=(y-u.y)/d*step; return false;
+}
+function acquireTarget(u,aggro){
+  /* priority: armed units first, then buildings, then workers —
+     so an attack-move pushes into a base instead of farming workers */
+  let best=null,bd=aggro*aggro;
+  for(const e of G.units){ if(e.dead||e.team===u.team||e.type==="worker")continue;
+    if(u.team===PLAYER&&!isVisible(e.x,e.y))continue;
+    const d=dist2(u.x,u.y,e.x,e.y); if(d<bd){bd=d;best=e;} }
+  if(!best){ bd=aggro*aggro;
+    for(const b of G.buildings){ if(b.dead||b.team===u.team)continue;
+      if(u.team===PLAYER&&!isVisible(b.x,b.y))continue;
+      const d=dist2(u.x,u.y,b.x,b.y); if(d<bd){bd=d;best=b;} } }
+  if(!best){ bd=aggro*aggro;
+    for(const e of G.units){ if(e.dead||e.team===u.team)continue;
+      if(u.team===PLAYER&&!isVisible(e.x,e.y))continue;
+      const d=dist2(u.x,u.y,e.x,e.y); if(d<bd){bd=d;best=e;} } }
+  return best;
+}
+function fireAt(u,target){
+  const c=unitDef(u.type,u.team);
+  u.cd=c.cd; u.angle=Math.atan2(target.y-u.y,target.x-u.x);
+  if(c.range<=40){ /* worker melee */
+    applyDamage(target,c.dmg,u.type,u.team);
+    spawnParticles(target.x,target.y,3,"#ffe9a8",90);
+  } else {
+    G.projectiles.push({x:u.x+Math.cos(u.angle)*u.radius,y:u.y+Math.sin(u.angle)*u.radius,
+      target,team:u.team,dmg:c.dmg,type:u.type,speed:u.type==="bastion"?380:560,
+      splash:u.type==="bastion"?46:0,dead:false});
+    if(dist(u.x,u.y,cam.x+view.w/2,cam.y+view.h/2)<620) sndShoot();
+  }
+}
+function updateUnit(u,dt){
+  const c=unitDef(u.type,u.team);
+  u.cd-=dt; if(u.flash>0)u.flash-=dt;
+  if(u.target&&(u.target.dead)) u.target=null;
+
+  switch(u.state){
+    case "move":
+      if(moveToward(u,u.tx,u.ty,dt)){ u.state="idle"; u.home={x:u.x,y:u.y}; }
+      break;
+    case "attackmove": {
+      u.scanT-=dt;
+      if(!u.target&&u.scanT<=0){ u.scanT=0.22; u.target=acquireTarget(u,270); }
+      if(u.target){ if(!combatStep(u,dt)) { /* chasing handled inside */ } }
+      else if(moveToward(u,u.tx,u.ty,dt)){ u.state="idle"; u.home={x:u.x,y:u.y}; }
+      break;
+    }
+    case "attack":
+      if(!u.target){ u.state="idle"; u.home={x:u.x,y:u.y}; }
+      else combatStep(u,dt);
+      break;
+    case "hold": {
+      u.scanT-=dt;
+      if(!u.target&&u.scanT<=0){ u.scanT=0.22; u.target=acquireTarget(u,c.range+36); }
+      if(u.target){
+        const d=dist(u.x,u.y,u.target.x,u.target.y)-u.target.radius;
+        if(d<=c.range){ u.angle=Math.atan2(u.target.y-u.y,u.target.x-u.x); if(u.cd<=0)fireAt(u,u.target); }
+        else u.target=null;
+      }
+      break;
+    }
+    case "toNode": {
+      if(!u.node||u.node.amount<=0) u.node=nearestNode(u.x,u.y);
+      if(!u.node){ u.state="idle"; break; }
+      const d=dist(u.x,u.y,u.node.x,u.node.y);
+      if(d<=u.node.radius+u.radius+4){ u.state="mining"; u.mineT=1.6; u.angle=Math.atan2(u.node.y-u.y,u.node.x-u.x); }
+      else moveToward(u,u.node.x,u.node.y,dt);
+      break;
+    }
+    case "mining": {
+      u.mineT-=dt;
+      if(Math.random()<dt*7) spawnParticles(u.node?u.node.x:u.x,u.node?u.node.y:u.y,1,"#6ff3e4",60);
+      if(u.mineT<=0){
+        const take=u.node?Math.min(6,u.node.amount):0;
+        if(u.node)u.node.amount-=take;
+        u.carry=take; u.state="returning";
+      }
+      break;
+    }
+    case "returning": {
+      const cc=findCC(u.team);
+      if(!cc){ u.state="idle"; break; }
+      const d=dist(u.x,u.y,cc.x,cc.y);
+      if(d<=cc.radius+u.radius+6){
+        if(u.team===PLAYER){ G.crystals+=u.carry; G.stats.gathered+=u.carry;
+          G.floaters.push({x:cc.x+rand(-30,30),y:cc.y-cc.radius-8,t:0,text:"+"+u.carry+" ◆"}); }
+        else { /* AI economy is abstracted as income in updateAI */ }
+        u.carry=0; u.state=u.autoHarvest?"toNode":"idle";
+      } else moveToward(u,cc.x,cc.y,dt);
+      break;
+    }
+    default: { /* idle */
+      if(u.type==="worker"){
+        if(u.autoHarvest){ u.state="toNode"; }
+        break;
+      }
+      u.scanT-=dt;
+      if(u.scanT<=0){
+        u.scanT=0.25;
+        const guard=u.guard||u.home;
+        const t=acquireTarget(u,238);
+        if(t && dist(t.x,t.y,guard.x,guard.y)<430) u.target=t;
+      }
+      if(u.target){
+        const guard=u.guard||u.home;
+        if(dist(u.x,u.y,guard.x,guard.y)>460 && dist(u.target.x,u.target.y,guard.x,guard.y)>430){
+          u.target=null; u.state="move"; u.tx=guard.x; u.ty=guard.y;
+        } else combatStep(u,dt);
+      }
+    }
+  }
+  u.x=clamp(u.x,18,WORLD.w-18); u.y=clamp(u.y,18,WORLD.h-18);
+}
+/* returns true if in range & firing */
+function combatStep(u,dt){
+  const c=unitDef(u.type,u.team), t=u.target;
+  if(!t) return false;
+  const d=dist(u.x,u.y,t.x,t.y)-t.radius;
+  if(d<=c.range){
+    u.angle=Math.atan2(t.y-u.y,t.x-u.x);
+    if(u.cd<=0) fireAt(u,t);
+    return true;
+  }
+  moveToward(u,t.x,t.y,dt);
+  return false;
+}
+function updateBuilding(b,dt){
+  if(b.flash>0)b.flash-=dt;
+  if(!b.complete){
+    b.buildT-=dt;
+    const frac=1-Math.max(0,b.buildT)/b.buildTotal;
+    b.hp=Math.max(b.hp, Math.round(b.maxHp*(0.25+0.75*frac)));
+    if(b.buildT<=0){
+      b.complete=true; b.hp=b.maxHp;
+      spawnParticles(b.x,b.y,20,teamColor(b.team).main,150);
+      if(b.team===PLAYER){ showAlert("✅ "+buildDef(b.type,PLAYER).name+" ready!","info"); sndTrain(); refreshCommands(true); }
+    }
+    return;
+  }
+  /* production queue */
+  if(b.queue.length){
+    const q=b.queue[0]; q.t-=dt;
+    if(q.t<=0){
+      b.queue.shift();
+      const a=rand(0,Math.PI*2), rr=b.radius+30;
+      const u=addUnit(q.type,b.team,clamp(b.x+Math.cos(a)*rr,24,WORLD.w-24),clamp(b.y+Math.sin(a)*rr,24,WORLD.h-24));
+      if(b.team===PLAYER){
+        G.stats.trained++;
+        if(q.type==="worker") u.autoHarvest=true;
+        if(b.rally) orderMove([u],b.rally.x,b.rally.y,false);
+        showAlert("✅ "+unitDef(q.type,PLAYER).name+" ready","info"); sndTrain();
+      } else {
+        if(q.type==="worker") u.autoHarvest=true;
+        const defenders=G.units.filter(e=>e.team===ENEMY&&!e.dead&&e.role==="defender"&&e.type!=="worker").length;
+        if(q.type!=="worker"&&defenders<G.diff.defenderCap&&Math.random()<0.45){
+          u.role="defender"; u.guard={x:1200+rand(-60,60),y:470+rand(-40,40)};
+          u.state="move"; u.tx=u.guard.x; u.ty=u.guard.y;
+        } else if(q.type!=="worker"){
+          u.role="attacker"; u.state="move"; u.tx=1120+rand(-70,70); u.ty=520+rand(-50,50); u.home={x:u.tx,y:u.ty};
+        }
+      }
+      refreshCommands();
+    }
+  }
+  /* turret fire */
+  if(b.type==="turret"){
+    b.cd-=dt; b.scanT-=dt;
+    if(b.scanT<=0){
+      b.scanT=0.2;
+      const tc=buildDef("turret",b.team); let best=null,bd=tc.range**2;
+      for(const e of G.units){ if(e.dead||e.team===b.team)continue;
+        if(b.team===PLAYER&&!isVisible(e.x,e.y))continue;
+        const d=dist2(b.x,b.y,e.x,e.y); if(d<bd){bd=d;best=e;} }
+      b.turretTarget=best;
+    }
+    const t=b.turretTarget;
+    if(t&&!t.dead&&dist(b.x,b.y,t.x,t.y)<=buildDef("turret",b.team).range+t.radius){
+      b.angle=Math.atan2(t.y-b.y,t.x-b.x);
+      if(b.cd<=0){
+        b.cd=buildDef("turret",b.team).cd;
+        G.projectiles.push({x:b.x,y:b.y-14,target:t,team:b.team,dmg:buildDef("turret",b.team).dmg,
+          type:"turret",speed:640,splash:0,dead:false});
+        if(dist(b.x,b.y,cam.x+view.w/2,cam.y+view.h/2)<620) sndShoot();
+      }
+    }
+  }
+}
+function updateProjectiles(dt){
+  for(const p of G.projectiles){
+    if(p.dead) continue;
+    const t=p.target;
+    if(!t||t.dead){ p.dead=true; spawnParticles(p.x,p.y,2,"#cfe4ff",70); continue; }
+    const d=dist(p.x,p.y,t.x,t.y), step=p.speed*dt;
+    if(d<=Math.max(step,t.radius*0.7)){
+      p.dead=true;
+      spawnParticles(t.x,t.y,p.splash?14:4,p.team===PLAYER?"#9fe8ff":"#ffb08a",140);
+      if(p.splash){
+        if(dist(t.x,t.y,cam.x+view.w/2,cam.y+view.h/2)<650) shake=Math.min(8,shake+3);
+        for(const e of G.units) if(!e.dead&&e.team!==p.team&&dist(e.x,e.y,t.x,t.y)<=p.splash+e.radius)
+          applyDamage(e,e===t?p.dmg:p.dmg*0.5,p.type,p.team);
+        if(t.kind==="building") applyDamage(t,p.dmg,p.type,p.team);
+      } else applyDamage(t,p.dmg,p.type,p.team);
+    } else { p.x+=(t.x-p.x)/d*step; p.y+=(t.y-p.y)/d*step; }
+  }
+  G.projectiles=G.projectiles.filter(p=>!p.dead);
+}
+function separation(dt){
+  const us=G.units;
+  for(let i=0;i<us.length;i++){
+    const a=us[i]; if(a.dead)continue;
+    for(let j=i+1;j<us.length;j++){
+      const b=us[j]; if(b.dead)continue;
+      const dx=b.x-a.x, dy=b.y-a.y, rr=a.radius+b.radius+3, d2=dx*dx+dy*dy;
+      if(d2>0.01&&d2<rr*rr){
+        const d=Math.sqrt(d2), push=(rr-d)/d*0.5*Math.min(1,dt*14);
+        a.x-=dx*push; a.y-=dy*push; b.x+=dx*push; b.y+=dy*push;
+      }
+    }
+    for(const b of G.buildings){
+      if(b.dead)continue;
+      const dx=a.x-b.x, dy=a.y-b.y, rr=a.radius+b.radius*0.92, d2=dx*dx+dy*dy;
+      if(d2>0.01&&d2<rr*rr){ const d=Math.sqrt(d2); a.x=b.x+dx/d*rr; a.y=b.y+dy/d*rr; }
+    }
+  }
+}
+
+/* ---------------- enemy AI ---------------- */
+function aiPickUnit(){
+  const t=G.time, r=Math.random();
+  if(t>350&&r<0.22) return "bastion";
+  if(t>150&&r<0.42) return "lancer";
+  if(t>85&&r<0.62) return "dart";
+  return "trooper";
+}
+function updateAI(dt){
+  const ai=G.ai, cc=findCC(ENEMY);
+  if(!cc) return;
+  const workers=G.units.filter(u=>u.team===ENEMY&&!u.dead&&u.type==="worker").length;
+  G.aiCrystals=Math.min(900,G.aiCrystals+G.diff.aiIncome*dt*Math.min(1.25,workers/6+0.25));
+
+  /* replace lost workers / key buildings */
+  ai.workerT-=dt;
+  if(ai.workerT<=0){ ai.workerT=6; if(workers<6) trainUnit(cc,"worker",true); }
+  ai.buildT-=dt;
+  if(ai.buildT<=0){
+    ai.buildT=18;
+    const has=t=>G.buildings.some(b=>b.team===ENEMY&&b.type===t&&!b.dead);
+    const bc=buildDef("barracks",ENEMY).cost, fc=buildDef("factory",ENEMY).cost, dc=buildDef("depot",ENEMY).cost;
+    if(!has("barracks")&&G.aiCrystals>=bc){ G.aiCrystals-=bc; addBuilding("barracks",ENEMY,1130,360,false); }
+    else if(G.time>210&&!has("factory")&&G.aiCrystals>=fc){ G.aiCrystals-=fc; addBuilding("factory",ENEMY,1330,470,false); }
+    else if(supplyUsed(ENEMY)+3>supplyCap(ENEMY)&&G.aiCrystals>=100&&supplyCap(ENEMY)<60&&G.aiCrystals>=dc){
+      G.aiCrystals-=dc; addBuilding("depot",ENEMY,1430+rand(-90,90),400+rand(70,150),false);
+    }
+  }
+  /* production */
+  ai.produceT-=dt;
+  if(ai.produceT<=0){
+    ai.produceT=3.0;
+    const type=aiPickUnit();
+    const srcType=(type==="dart"||type==="bastion")?"factory":"barracks";
+    const src=G.buildings.find(b=>b.team===ENEMY&&b.type===srcType&&!b.dead&&b.complete&&b.queue.length<3);
+    if(src) trainUnit(src,type,true);
+    else if(srcType==="factory"){
+      const fb=G.buildings.find(b=>b.team===ENEMY&&b.type==="barracks"&&!b.dead&&b.complete&&b.queue.length<3);
+      if(fb) trainUnit(fb,Math.random()<0.5?"trooper":"lancer",true);
+    }
+  }
+  /* attack waves */
+  ai.waveTimer-=dt;
+  if(ai.waveTimer<=15&&!ai.warned&&ai.waveTimer>0){
+    ai.warned=true; showAlert("⚠ Enemy wave forming — check the minimap!","warn"); sndAlert();
+  }
+  if(ai.waveTimer<=0) launchWave();
+}
+function launchWave(){
+  const ai=G.ai;
+  ai.waveNum++; ai.warned=false;
+  ai.waveTimer=Math.max(46,G.diff.waveGap-ai.waveNum*4);
+  const want=Math.min(18,G.diff.waveBase+ai.waveNum*2);
+  let attackers=G.units.filter(u=>u.team===ENEMY&&!u.dead&&u.role==="attacker"&&u.type!=="worker");
+  /* top up instantly if production fell behind, so waves always threaten */
+  const barracks=G.buildings.find(b=>b.team===ENEMY&&b.type==="barracks"&&!b.dead);
+  let guard=0;
+  while(attackers.length<want&&barracks&&guard++<want){
+    const type=aiPickUnit(), cost=unitDef(type,ENEMY).cost;
+    if(G.aiCrystals<cost) break;
+    G.aiCrystals-=cost;
+    const u=addUnit(type,ENEMY,barracks.x+rand(-80,80),barracks.y+rand(50,130));
+    u.role="attacker"; attackers.push(u);
+  }
+  const target=findCC(PLAYER);
+  if(!target||!attackers.length) return;
+  attackers.slice(0,want).forEach((u,i)=>{
+    u.state="attackmove"; u.target=null;
+    u.tx=target.x+rand(-70,70); u.ty=target.y+rand(-70,70); u.home={x:u.tx,y:u.ty};
+  });
+  G.stats.waves=ai.waveNum;
+  showAlert("🚨 Wave "+ai.waveNum+" incoming — "+attackers.length+" hostiles!",""); sndAlert();
+}
+
+function updateGame(dt){
+  if(G.mode!=="playing"&&G.mode!=="ended") return;
+  if(G.mode==="playing"){
+    G.time+=dt;
+    for(const u of G.units) if(!u.dead) updateUnit(u,dt);
+    for(const b of G.buildings) if(!b.dead) updateBuilding(b,dt);
+    /* Thornkin regrowth */
+    for(const u of G.units){ const rg=factionDef(u.team).regen;
+      if(rg&&!u.dead&&u.hp<u.maxHp) u.hp=Math.min(u.maxHp,u.hp+rg*dt); }
+    for(const b of G.buildings){ const rg=factionDef(b.team).regen;
+      if(rg&&!b.dead&&b.complete&&b.hp<b.maxHp) b.hp=Math.min(b.maxHp,b.hp+rg*0.5*dt); }
+    updateAI(dt);
+    G.fog.timer-=dt;
+    if(G.fog.timer<=0){ G.fog.timer=0.25; updateFog(); }
+    /* supply warning */
+    if(supplyUsed(PLAYER)>=supplyCap(PLAYER)&&!G.supplyWarned){
+      G.supplyWarned=true; alertOnce("supply","⬢ Supply capped — build a "+buildDef("depot",PLAYER).name,"warn",30);
+    }
+    if(supplyUsed(PLAYER)<supplyCap(PLAYER)) G.supplyWarned=false;
+  }
+  updateProjectiles(dt);
+  separation(dt);
+  for(const p of G.particles){ p.t+=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vx*=0.92; p.vy*=0.92; }
+  G.particles=G.particles.filter(p=>p.t<p.life);
+  for(const f of G.floaters){ f.t+=dt; f.y-=34*dt; }
+  G.floaters=G.floaters.filter(f=>f.t<1.3);
+  for(const m of markers) m.t+=dt;
+  markers=markers.filter(m=>m.t<0.7);
+  G.units=G.units.filter(u=>!u.dead);
+  G.buildings=G.buildings.filter(b=>!b.dead);
+  shake=Math.max(0,shake-dt*26);
+}
+
+/* ---------------- rendering ---------------- */
+const canvas=$("game"), ctx=canvas.getContext("2d");
+const mini=$("minimap"), mctx=mini.getContext("2d");
+let terrainCanvas=null;
+function seededRand(seed){ let s=seed; return ()=>{ s=(s*16807)%2147483647; return (s-1)/2147483646; }; }
+function buildTerrain(){
+  terrainCanvas=document.createElement("canvas");
+  terrainCanvas.width=WORLD.w; terrainCanvas.height=WORLD.h;
+  const c=terrainCanvas.getContext("2d"), rnd=seededRand(1337);
+  const grad=c.createLinearGradient(0,0,WORLD.w,WORLD.h);
+  grad.addColorStop(0,"#141b2e"); grad.addColorStop(0.5,"#101827"); grad.addColorStop(1,"#16202f");
+  c.fillStyle=grad; c.fillRect(0,0,WORLD.w,WORLD.h);
+  /* ground patches */
+  for(let i=0;i<220;i++){
+    c.fillStyle=rnd()<0.5?"rgba(38,54,84,0.35)":"rgba(16,26,44,0.5)";
+    c.beginPath(); c.ellipse(rnd()*WORLD.w,rnd()*WORLD.h,30+rnd()*120,18+rnd()*70,rnd()*3,0,7); c.fill();
+  }
+  /* grid */
+  c.strokeStyle="rgba(90,140,210,0.10)"; c.lineWidth=1;
+  for(let x=0;x<=WORLD.w;x+=80){ c.beginPath();c.moveTo(x,0);c.lineTo(x,WORLD.h);c.stroke(); }
+  for(let y=0;y<=WORLD.h;y+=80){ c.beginPath();c.moveTo(0,y);c.lineTo(WORLD.w,y);c.stroke(); }
+  /* central road */
+  c.strokeStyle="rgba(120,150,200,0.13)"; c.lineWidth=54; c.lineCap="round";
+  c.beginPath(); c.moveTo(300,1330); c.quadraticCurveTo(800,800,1300,270); c.stroke();
+  c.strokeStyle="rgba(160,200,255,0.10)"; c.lineWidth=3; c.setLineDash([26,22]);
+  c.beginPath(); c.moveTo(300,1330); c.quadraticCurveTo(800,800,1300,270); c.stroke(); c.setLineDash([]);
+  /* props: rocks, craters, wreckage, glow moss */
+  for(let i=0;i<130;i++){
+    const x=rnd()*WORLD.w,y=rnd()*WORLD.h,k=rnd();
+    if(k<0.42){ /* rock */
+      c.fillStyle="#26334d"; c.strokeStyle="#3a4f78"; c.lineWidth=1.5;
+      c.beginPath(); const n=5+(rnd()*3|0), r=7+rnd()*17;
+      for(let j=0;j<n;j++){ const a=j/n*Math.PI*2, rr=r*(0.65+rnd()*0.6);
+        j?c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr):c.moveTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr); }
+      c.closePath(); c.fill(); c.stroke();
+    } else if(k<0.66){ /* crater */
+      const r=16+rnd()*34;
+      c.fillStyle="rgba(8,12,22,0.55)"; c.beginPath(); c.ellipse(x,y,r,r*0.72,0,0,7); c.fill();
+      c.strokeStyle="rgba(110,140,190,0.25)"; c.lineWidth=2; c.beginPath(); c.ellipse(x,y,r,r*0.72,0,0,7); c.stroke();
+    } else if(k<0.86){ /* glow moss */
+      c.fillStyle="rgba(64,224,196,0.16)";
+      for(let j=0;j<6;j++){ c.beginPath(); c.arc(x+(rnd()-0.5)*36,y+(rnd()-0.5)*36,2+rnd()*4,0,7); c.fill(); }
+    } else { /* wreck spar */
+      c.strokeStyle="rgba(150,120,90,0.5)"; c.lineWidth=4;
+      c.beginPath(); c.moveTo(x-18,y+8); c.lineTo(x+16,y-12); c.stroke();
+      c.fillStyle="rgba(90,70,55,0.8)"; c.fillRect(x-6,y-6,12,10);
+    }
+  }
+  /* stars / dust specks */
+  c.fillStyle="rgba(200,225,255,0.35)";
+  for(let i=0;i<260;i++) c.fillRect(rnd()*WORLD.w,rnd()*WORLD.h,1.6,1.6);
+  /* world edge */
+  c.strokeStyle="rgba(111,243,228,0.5)"; c.lineWidth=4; c.strokeRect(2,2,WORLD.w-4,WORLD.h-4);
+}
+/* colors come from factionDef(team).colors — Aegis blue, Thornkin green */
+function drawCrystalNode(n,t){
+  if(n.amount<=0) return;
+  const scale=0.55+0.45*Math.min(1,n.amount/900);
+  ctx.save(); ctx.translate(n.x,n.y);
+  ctx.fillStyle="rgba(64,224,196,0.13)";
+  ctx.beginPath(); ctx.arc(0,0,n.radius+12+Math.sin(t*2+n.seed)*3,0,7); ctx.fill();
+  const shards=[[-13,8,15],[0,-4,24],[13,9,17],[-5,13,11],[7,14,10]];
+  for(const [ox,oy,h] of shards){
+    const hh=h*scale*1.3, w=8*scale+3;
+    const g=ctx.createLinearGradient(0,oy-hh,0,oy+8);
+    g.addColorStop(0,"#c9fff6"); g.addColorStop(0.55,"#37e0c8"); g.addColorStop(1,"#0e7d74");
+    ctx.fillStyle=g; ctx.strokeStyle="rgba(190,255,246,0.8)"; ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.moveTo(ox,oy-hh); ctx.lineTo(ox+w,oy+4); ctx.lineTo(ox+w*0.35,oy+10);
+    ctx.lineTo(ox-w*0.35,oy+10); ctx.lineTo(ox-w,oy+4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+}
+function hpBar(x,y,w,frac,team){
+  ctx.fillStyle="rgba(0,0,0,0.65)"; ctx.fillRect(x-w/2-1,y-1,w+2,6);
+  ctx.fillStyle=frac>0.5?"#37d67a":frac>0.25?"#ffc44d":"#ff5252";
+  ctx.fillRect(x-w/2,y,w*clamp(frac,0,1),4);
+}
+function drawBuilding(b,t){
+  const col=teamColor(b.team), r=b.radius;
+  ctx.save(); ctx.translate(b.x,b.y);
+  /* foundation */
+  ctx.fillStyle="rgba(10,16,28,0.75)";
+  ctx.beginPath(); ctx.ellipse(0,r*0.55,r*1.08,r*0.42,0,0,7); ctx.fill();
+  if(!b.complete) ctx.globalAlpha=0.55+0.2*Math.sin(t*6);
+  const body=b.flash>0?"#ffffff":col.dark, trim=b.flash>0?"#fff":col.main;
+  ctx.lineWidth=2.5; ctx.strokeStyle=trim;
+  if(factionKey(b.team)==="thornkin"){
+    ctx.fillStyle=body;
+    if(b.type==="cc"){ /* Heartroot: trunk + canopy + roots */
+      ctx.strokeStyle=trim; ctx.lineWidth=7; ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(0,r*0.75);ctx.lineTo(0,-r*0.35);ctx.stroke();
+      ctx.lineWidth=4;
+      ctx.beginPath();ctx.moveTo(0,r*0.7);ctx.lineTo(-r*0.85,r*0.95);ctx.moveTo(0,r*0.7);ctx.lineTo(r*0.85,r*0.95);ctx.stroke();
+      ctx.lineCap="butt";
+      for(const [ox,oy,rr] of [[-r*0.45,-r*0.62,r*0.52],[r*0.45,-r*0.62,r*0.52],[0,-r*0.95,r*0.62]]){
+        ctx.fillStyle=b.flash>0?"#fff":col.main;ctx.strokeStyle=col.dark;ctx.lineWidth=2;
+        ctx.beginPath();ctx.arc(ox,oy,rr,0,7);ctx.fill();ctx.stroke(); }
+      const pulse=0.6+0.4*Math.sin(t*3.2);
+      ctx.fillStyle="rgba(255,120,160,"+pulse+")";
+      ctx.beginPath();ctx.arc(0,r*0.05,r*0.2,0,7);ctx.fill();
+    } else if(b.type==="depot"){ /* Brood Nest: egg cluster */
+      for(const [ox,oy] of [[-r*0.45,r*0.3],[r*0.45,r*0.3],[0,-r*0.25],[-r*0.1,r*0.55]]){
+        ctx.fillStyle=b.flash>0?"#fff":col.light;ctx.strokeStyle=trim;ctx.lineWidth=2;
+        ctx.beginPath();ctx.ellipse(ox,oy,r*0.42,r*0.58,0,0,7);ctx.fill();ctx.stroke(); }
+      ctx.fillStyle=col.main;ctx.beginPath();ctx.arc(0,-r*0.25,5,0,7);ctx.fill();
+    } else if(b.type==="barracks"){ /* Spawn Pit: mound with maw */
+      ctx.beginPath();ctx.ellipse(0,r*0.35,r*1.05,r*0.72,0,Math.PI,0);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle="#07140b";ctx.beginPath();ctx.ellipse(0,r*0.28,r*0.52,r*0.34,0,0,7);ctx.fill();
+      ctx.fillStyle=col.light;
+      for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*r*0.22-r*0.07,r*0.02);ctx.lineTo(i*r*0.22,r*0.3);ctx.lineTo(i*r*0.22+r*0.07,r*0.02);ctx.closePath();ctx.fill();}
+      ctx.strokeStyle=trim;ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(-r*0.8,r*0.5);ctx.quadraticCurveTo(-r*1.15,r*0.05,-r*0.95,-r*0.35);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(r*0.8,r*0.5);ctx.quadraticCurveTo(r*1.15,r*0.05,r*0.95,-r*0.35);ctx.stroke();
+    } else if(b.type==="factory"){ /* War Hollow: rib arch */
+      ctx.strokeStyle=trim;ctx.lineWidth=6;ctx.lineCap="round";
+      for(let i=0;i<4;i++){const ox=-r*0.75+i*r*0.5;
+        ctx.beginPath();ctx.moveTo(ox,r*0.75);ctx.quadraticCurveTo(ox,-r*0.95,ox+r*0.42,r*0.75);ctx.stroke();}
+      ctx.lineCap="butt";
+      ctx.fillStyle="#07140b";ctx.beginPath();ctx.ellipse(0,r*0.45,r*0.62,r*0.42,0,0,7);ctx.fill();
+      ctx.fillStyle=col.main;ctx.beginPath();ctx.arc(-r*0.7,-r*0.55,7,0,7);ctx.arc(r*0.75,-r*0.4,6,0,7);ctx.fill();
+    } else if(b.type==="turret"){ /* Spine Turret: bulb + spine */
+      ctx.beginPath();ctx.ellipse(0,r*0.35,r*0.8,r*0.65,0,0,7);ctx.fill();ctx.stroke();
+      ctx.save();ctx.rotate(b.angle||0);
+      ctx.fillStyle=col.light;
+      ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(r*1.55,0);ctx.lineTo(0,5);ctx.closePath();ctx.fill();
+      ctx.restore();
+      ctx.fillStyle=trim;ctx.beginPath();ctx.arc(0,-r*0.15,r*0.4,0,7);ctx.fill();
+      ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(0,-r*0.15,4.5,0,7);ctx.fill();
+    }
+    ctx.restore();
+    drawBuildingOverlays(b,t,r);
+    return;
+  }
+  if(b.type==="cc"){
+    ctx.fillStyle=body;
+    ctx.beginPath();
+    ctx.moveTo(-r*0.85,r*0.7);ctx.lineTo(-r*0.6,-r*0.25);ctx.lineTo(-r*0.28,-r*0.25);ctx.lineTo(-r*0.28,-r*1.05);
+    ctx.lineTo(0,-r*1.3);ctx.lineTo(r*0.28,-r*1.05);ctx.lineTo(r*0.28,-r*0.25);ctx.lineTo(r*0.6,-r*0.25);
+    ctx.lineTo(r*0.85,r*0.7);ctx.closePath();ctx.fill();ctx.stroke();
+    const pulse=0.6+0.4*Math.sin(t*3.2);
+    ctx.fillStyle=b.team===PLAYER?"rgba(111,243,228,"+pulse+")":"rgba(255,150,110,"+pulse+")";
+    ctx.beginPath();ctx.arc(0,-r*0.72,r*0.17,0,7);ctx.fill();
+    ctx.fillStyle=col.light; ctx.fillRect(-r*0.5,r*0.28,r*0.2,r*0.2); ctx.fillRect(r*0.3,r*0.28,r*0.2,r*0.2);
+    ctx.fillStyle="#0a1424"; ctx.fillRect(-r*0.16,r*0.3,r*0.32,r*0.4);
+  } else if(b.type==="depot"){
+    ctx.fillStyle=body;
+    ctx.beginPath();
+    for(let i=0;i<6;i++){const a=i/6*Math.PI*2-Math.PI/6;
+      i?ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r*0.9):ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r*0.9);}
+    ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.strokeStyle=col.light;ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(0,-r*0.62);ctx.lineTo(0,r*0.62);ctx.moveTo(-r*0.5,-r*0.3);ctx.lineTo(r*0.5,r*0.3);
+    ctx.moveTo(r*0.5,-r*0.3);ctx.lineTo(-r*0.5,r*0.3);ctx.stroke();
+    ctx.fillStyle="#ffd479";ctx.beginPath();ctx.arc(0,0,5,0,7);ctx.fill();
+  } else if(b.type==="barracks"){
+    ctx.fillStyle=body;
+    ctx.beginPath();ctx.moveTo(-r,r*0.65);ctx.lineTo(-r,-r*0.1);ctx.lineTo(0,-r*0.75);
+    ctx.lineTo(r,-r*0.1);ctx.lineTo(r,r*0.65);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle="#0a1424";ctx.fillRect(-r*0.3,r*0.05,r*0.6,r*0.6);
+    ctx.fillStyle=col.light;ctx.fillRect(-r*0.78,-r*0.02,r*0.22,r*0.22);ctx.fillRect(r*0.56,-r*0.02,r*0.22,r*0.22);
+    ctx.strokeStyle=trim;ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(0,-r*0.75);ctx.lineTo(0,-r*1.15);ctx.stroke();
+    ctx.fillStyle=trim;ctx.beginPath();ctx.moveTo(0,-r*1.15);ctx.lineTo(r*0.42,-r*1.0);ctx.lineTo(0,-r*0.86);ctx.closePath();ctx.fill();
+  } else if(b.type==="factory"){
+    ctx.fillStyle=body; ctx.fillRect(-r,-r*0.45,r*2,r*1.1); ctx.strokeRect(-r,-r*0.45,r*2,r*1.1);
+    ctx.fillStyle=col.dark; ctx.fillRect(-r*0.72,-r*1.05,r*0.34,r*0.65); ctx.strokeRect(-r*0.72,-r*1.05,r*0.34,r*0.65);
+    ctx.fillRect(r*0.38,-r*0.9,r*0.3,r*0.5); ctx.strokeRect(r*0.38,-r*0.9,r*0.3,r*0.5);
+    const smoke=0.25+0.2*Math.sin(t*2.4+b.id);
+    ctx.fillStyle="rgba(190,205,230,"+smoke+")";
+    ctx.beginPath();ctx.arc(-r*0.55,-r*1.25-((t*22+b.id*9)%26),8+((t*22+b.id*9)%26)*0.4,0,7);ctx.fill();
+    ctx.fillStyle="#0a1424";ctx.fillRect(-r*0.42,r*0.02,r*0.84,r*0.63);
+    ctx.strokeStyle="#ffd479";ctx.lineWidth=2;
+    for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*r*0.2,r*0.02);ctx.lineTo(i*r*0.2,r*0.65);ctx.stroke();}
+  } else if(b.type==="turret"){
+    ctx.fillStyle=body;
+    ctx.beginPath();ctx.moveTo(-r,r*0.75);ctx.lineTo(-r*0.55,-r*0.3);ctx.lineTo(r*0.55,-r*0.3);
+    ctx.lineTo(r,r*0.75);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.save();ctx.rotate(b.angle||0);
+    ctx.fillStyle=trim;ctx.fillRect(0,-4,r*1.25,8);
+    ctx.fillStyle=col.light;ctx.fillRect(r*1.05,-5,7,10);
+    ctx.restore();
+    ctx.fillStyle=trim;ctx.beginPath();ctx.arc(0,-r*0.3,r*0.42,0,7);ctx.fill();
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(0,-r*0.3,4.5,0,7);ctx.fill();
+  }
+  ctx.restore();
+  drawBuildingOverlays(b,t,r);
+}
+function drawBuildingOverlays(b,t,r){
+  if(G.selection.includes(b)){
+    ctx.strokeStyle="#5df2a0";ctx.lineWidth=2.5;ctx.setLineDash([9,7]);
+    ctx.beginPath();ctx.arc(b.x,b.y,r+10,0,7);ctx.stroke();ctx.setLineDash([]);
+    if(b.type==="turret"&&b.complete){
+      ctx.strokeStyle="rgba(93,242,160,0.25)";ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(b.x,b.y,buildDef("turret",PLAYER).range,0,7);ctx.stroke();
+    }
+    if(b.rally){ ctx.strokeStyle="#ffd479";ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.rally.x,b.rally.y);ctx.stroke();
+      ctx.fillStyle="#ffd479";ctx.beginPath();ctx.arc(b.rally.x,b.rally.y,5,0,7);ctx.fill(); }
+  }
+  if(!b.complete){
+    const frac=1-Math.max(0,b.buildT)/b.buildTotal;
+    ctx.fillStyle="rgba(0,0,0,0.7)";ctx.fillRect(b.x-r,b.y-r-18,r*2,8);
+    ctx.fillStyle="#ffd479";ctx.fillRect(b.x-r,b.y-r-18,r*2*frac,8);
+    ctx.fillStyle="#fff";ctx.font="bold 12px sans-serif";ctx.textAlign="center";
+    ctx.fillText("🏗 "+Math.ceil(b.buildT)+"s",b.x,b.y-r-24);
+  } else if((b.hp<b.maxHp||G.selection.includes(b))&&enemySeen(b)){
+    hpBar(b.x,b.y-r-16,Math.max(44,r*1.5),b.hp/b.maxHp,b.team);
+  }
+  if(b.queue.length&&enemySeen(b)){
+    ctx.fillStyle="rgba(0,0,0,0.65)";ctx.beginPath();ctx.arc(b.x+r*0.85,b.y-r*0.85,12,0,7);ctx.fill();
+    ctx.fillStyle="#ffd479";ctx.font="bold 13px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(String(b.queue.length),b.x+r*0.85,b.y-r*0.85);ctx.textBaseline="alphabetic";
+  }
+}
+function drawUnit(u,t){
+  const col=teamColor(u.team), r=u.radius;
+  ctx.save(); ctx.translate(u.x,u.y);
+  ctx.fillStyle="rgba(0,0,0,0.4)";
+  ctx.beginPath();ctx.ellipse(2,r*0.72,r*0.95,r*0.36,0,0,7);ctx.fill();
+  if(G.selection.includes(u)){
+    ctx.strokeStyle="#5df2a0";ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.arc(0,0,r+7+Math.sin(t*6)*1.5,0,7);ctx.stroke();
+  }
+  ctx.rotate(u.angle);
+  const body=u.flash>0?"#ffffff":col.main, dark=u.flash>0?"#ddd":col.dark;
+  ctx.lineWidth=2; ctx.strokeStyle=dark;
+  if(factionKey(u.team)==="thornkin"){
+    /* legs */
+    ctx.strokeStyle=dark;ctx.lineWidth=u.type==="bastion"?5:3;ctx.lineCap="round";
+    const stride=Math.sin(t*11+u.id)*4;
+    for(const sgn of [-1,1]) for(let i=0;i<3;i++){
+      const ox=-r*0.5+i*r*0.5;
+      ctx.beginPath();ctx.moveTo(ox,sgn*r*0.45);
+      ctx.lineTo(ox+(i%2?stride:-stride),sgn*r*1.05);ctx.stroke(); }
+    ctx.lineCap="butt";ctx.lineWidth=2;ctx.strokeStyle=dark;ctx.fillStyle=body;
+    if(u.type==="worker"){ /* Harvester beetle */
+      ctx.beginPath();ctx.ellipse(0,0,r*0.95,r*0.72,0,0,7);ctx.fill();ctx.stroke();
+      ctx.strokeStyle=col.light;ctx.beginPath();ctx.moveTo(-r*0.8,0);ctx.lineTo(r*0.7,0);ctx.stroke();
+      ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(r*0.55,-4,3.5,0,7);ctx.arc(r*0.55,4,3.5,0,7);ctx.fill();
+      if(u.carry>0){ctx.fillStyle="#37e0c8";ctx.beginPath();ctx.arc(-r*0.45,0,6,0,7);ctx.fill();}
+    } else if(u.type==="trooper"){ /* Skitter: spiky oval + mandibles */
+      ctx.beginPath();
+      for(let i=0;i<10;i++){const a=i/10*Math.PI*2, rr=r*(i%2?0.62:1.02);
+        i?ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr*0.8):ctx.moveTo(Math.cos(a)*rr,Math.sin(a)*rr*0.8);}
+      ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.strokeStyle=col.light;ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(r*0.8,-6);ctx.lineTo(r*1.35,-2);ctx.moveTo(r*0.8,6);ctx.lineTo(r*1.35,2);ctx.stroke();
+      ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(r*0.3,0,4,0,7);ctx.fill();
+    } else if(u.type==="lancer"){ /* Spitter: acid sac + snout */
+      ctx.beginPath();ctx.ellipse(-r*0.25,0,r*0.85,r*0.78,0,0,7);ctx.fill();ctx.stroke();
+      ctx.fillStyle=col.light;ctx.beginPath();ctx.arc(-r*0.4,0,r*0.42,0,7);ctx.fill();
+      ctx.fillStyle=dark;ctx.beginPath();ctx.moveTo(r*0.35,-5);ctx.lineTo(r*1.5,0);ctx.lineTo(r*0.35,5);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#c6ff7a";ctx.beginPath();ctx.arc(r*1.35,0,4,0,7);ctx.fill();
+    } else if(u.type==="dart"){ /* Thorn Runner: sleek thorn */
+      ctx.beginPath();ctx.moveTo(r*1.7,0);ctx.lineTo(-r*0.5,-r*0.5);ctx.lineTo(-r*1.2,-r*1.0);
+      ctx.lineTo(-r*0.7,0);ctx.lineTo(-r*1.2,r*1.0);ctx.lineTo(-r*0.5,r*0.5);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle=col.light;ctx.beginPath();ctx.ellipse(r*0.5,0,r*0.5,r*0.24,0,0,7);ctx.fill();
+    } else if(u.type==="bastion"){ /* Thorn Brute: horned beast */
+      ctx.beginPath();ctx.ellipse(0,0,r*1.05,r*0.82,0,0,7);ctx.fill();ctx.stroke();
+      ctx.fillStyle=col.light;
+      for(let i=0;i<5;i++){const ox=-r*0.7+i*r*0.35;
+        ctx.beginPath();ctx.moveTo(ox-6,-r*0.55);ctx.lineTo(ox,-r*1.05);ctx.lineTo(ox+6,-r*0.55);ctx.closePath();ctx.fill();
+        ctx.beginPath();ctx.moveTo(ox-6,r*0.55);ctx.lineTo(ox,r*1.05);ctx.lineTo(ox+6,r*0.55);ctx.closePath();ctx.fill();}
+      ctx.strokeStyle=col.light;ctx.lineWidth=5;ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(r*0.85,-r*0.4);ctx.quadraticCurveTo(r*1.5,-r*0.5,r*1.7,-r*0.1);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(r*0.85,r*0.4);ctx.quadraticCurveTo(r*1.5,r*0.5,r*1.7,r*0.1);ctx.stroke();
+      ctx.lineCap="butt";
+      ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(r*0.55,-6,4,0,7);ctx.arc(r*0.55,6,4,0,7);ctx.fill();
+    }
+    ctx.restore();
+    if(u.hp<u.maxHp||G.selection.includes(u)) hpBar(u.x,u.y-r-13,Math.max(30,r*1.7),u.hp/u.maxHp,u.team);
+    if(u.state==="hold"&&u.team===PLAYER){
+      ctx.fillStyle="#ffd479";ctx.font="bold 11px sans-serif";ctx.textAlign="center";
+      ctx.fillText("H",u.x,u.y-r-18);
+    }
+    return;
+  }
+  if(u.type==="worker"){
+    ctx.fillStyle=body;
+    ctx.beginPath();ctx.arc(0,0,r*0.82,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle=dark;ctx.fillRect(r*0.35,-3,r*0.85,6);
+    ctx.strokeStyle="#ffd479";ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(r*1.15,-7);ctx.lineTo(r*1.45,0);ctx.lineTo(r*1.15,7);ctx.stroke();
+    ctx.fillStyle="#eaffff";ctx.beginPath();ctx.arc(r*0.25,0,4.5,0,7);ctx.fill();
+    if(u.carry>0){ctx.fillStyle="#37e0c8";ctx.beginPath();
+      ctx.moveTo(-r*0.5,-9);ctx.lineTo(-r*0.15,0);ctx.lineTo(-r*0.5,9);ctx.lineTo(-r*0.85,0);ctx.closePath();ctx.fill();}
+  } else if(u.type==="trooper"){
+    ctx.fillStyle=dark;ctx.fillRect(r*0.4,-2.5,r*1.05,5); /* rifle */
+    ctx.fillStyle=body;
+    ctx.beginPath();ctx.moveTo(r*0.75,0);ctx.lineTo(-r*0.55,-r*0.78);ctx.lineTo(-r*0.85,0);
+    ctx.lineTo(-r*0.55,r*0.78);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle=col.light;ctx.beginPath();ctx.arc(r*0.05,0,r*0.42,0,7);ctx.fill();
+    ctx.fillStyle=dark;ctx.beginPath();ctx.arc(r*0.18,0,r*0.24,0,7);ctx.fill();
+  } else if(u.type==="lancer"){
+    ctx.fillStyle=dark;ctx.fillRect(r*0.3,-2,r*1.9,4); /* long rifle */
+    ctx.fillStyle="#ffd479";ctx.fillRect(r*2.0,-3,6,6);
+    ctx.fillStyle=body;
+    ctx.beginPath();ctx.moveTo(r*0.6,0);ctx.lineTo(-r*0.7,-r*0.6);ctx.lineTo(-r*1.05,0);
+    ctx.lineTo(-r*0.7,r*0.6);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.strokeStyle=col.light;ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.moveTo(-r*0.3,-r*0.95);ctx.lineTo(r*0.15,0);ctx.lineTo(-r*0.3,r*0.95);ctx.stroke();
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(0,0,4,0,7);ctx.fill();
+  } else if(u.type==="dart"){
+    ctx.fillStyle=body;
+    ctx.beginPath();ctx.moveTo(r*1.5,0);ctx.lineTo(-r*0.4,-r*0.55);ctx.lineTo(-r*1.15,-r*1.05);
+    ctx.lineTo(-r*0.75,0);ctx.lineTo(-r*1.15,r*1.05);ctx.lineTo(-r*0.4,r*0.55);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle="#eaffff";ctx.beginPath();ctx.ellipse(r*0.45,0,r*0.45,r*0.26,0,0,7);ctx.fill();
+    const flame=6+Math.sin(t*30+u.id)*3;
+    ctx.fillStyle="rgba(255,180,80,0.9)";
+    ctx.beginPath();ctx.moveTo(-r*0.8,-4);ctx.lineTo(-r*0.8-flame-8,0);ctx.lineTo(-r*0.8,4);ctx.closePath();ctx.fill();
+  } else if(u.type==="bastion"){
+    /* legs */
+    ctx.strokeStyle=dark;ctx.lineWidth=6;ctx.lineCap="round";
+    const stride=Math.sin(t*7+u.id)*5;
+    ctx.beginPath();ctx.moveTo(-4,-r*0.5);ctx.lineTo(-r*0.7+stride,-r*1.05);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-4,r*0.5);ctx.lineTo(-r*0.7-stride,r*1.05);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(r*0.4,-r*0.5);ctx.lineTo(r*0.85-stride,-r*1.0);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(r*0.4,r*0.5);ctx.lineTo(r*0.85+stride,r*1.0);ctx.stroke();
+    ctx.lineCap="butt";
+    /* hull */
+    ctx.fillStyle=body;ctx.strokeStyle=dark;ctx.lineWidth=2.5;
+    ctx.beginPath();
+    ctx.moveTo(r*1.0,-r*0.55);ctx.lineTo(r*1.15,0);ctx.lineTo(r*1.0,r*0.55);
+    ctx.lineTo(-r*0.85,r*0.7);ctx.lineTo(-r*1.05,0);ctx.lineTo(-r*0.85,-r*0.7);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle=dark;ctx.fillRect(r*0.55,-5,r*1.15,10); /* cannon */
+    ctx.fillStyle="#ffd479";ctx.fillRect(r*1.6,-6,8,12);
+    ctx.fillStyle=col.light;ctx.fillRect(-r*0.55,-r*0.4,r*0.55,r*0.8);
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-r*0.28,0,4.5,0,7);ctx.fill();
+  }
+  ctx.restore();
+  if(u.hp<u.maxHp||G.selection.includes(u)) hpBar(u.x,u.y-r-13,Math.max(30,r*1.7),u.hp/u.maxHp,u.team);
+  if(u.state==="hold"&&u.team===PLAYER){
+    ctx.fillStyle="#ffd479";ctx.font="bold 11px sans-serif";ctx.textAlign="center";
+    ctx.fillText("H",u.x,u.y-r-18);
+  }
+}
+function render(now){
+  const t=now/1000;
+  ctx.clearRect(0,0,view.w,view.h);
+  ctx.save();
+  const shx=shake?rand(-shake,shake):0, shy=shake?rand(-shake,shake):0;
+  ctx.translate(-cam.x+shx,-cam.y+shy);
+  if(terrainCanvas) ctx.drawImage(terrainCanvas,0,0);
+  for(const n of G.crystalsNodes) if(isExplored(n.x,n.y)) drawCrystalNode(n,t);
+  const sorted=[...G.buildings,...G.units].sort((a,b)=>a.y-b.y);
+  for(const e of sorted){
+    if(e.team===ENEMY&&e.kind==="unit"&&!isVisible(e.x,e.y)) continue;   /* hidden in fog */
+    if(e.team===ENEMY&&e.kind==="building"&&!isExplored(e.x,e.y)) continue; /* unknown */
+    if(e.kind==="building")drawBuilding(e,t); else drawUnit(e,t);
+  }
+  /* projectiles as tracers */
+  for(const p of G.projectiles){
+    const tg=p.target; if(!tg)continue;
+    if(p.team===ENEMY&&!isVisible(p.x,p.y)) continue;
+    const a=Math.atan2(tg.y-p.y,tg.x-p.x), len=p.type==="bastion"?26:18;
+    ctx.strokeStyle=p.team===PLAYER?"rgba(200,255,220,0.95)":"rgba(255,210,150,0.95)";
+    ctx.lineWidth=p.type==="bastion"?4.5:2.6;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(p.x-Math.cos(a)*len,p.y-Math.sin(a)*len);ctx.lineTo(p.x,p.y);ctx.stroke();
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x,p.y,p.type==="bastion"?4:2.6,0,7);ctx.fill();
+  }
+  ctx.lineCap="butt";
+  for(const p of G.particles){
+    if(!isVisible(p.x,p.y)) continue;
+    ctx.globalAlpha=1-p.t/p.life;ctx.fillStyle=p.color;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  drawFog();
+  /* order markers (always shown — they're your orders) */
+  for(const m of markers){
+    ctx.strokeStyle=m.color;ctx.lineWidth=2.5;ctx.globalAlpha=1-m.t/0.7;
+    ctx.beginPath();ctx.arc(m.x,m.y,8+m.t*34,0,7);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(m.x-9,m.y);ctx.lineTo(m.x+9,m.y);ctx.moveTo(m.x,m.y-9);ctx.lineTo(m.x,m.y+9);ctx.stroke();
+    ctx.globalAlpha=1;
+  }
+  /* placement ghost */
+  if(G.placement){
+    const p=G.placement,r=buildDef(p.type,PLAYER).radius;
+    ctx.fillStyle=p.valid?"rgba(93,242,160,0.28)":"rgba(255,82,82,0.32)";
+    ctx.strokeStyle=p.valid?"#5df2a0":"#ff5252";ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(p.x,p.y,r,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#fff";ctx.font="bold 26px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(buildDef(p.type,PLAYER).glyph,p.x,p.y);ctx.textBaseline="alphabetic";
+    ctx.font="bold 13px sans-serif";
+    ctx.fillText(p.valid?"Tap to build ◆"+buildDef(p.type,PLAYER).cost:"Can't build here",p.x,p.y-r-14);
+  }
+  ctx.font="bold 14px sans-serif";ctx.textAlign="center";
+  for(const f of G.floaters){
+    ctx.globalAlpha=1-f.t/1.3;ctx.fillStyle="#6ff3e4";
+    ctx.fillText(f.text,f.x,f.y);
+  }
+  ctx.globalAlpha=1;
+  ctx.restore();
+  drawMinimap();
+}
+function drawFog(){
+  if(!G.fog) return;
+  const f=G.fog;
+  const c0=Math.max(0,Math.floor(cam.x/f.cell)), c1=Math.min(f.cols-1,Math.floor((cam.x+view.w)/f.cell));
+  const r0=Math.max(0,Math.floor(cam.y/f.cell)), r1=Math.min(f.rows-1,Math.floor((cam.y+view.h)/f.cell));
+  for(let r=r0;r<=r1;r++) for(let c=c0;c<=c1;c++){
+    const i=r*f.cols+c;
+    if(f.visible[i]) continue;
+    ctx.fillStyle=f.explored[i]?"rgba(5,9,20,0.58)":"rgba(2,4,10,0.985)";
+    ctx.fillRect(c*f.cell-0.5,r*f.cell-0.5,f.cell+1,f.cell+1);
+  }
+}
+function drawMinimap(){
+  const S=340, k=S/WORLD.w;
+  mctx.fillStyle="#0b1322";mctx.fillRect(0,0,S,S);
+  mctx.strokeStyle="rgba(90,140,210,0.18)";mctx.lineWidth=1;
+  for(let i=1;i<4;i++){mctx.beginPath();mctx.moveTo(i*S/4,0);mctx.lineTo(i*S/4,S);mctx.stroke();
+    mctx.beginPath();mctx.moveTo(0,i*S/4);mctx.lineTo(S,i*S/4);mctx.stroke();}
+  for(const n of G.crystalsNodes){ if(n.amount<=0||!isExplored(n.x,n.y))continue;
+    mctx.fillStyle="#37e0c8";mctx.beginPath();mctx.arc(n.x*k,n.y*k,5,0,7);mctx.fill(); }
+  for(const b of G.buildings){
+    if(b.team===ENEMY&&!isExplored(b.x,b.y)) continue;
+    mctx.globalAlpha=(b.team===ENEMY&&!isVisible(b.x,b.y))?0.45:1;
+    mctx.fillStyle=teamColor(b.team).main;
+    const s=b.type==="cc"?17:11;
+    mctx.fillRect(b.x*k-s/2,b.y*k-s/2,s,s);
+    if(b.type==="cc"&&b.team===PLAYER){mctx.strokeStyle="#fff";mctx.lineWidth=2;mctx.strokeRect(b.x*k-s/2,b.y*k-s/2,s,s);}
+    mctx.globalAlpha=1;
+  }
+  for(const u of G.units){
+    if(u.team===ENEMY&&!isVisible(u.x,u.y)) continue;
+    mctx.fillStyle=teamColor(u.team).light;
+    mctx.beginPath();mctx.arc(u.x*k,u.y*k,u.type==="bastion"?5:3.4,0,7);mctx.fill();
+  }
+  /* fog on minimap */
+  if(G.fog){ const f=G.fog, cs=f.cell*k;
+    for(let r=0;r<f.rows;r++) for(let c=0;c<f.cols;c++){
+      const i=r*f.cols+c; if(f.visible[i]) continue;
+      mctx.fillStyle=f.explored[i]?"rgba(5,9,20,0.45)":"rgba(1,3,8,0.96)";
+      mctx.fillRect(c*cs,r*cs,cs+0.5,cs+0.5);
+    } }
+  mctx.strokeStyle="#5df2a0";mctx.lineWidth=3;
+  mctx.strokeRect(cam.x*k,cam.y*k,view.w*k,view.h*k);
+}
+
+/* ---------------- command card & HUD ---------------- */
+let cmdSig="", currentActions={};
+function selectEntities(list){
+  G.selection=list.filter(e=>!e.dead); G.armed=null; sndSelect(); refreshCommands(true); updateHUD(true);
+}
+function selectAllArmy(){
+  const army=G.units.filter(u=>u.team===PLAYER&&!u.dead&&u.type!=="worker");
+  if(!army.length){ showAlert("No army yet — train "+unitDef("trooper",PLAYER).name+"s at a "+buildDef("barracks",PLAYER).name,"warn"); sndError(); return; }
+  selectEntities(army); showAlert("⚔ "+army.length+" fighters selected — tap ground or an enemy","info");
+}
+function selectIdleWorkers(){
+  const idle=G.units.filter(u=>u.team===PLAYER&&!u.dead&&u.type==="worker"&&
+    (u.state==="idle"||(!u.autoHarvest&&u.state!=="mining"&&u.state!=="returning")));
+  const all=G.units.filter(u=>u.team===PLAYER&&!u.dead&&u.type==="worker");
+  const pick=idle.length?idle:all;
+  if(!pick.length){ showAlert("No workers — train one at the "+buildDef("cc",PLAYER).name,"warn"); sndError(); return; }
+  selectEntities(pick);
+  showAlert(idle.length?("⛏ "+idle.length+" idle worker(s) — tap crystals or a build button")
+                       :"⛏ All workers selected (none idle)","info");
+}
+function selectSameType(u){
+  selectEntities(G.units.filter(e=>e.team===PLAYER&&!e.dead&&e.type===u.type));
+  showAlert(unitDef(u.type,PLAYER).name+"s selected","info");
+}
+function commandDefs(){
+  const defs=[];
+  const add=(id,glyph,label,opts,fn)=>defs.push(Object.assign({id,glyph,label,fn},opts||{}));
+  if(G.placement){
+    const c=buildDef(G.placement.type,PLAYER);
+    add("confirm","✔","Build Here",{cost:c.cost},confirmPlacement);
+    add("cancelPlace","✖","Cancel",{danger:true},cancelPlacement);
+    return defs;
+  }
+  const sel=G.selection.filter(e=>!e.dead);
+  const units=sel.filter(e=>e.kind==="unit");
+  const bld=sel.length===1&&sel[0].kind==="building"?sel[0]:null;
+  if(bld){
+    const c=buildDef(bld.type,PLAYER);
+    if(!bld.complete){
+      add("cancelBuild","✖","Cancel Build",{danger:true,sub:"refund ◆"+Math.floor(c.cost*0.75)},()=>cancelConstruction(bld));
+    } else {
+      for(const t of c.trains){
+        const u=unitDef(t,PLAYER);
+        add("train_"+t,u.glyph,u.name,{cost:u.cost,supply:u.supply,sub:u.train+"s"},()=>trainUnit(bld,t));
+      }
+      if(c.trains.length){
+        add("rally","⚑","Set Rally",{armed:G.armed==="rally",sub:"then tap ground"},
+          ()=>{G.armed=G.armed==="rally"?null:"rally";refreshCommands(true);
+               if(G.armed)showAlert("Tap ground to set the rally point","info");});
+      }
+      if(bld.queue.length) add("cancelQ","↩","Cancel Queue",{sub:"refund last"},()=>cancelQueueLast(bld));
+    }
+    if(defs.length<2){
+      add("base","⌂","My Base",{},()=>{const cc=findCC(PLAYER);if(cc)centerCameraOn(cc.x,cc.y);sndSelect();});
+      add("enemy","🎯","Enemy Base",{},()=>{const cc=findCC(ENEMY);if(cc)centerCameraOn(cc.x,cc.y);sndSelect();});
+    }
+    return defs;
+  }
+  if(units.length){
+    add("move","➜","Move",{armed:G.armed==="move"},()=>{G.armed=G.armed==="move"?null:"move";refreshCommands(true);});
+    add("amove","⚔","Attack-Move",{armed:G.armed==="attackmove"},()=>{G.armed=G.armed==="attackmove"?null:"attackmove";refreshCommands(true);});
+    add("stop","■","Stop",{},()=>{orderStop(units);refreshCommands(true);});
+    add("hold","✋","Hold",{},()=>{orderHold(units);refreshCommands(true);});
+    if(units.some(u=>u.type==="worker")){
+      add("harvest","◆","Harvest",{},()=>orderHarvest(units.filter(u=>u.type==="worker"),null));
+      for(const t of BUILDABLE){
+        const c=buildDef(t,PLAYER);
+        add("build_"+t,c.glyph,c.name.replace("Supply ","").replace("Arc ","").replace("Brood ","").replace("Spine ",""),{cost:c.cost,sub:c.build+"s"},()=>startPlacement(t));
+      }
+    }
+    add("same","◎","Select Same",{sub:unitDef(units[0].type,PLAYER).name+"s"},()=>selectSameType(units[0]));
+    return defs;
+  }
+  add("workers","⛏","All Workers",{},()=>selectEntities(G.units.filter(u=>u.team===PLAYER&&!u.dead&&u.type==="worker")));
+  add("spire",buildDef("cc",PLAYER).glyph,buildDef("cc",PLAYER).name,{sub:"train "+unitDef("worker",PLAYER).name+"s"},()=>{const cc=findCC(PLAYER);if(cc){centerCameraOn(cc.x,cc.y);selectEntities([cc]);}});
+  add("base","⌂","My Base",{},()=>{const cc=findCC(PLAYER);if(cc)centerCameraOn(cc.x,cc.y);sndSelect();});
+  add("enemy","🎯","Enemy Base",{},()=>{const cc=findCC(ENEMY);if(cc)centerCameraOn(cc.x,cc.y);sndSelect();});
+  return defs;
+}
+function refreshCommands(force){
+  if(!G) return;
+  const sel=G.selection.filter(e=>!e.dead);
+  const sig=[G.mode,G.placement?G.placement.type:"",G.armed||"",
+    sel.map(e=>e.id+":"+e.type+(e.kind==="building"?":"+e.queue.length+":"+(e.complete?1:0):"")).join(",")].join("|");
+  if(!force&&sig===cmdSig) return;
+  cmdSig=sig;
+  const defs=commandDefs(); currentActions={};
+  $("commands").innerHTML=defs.map(d=>{
+    currentActions[d.id]=d.fn;
+    const costHtml=d.cost!=null
+      ?'<span class="cost">◆'+d.cost+(d.supply?' <span class="sup">⬢'+d.supply+'</span>':'')+(d.sub?' · '+d.sub:'')+'</span>'
+      :(d.sub?'<span class="cost">'+d.sub+'</span>':'');
+    return '<button class="cmdBtn'+(d.armed?" armed":"")+(d.danger?" danger":"")+'" data-cmd="'+d.id+'"'+
+      (d.cost!=null?' data-cost="'+d.cost+'"':'')+(d.supply?' data-supply="'+d.supply+'"':'')+
+      '><span class="glyph">'+d.glyph+'</span>'+d.label+costHtml+'</button>';
+  }).join("");
+  updateInfo(); updateButtonStates();
+}
+function updateInfo(){
+  const el=$("infoMain"), sel=G.selection.filter(e=>!e.dead);
+  if(G.placement){
+    const c=buildDef(G.placement.type,PLAYER);
+    el.innerHTML='<span class="ttl">'+c.glyph+' Placing '+c.name+'</span> <span class="sub">◆'+c.cost+' · '+c.build+'s</span><br>'+
+      '<span class="sub">'+c.desc+' Drag/tap on the map; green ring = valid ground near your base.</span>';
+    $("queueWrap").style.display="none"; return;
+  }
+  if(!sel.length){
+    el.innerHTML='<span class="ttl">No selection</span><br><span class="sub">Tap a unit/building. '+
+      'Counters: '+unitDef("trooper",PLAYER).name+'▸fast · '+unitDef("lancer",PLAYER).name+'▸armor · '+unitDef("bastion",PLAYER).name+'▸buildings. Scout the fog!</span>';
+    $("queueWrap").style.display="none"; return;
+  }
+  if(sel.length===1){
+    const e=sel[0];
+    const c=e.kind==="unit"?unitDef(e.type,e.team):buildDef(e.type,e.team);
+    const state=e.kind==="unit"?(" · "+e.state+(e.carry?" · carrying ◆"+e.carry:""))
+      :(!e.complete?" · building "+Math.ceil(e.buildT)+"s":"");
+    el.innerHTML='<span class="ttl">'+c.glyph+' '+c.name+'</span> <span class="sub">HP '+Math.ceil(e.hp)+'/'+e.maxHp+state+'</span><br>'+
+      '<span class="sub">'+c.desc+(e.kind==="building"&&c.trains&&c.trains.length&&e.complete?" Tap ground = set rally.":"")+'</span>'+
+      '<div class="hpbar"><div class="hpfill" style="width:'+Math.round(100*e.hp/e.maxHp)+'%"></div></div>';
+  } else {
+    const counts={}; let hp=0,mx=0;
+    for(const e of sel){ counts[e.type]=(counts[e.type]||0)+1; hp+=e.hp; mx+=e.maxHp; }
+    const comp=Object.keys(counts).map(t=>counts[t]+"× "+unitDef(t,PLAYER).name).join(" · ");
+    el.innerHTML='<span class="ttl">'+sel.length+' units selected</span> <span class="sub">HP '+Math.round(100*hp/mx)+'%</span><br>'+
+      '<span class="sub">'+comp+' — tap ground to move, tap enemy to attack.</span>'+
+      '<div class="hpbar"><div class="hpfill" style="width:'+Math.round(100*hp/mx)+'%"></div></div>';
+  }
+}
+function updateButtonStates(){
+  const used=supplyUsed(PLAYER), cap=supplyCap(PLAYER);
+  document.querySelectorAll(".cmdBtn").forEach(btn=>{
+    const cost=btn.dataset.cost!=null?+btn.dataset.cost:null;
+    const sup=btn.dataset.supply!=null?+btn.dataset.supply:0;
+    const dis=(cost!=null&&G.crystals<cost)||(sup>0&&used+sup>cap);
+    btn.classList.toggle("disabled",!!dis);
+    btn.setAttribute("aria-disabled",dis?"true":"false");
+  });
+}
+function updateHUD(force){
+  if(!G) return;
+  $("resCrystals").textContent=Math.floor(G.crystals);
+  const used=supplyUsed(PLAYER), cap=supplyCap(PLAYER);
+  $("resSupply").textContent=used+"/"+cap;
+  $("resSupplyWrap").classList.toggle("capped",used>=cap);
+  $("clock").textContent=fmtTime(G.time);
+  const ecc=findCC(ENEMY);
+  $("waveInfo").textContent=G.mode==="playing"
+    ?"· Wave "+(G.ai.waveNum+1)+" · "+fmtTime(Math.max(0,G.ai.waveTimer))+
+      (ecc?(isVisible(ecc.x,ecc.y)?" · "+buildDef("cc",ENEMY).name+" "+Math.ceil(100*ecc.hp/ecc.maxHp)+"%"
+           :isExplored(ecc.x,ecc.y)?" · enemy base scouted":" · enemy base unscouted"):"")
+    :"";
+  /* queue progress */
+  const sel=G.selection.filter(e=>!e.dead);
+  const bld=sel.length===1&&sel[0].kind==="building"?sel[0]:null;
+  if(bld&&bld.queue.length){
+    const q=bld.queue[0];
+    $("queueWrap").style.display="flex";
+    $("queueLabel").textContent="Training "+unitDef(q.type,PLAYER).name+"…";
+    $("queueBar").style.width=Math.round(100*(1-q.t/q.total))+"%";
+    $("queueCount").textContent=bld.queue.length>1?("+"+(bld.queue.length-1)+" queued"):"";
+  } else $("queueWrap").style.display="none";
+  updateButtonStates();
+  if(force) updateInfo();
+}
+$("commands").addEventListener("click",e=>{
+  const btn=e.target.closest("[data-cmd]"); if(!btn) return;
+  ensureAudio();
+  const fn=currentActions[btn.dataset.cmd]; if(fn) fn();
+});
+$("allArmyBtn").addEventListener("click",()=>{ensureAudio();selectAllArmy();});
+$("idleWorkersBtn").addEventListener("click",()=>{ensureAudio();selectIdleWorkers();});
+
+/* ---------------- input ---------------- */
+let pointer=null, lastTap={t:0,id:-1};
+function screenToWorld(sx,sy){ return {x:sx+cam.x, y:sy+cam.y}; }
+function hitEntity(wx,wy,team,kind,pad){
+  let best=null,bd=1e18;
+  const list=kind==="unit"?G.units:G.buildings;
+  for(const e of list){
+    if(e.dead||e.team!==team) continue;
+    if(team===ENEMY&&!isVisible(e.x,e.y)) continue; /* fog: can't tap what you can't see */
+    const d=dist(wx,wy,e.x,e.y);
+    if(d<=e.radius+(pad||10)&&d<bd){bd=d;best=e;}
+  }
+  return best;
+}
+function handleTap(wx,wy){
+  if(G.mode!=="playing") return;
+  const units=selectedUnits();
+  const sel=G.selection.filter(e=>!e.dead);
+  const bld=sel.length===1&&sel[0].kind==="building"?sel[0]:null;
+
+  if(G.armed==="rally"&&bld){
+    bld.rally={x:wx,y:wy}; G.armed=null;
+    markers.push({x:wx,y:wy,t:0,color:"#ffd479"});
+    showAlert("⚑ Rally point set","info"); sndOrder(); refreshCommands(true); return;
+  }
+  if((G.armed==="move"||G.armed==="attackmove")&&units.length){
+    orderMove(units,wx,wy,G.armed==="attackmove"); G.armed=null; refreshCommands(true); return;
+  }
+  /* tap enemy = attack */
+  if(units.length){
+    const foe=hitEntity(wx,wy,ENEMY,"unit",16)||hitEntity(wx,wy,ENEMY,"building",6);
+    if(foe){ orderAttack(units,foe); return; }
+    /* tap crystals with workers = harvest */
+    if(units.some(u=>u.type==="worker")){
+      for(const n of G.crystalsNodes){
+        if(n.amount>0&&isExplored(n.x,n.y)&&dist(wx,wy,n.x,n.y)<=n.radius+18){
+          orderHarvest(units.filter(u=>u.type==="worker"),n); return;
+        }
+      }
+    }
+  }
+  /* tap friendly unit = select (double-tap = all of that type) */
+  const fu=hitEntity(wx,wy,PLAYER,"unit",17);
+  if(fu){
+    const now=performance.now();
+    if(lastTap.id===fu.id&&now-lastTap.t<400){ lastTap={t:0,id:-1}; selectSameType(fu); }
+    else { lastTap={t:now,id:fu.id}; selectEntities([fu]); }
+    return;
+  }
+  const fb=hitEntity(wx,wy,PLAYER,"building",8);
+  if(fb){ selectEntities([fb]); return; }
+  /* tap ground */
+  if(units.length){ orderMove(units,wx,wy,false); return; }
+  if(bld&&buildDef(bld.type,PLAYER).trains.length&&bld.complete){
+    bld.rally={x:wx,y:wy}; markers.push({x:wx,y:wy,t:0,color:"#ffd479"});
+    showAlert("⚑ Rally point set — new units will head there","info"); sndOrder(); return;
+  }
+  if(sel.length) selectEntities([]);
+}
+canvas.addEventListener("pointerdown",e=>{
+  ensureAudio(); e.preventDefault();
+  canvas.setPointerCapture(e.pointerId);
+  pointer={id:e.pointerId,sx:e.offsetX,sy:e.offsetY,lx:e.offsetX,ly:e.offsetY,t:performance.now(),dragging:false};
+  if(G.placement){ const w=screenToWorld(e.offsetX,e.offsetY);
+    G.placement.x=w.x; G.placement.y=w.y;
+    G.placement.valid=placementValid(G.placement.type,w.x,w.y); }
+});
+canvas.addEventListener("pointermove",e=>{
+  if(G.placement&&(e.pointerType==="mouse"||(pointer&&pointer.id===e.pointerId))){
+    const w=screenToWorld(e.offsetX,e.offsetY);
+    G.placement.x=w.x; G.placement.y=w.y;
+    G.placement.valid=placementValid(G.placement.type,w.x,w.y);
+  }
+  if(!pointer||pointer.id!==e.pointerId) return;
+  const dx=e.offsetX-pointer.lx, dy=e.offsetY-pointer.ly;
+  if(!G.placement&&dist(e.offsetX,e.offsetY,pointer.sx,pointer.sy)>10) pointer.dragging=true;
+  if(pointer.dragging){
+    cam.x=clamp(cam.x-dx,0,Math.max(0,WORLD.w-view.w));
+    cam.y=clamp(cam.y-dy,0,Math.max(0,WORLD.h-view.h));
+  }
+  pointer.lx=e.offsetX; pointer.ly=e.offsetY;
+});
+function endPointer(e,cancelled){
+  if(!pointer||pointer.id!==e.pointerId) return;
+  const wasDrag=pointer.dragging; pointer=null;
+  if(cancelled||G.mode!=="playing") return;
+  const w=screenToWorld(e.offsetX,e.offsetY);
+  if(G.placement){
+    G.placement.x=w.x; G.placement.y=w.y;
+    G.placement.valid=placementValid(G.placement.type,w.x,w.y);
+    confirmPlacement(); return;
+  }
+  if(!wasDrag) handleTap(w.x,w.y);
+}
+canvas.addEventListener("pointerup",e=>{e.preventDefault();endPointer(e,false);});
+canvas.addEventListener("pointercancel",e=>endPointer(e,true));
+canvas.addEventListener("contextmenu",e=>e.preventDefault());
+
+let miniPointer=false;
+function minimapJump(e){
+  const r=mini.getBoundingClientRect();
+  const wx=clamp((e.clientX-r.left)/r.width,0,1)*WORLD.w;
+  const wy=clamp((e.clientY-r.top)/r.height,0,1)*WORLD.h;
+  centerCameraOn(wx,wy);
+}
+mini.addEventListener("pointerdown",e=>{e.preventDefault();ensureAudio();mini.setPointerCapture(e.pointerId);miniPointer=true;minimapJump(e);});
+mini.addEventListener("pointermove",e=>{if(miniPointer)minimapJump(e);});
+mini.addEventListener("pointerup",()=>miniPointer=false);
+mini.addEventListener("pointercancel",()=>miniPointer=false);
+
+window.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){
+    if(G.placement) cancelPlacement();
+    else if(G.armed){G.armed=null;refreshCommands(true);}
+    else if(G.mode==="playing") pauseGame(true);
+    else if(G.mode==="paused") pauseGame(false);
+  }
+  else if(e.key==="p"||e.key==="P"||e.key===" "){
+    e.preventDefault();
+    if(G.mode==="playing")pauseGame(true); else if(G.mode==="paused")pauseGame(false);
+  }
+  else if(G.mode==="playing"){
+    const units=selectedUnits();
+    if(e.key==="a"||e.key==="A"){G.armed="attackmove";refreshCommands(true);}
+    else if(e.key==="m"||e.key==="M"){G.armed="move";refreshCommands(true);}
+    else if((e.key==="s"||e.key==="S")&&units.length)orderStop(units);
+    else if((e.key==="h"||e.key==="H")&&units.length)orderHold(units);
+    else if(e.key==="f"||e.key==="F")selectAllArmy();
+    else if(e.key==="ArrowLeft")cam.x=clamp(cam.x-90,0,Math.max(0,WORLD.w-view.w));
+    else if(e.key==="ArrowRight")cam.x=clamp(cam.x+90,0,Math.max(0,WORLD.w-view.w));
+    else if(e.key==="ArrowUp")cam.y=clamp(cam.y-90,0,Math.max(0,WORLD.h-view.h));
+    else if(e.key==="ArrowDown")cam.y=clamp(cam.y+90,0,Math.max(0,WORLD.h-view.h));
+  }
+});
+
+/* ---------------- game flow ---------------- */
+function startGame(diffKey, faction){
+  ensureAudio();
+  newGame(diffKey||chosenDiff, faction||chosenFaction);
+  G.mode="playing";
+  $("startOverlay").classList.add("hidden");
+  $("pauseOverlay").classList.add("hidden");
+  $("endOverlay").classList.add("hidden");
+  showAlert("🎯 Scout the fog — destroy the enemy "+buildDef("cc",ENEMY).name+" (top-right)!","info");
+  sndTrain(); refreshCommands(true); updateHUD(true);
+}
+function pauseGame(on){
+  if(on&&G.mode==="playing"){
+    G.mode="paused";
+    $("pauseStats").textContent="Time "+fmtTime(G.time)+" · ◆"+Math.floor(G.crystals)+
+      " · Army "+G.units.filter(u=>u.team===PLAYER&&u.type!=="worker").length+
+      " · Wave "+(G.ai.waveNum+1)+" in "+fmtTime(Math.max(0,G.ai.waveTimer));
+    $("pauseOverlay").classList.remove("hidden");
+  } else if(!on&&G.mode==="paused"){
+    G.mode="playing"; $("pauseOverlay").classList.add("hidden");
+  }
+  sndSelect();
+}
+$("diffRow").addEventListener("click",e=>{
+  const btn=e.target.closest("[data-diff]"); if(!btn)return;
+  chosenDiff=btn.dataset.diff;
+  document.querySelectorAll(".diffBtn").forEach(b=>b.classList.toggle("sel",b===btn));
+  ensureAudio(); sndSelect();
+});
+function updateTitleFaction(){
+  document.querySelectorAll(".factionBtn").forEach(b=>b.classList.toggle("sel",b.dataset.faction===chosenFaction));
+  const mine=FACTIONS[chosenFaction], foe=FACTIONS[chosenFaction==="aegis"?"thornkin":"aegis"];
+  $("tagline").textContent="You command the "+mine.name+" against the "+foe.name+
+    ". Build a base, scout through the fog, raise an army, and raze the enemy "+foe.buildings.cc.name+".";
+  $("counterRow").innerHTML=
+    "<div><b>"+mine.units.trooper.name+" ▸ fast</b>Light units shred fast raiders</div>"+
+    "<div><b>"+mine.units.lancer.name+" ▸ armor</b>Heavy fire pierces armor</div>"+
+    "<div><b>"+mine.units.bastion.name+" ▸ base</b>Siege cracks buildings</div>";
+}
+$("factionRow").addEventListener("click",e=>{
+  const btn=e.target.closest("[data-faction]"); if(!btn)return;
+  chosenFaction=btn.dataset.faction;
+  updateTitleFaction(); ensureAudio(); sndSelect();
+});
+$("startBtn").addEventListener("click",()=>startGame(chosenDiff,chosenFaction));
+$("pauseBtn").addEventListener("click",()=>{
+  ensureAudio();
+  if(G.mode==="playing")pauseGame(true); else if(G.mode==="paused")pauseGame(false);
+});
+$("resumeBtn").addEventListener("click",()=>pauseGame(false));
+$("restartBtn").addEventListener("click",()=>startGame(G.diffKey));
+$("againBtn").addEventListener("click",()=>startGame(G.diffKey));
+function toTitle(){
+  newGame(chosenDiff,chosenFaction); G.mode="menu"; updateTitleFaction();
+  $("pauseOverlay").classList.add("hidden");
+  $("endOverlay").classList.add("hidden");
+  $("startOverlay").classList.remove("hidden");
+  sndSelect();
+}
+$("quitBtn").addEventListener("click",toTitle);
+$("endTitleBtn").addEventListener("click",toTitle);
+$("speedBtn").addEventListener("click",()=>{
+  speedMul=speedMul===1?2:1;
+  $("speedBtn").textContent=speedMul+"×";
+  $("speedBtn").setAttribute("aria-pressed",speedMul===2?"true":"false");
+  ensureAudio(); sndSelect();
+  showAlert("Game speed "+speedMul+"×","info");
+});
+$("muteBtn").addEventListener("click",()=>{
+  muted=!muted;
+  $("muteBtn").textContent=muted?"🔇":"🔊";
+  $("muteBtn").setAttribute("aria-pressed",muted?"true":"false");
+  if(!muted){ensureAudio();sndSelect();}
+});
+
+/* ---------------- sizing & main loop ---------------- */
+function resize(){
+  const stage=$("stage"), r=stage.getBoundingClientRect();
+  view.w=Math.max(200,r.width); view.h=Math.max(200,r.height);
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.round(view.w*dpr); canvas.height=Math.round(view.h*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  cam.x=clamp(cam.x,0,Math.max(0,WORLD.w-view.w));
+  cam.y=clamp(cam.y,0,Math.max(0,WORLD.h-view.h));
+}
+window.addEventListener("resize",resize);
+if(window.ResizeObserver) new ResizeObserver(()=>resize()).observe($("stage"));
+window.addEventListener("orientationchange",()=>setTimeout(resize,60));
+
+let lastFrame=performance.now(), hudT=0;
+function loop(now){
+  requestAnimationFrame(loop);
+  let dt=Math.min(0.05,(now-lastFrame)/1000); lastFrame=now;
+  if(G.mode==="playing") updateGame(dt*speedMul);
+  else if(G.mode==="ended") updateGame(dt);
+  render(now);
+  hudT-=dt;
+  if(hudT<=0){ hudT=0.2; refreshCommands(); updateInfo(); updateHUD(); }
+}
+
+/* ---------------- test hook ---------------- */
+function snapshot(){
+  const count=(team,type)=>G.units.filter(u=>u.team===team&&!u.dead&&(!type||u.type===type)).length;
+  const ecc=findCC(ENEMY), pcc=findCC(PLAYER);
+  return {
+    mode:G.mode, result:G.result, difficulty:G.diffKey, time:G.time,
+    playerFaction:G.playerFaction, enemyFaction:G.enemyFaction,
+    fogExploredCells:G.fog?G.fog.explored.reduce((a,v)=>a+v,0):0,
+    fogVisibleCells:G.fog?G.fog.visible.reduce((a,v)=>a+v,0):0,
+    enemyBaseExplored:ecc?isExplored(ecc.x,ecc.y):false,
+    enemyBaseVisible:ecc?isVisible(ecc.x,ecc.y):false,
+    visibleEnemyUnits:G.units.filter(u=>u.team===ENEMY&&!u.dead&&isVisible(u.x,u.y)).length,
+    crystals:Math.floor(G.crystals), aiCrystals:Math.floor(G.aiCrystals),
+    supplyUsed:supplyUsed(PLAYER), supplyCap:supplyCap(PLAYER),
+    playerUnits:count(PLAYER), enemyUnits:count(ENEMY),
+    playerWorkers:count(PLAYER,"worker"), enemyWorkers:count(ENEMY,"worker"),
+    playerBuildings:G.buildings.filter(b=>b.team===PLAYER&&!b.dead).length,
+    enemyBuildings:G.buildings.filter(b=>b.team===ENEMY&&!b.dead).length,
+    playerCCHp:pcc?Math.ceil(pcc.hp):0, enemyCCHp:ecc?Math.ceil(ecc.hp):0,
+    wave:G.ai.waveNum, waveTimer:G.ai.waveTimer,
+    selection:G.selection.length, stats:Object.assign({},G.stats),
+  };
+}
+window.__STARFALL_TEST__={
+  version:2,
+  get state(){ return G; },
+  getState:snapshot,
+  start(diff,faction){ startGame(diff||"normal",faction||chosenFaction); return snapshot(); },
+  fogAt(x,y){ return {visible:isVisible(x,y),explored:isExplored(x,y)}; },
+  refreshFog(){ updateFog(); return snapshot(); },
+  step(seconds,dt){
+    if(G.mode==="menu") startGame(chosenDiff);
+    if(G.mode==="paused") G.mode="playing";
+    const stepDt=dt||1/30, n=Math.max(1,Math.round((seconds||1)/stepDt));
+    for(let i=0;i<n;i++) updateGame(stepDt);
+    refreshCommands(true); updateHUD(true);
+    return snapshot();
+  },
+  update(seconds,dt){ return this.step(seconds,dt); },
+  giveCrystals(n){ G.crystals+=n||0; updateHUD(true); return snapshot(); },
+  setCrystals(n){ G.crystals=n||0; updateHUD(true); return snapshot(); },
+  train(type){
+    const b=G.buildings.find(b=>b.team===PLAYER&&!b.dead&&b.complete&&buildDef(b.type,PLAYER).trains.includes(type));
+    return b?trainUnit(b,type,true):false;
+  },
+  build(type,x,y){
+    const c=buildDef(type,PLAYER); if(!c||G.crystals<c.cost) return false;
+    if(x==null||y==null){
+      const cc=findCC(PLAYER); let found=null;
+      outer: for(let r=150;r<520;r+=40) for(let a=0;a<Math.PI*2;a+=Math.PI/10){
+        const px=cc.x+Math.cos(a)*r, py=cc.y+Math.sin(a)*r;
+        if(placementValid(type,px,py)){found={x:px,y:py};break outer;}
+      }
+      if(!found) return false; x=found.x; y=found.y;
+    }
+    if(!placementValid(type,x,y)) return false;
+    G.crystals-=c.cost; addBuilding(type,PLAYER,x,y,false);
+    refreshCommands(true); updateHUD(true); return true;
+  },
+  spawnUnit(type,team,x,y){ const u=addUnit(type,team||ENEMY,x==null?800:x,y==null?800:y); return u.id; },
+  selectAllArmy(){ selectAllArmy(); return G.selection.length; },
+  orderSelected(x,y,attackMove){ orderMove(selectedUnits(),x,y,!!attackMove); return G.selection.length; },
+  forceWave(){ launchWave(); return snapshot(); },
+  damageEnemyCC(n){ const cc=findCC(ENEMY); if(cc)applyDamage(cc,n||99999,"bastion",PLAYER); return snapshot(); },
+  damagePlayerCC(n){ const cc=findCC(PLAYER); if(cc)applyDamage(cc,n||99999,"bastion",ENEMY); return snapshot(); },
+};
+
+/* ---------------- init ---------------- */
+buildTerrain();
+resize();
+updateTitleFaction();
+newGame("normal",chosenFaction);
+G.mode="menu";
+resize();
+centerCameraOn(320,1300);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
