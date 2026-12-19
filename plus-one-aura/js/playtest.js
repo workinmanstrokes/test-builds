@@ -164,7 +164,49 @@ export function saveSession(session) {
   try { store.setItem(PLAYTEST_KEY, JSON.stringify(all)); return true; } catch { return false; }
 }
 
-/** Export the full 3-session log as a JSON string (Settings → Playtest log → Export). */
+/** The climb that has not been finished yet, if one was saved. */
+export function unfinishedSession(sessions) {
+  return (sessions || []).find((s) => s && !s.finishedAt) || null;
+}
+
+/** Drop one saved session (an abandoned in-progress climb). Finished sessions stay. */
+export function dropSession(id) {
+  const store = storage();
+  if (!store || !id) return false;
+  const all = loadSessions().filter((s) => s.id !== id);
+  try { store.setItem(PLAYTEST_KEY, JSON.stringify(all)); return true; } catch { return false; }
+}
+
+const ARMED_KEY = 'aura.playtest.armed';
+
+/** Arm the next Floor-1 climb. device is a label such as "Galaxy S25 Ultra". */
+export function setArmed(on, device = '') {
+  const store = storage();
+  if (!store) return false;
+  try {
+    if (!on) store.removeItem(ARMED_KEY);
+    else store.setItem(ARMED_KEY, JSON.stringify({ device: String(device).slice(0, 80), at: new Date().toISOString() }));
+    return true;
+  } catch { return false; }
+}
+
+export function armedInfo() {
+  const store = storage();
+  if (!store) return null;
+  try {
+    const v = JSON.parse(store.getItem(ARMED_KEY) || 'null');
+    return v && typeof v === 'object' ? v : null;
+  } catch { return null; }
+}
+
+/** Export the full 3-session log as a JSON string (Playtest log → Export). */
 export function exportLog() {
-  return JSON.stringify(summarizeSessions(loadSessions()), null, 2);
+  const sessions = loadSessions();
+  const agg = summarizeSessions(sessions);
+  const open = unfinishedSession(sessions);
+  agg.inProgress = open
+    ? { ...summarizeSession(open), finishedAt: null, note: 'Climb in progress. It counts only after Ascend from floor 9.' }
+    : null;
+  agg.note = 'Real-phone log only. Do not fill this in by hand. A session counts when it is finished and cleared all 9 floors.';
+  return JSON.stringify(agg, null, 2);
 }

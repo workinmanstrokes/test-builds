@@ -23,8 +23,14 @@ const enabled = () => consent === true && userOptIn;
 
 /** Called once with the saved Settings value. Only an explicit true opts in. */
 export function initAnalytics(optIn = false) { userOptIn = optIn === true; apply(); }
+const consentListeners = new Set();
 /** ads.js reports the UMP consent outcome (true/false). */
-export function setAnalyticsConsent(granted) { consent = granted === true; analyticsStatus.consent = consent ? 'granted' : 'denied'; apply(); }
+export function setAnalyticsConsent(granted) {
+  consent = granted === true; analyticsStatus.consent = consent ? 'granted' : 'denied'; apply();
+  consentListeners.forEach((fn) => { try { fn(consent); } catch {} });
+}
+/** Fired after every UMP result so other opt-in reporters (Sentry, PostHog) can follow the same gate. */
+export function onAnalyticsConsent(fn) { consentListeners.add(fn); }
 /** Settings toggle. */
 export function setAnalyticsOptIn(on) { userOptIn = on === true; apply(); }
 export const analyticsEnabled = enabled;
@@ -81,9 +87,19 @@ function toDA(name, p) {
     case 'da_level_fail': DA.levelFail(p.level, p.deaths); break;
   }
 }
-/** Log an event (snake_case name, flat params). Never throws. */
+function playStatsProps(params) {
+  const props = {};
+  for (const [k, v] of Object.entries(params || {})) {
+    if (/name|email|code|friend/i.test(k)) continue;
+    if (typeof v === 'number' || typeof v === 'boolean') props[k] = v;
+    else if (typeof v === 'string' && v.length <= 48) props[k] = v;
+  }
+  return props;
+}
+/** Log an event (snake_case name, flat params). Never throws. Firebase stays on its own switch; PostHog only receives this when TM is allowed. */
 export function track(name, params = {}) {
   try { toDA(name, params); } catch {}
+  try { window.TM?.event?.(name, playStatsProps(params)); } catch {}
   log.push({ name, params, t: Date.now() }); if (log.length > 100) log.shift();
   if (!nativeFA && !FIREBASE_WEB) return;
   if (enabled()) send(name, params);

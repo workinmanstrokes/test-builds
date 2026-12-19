@@ -5,14 +5,15 @@
 <p><strong>Developer:</strong> Diddlerrr
 <strong>Contact:</strong> mscofield1588@gmail.com
 <strong>App:</strong> +1 Aura: Tap to Ascend (Android package <code>com.downtowndiddlerrr.taptoascend</code>)
-<strong>Effective date:</strong> November 7, 2026</p>
+<strong>Effective date:</strong> November 30, 2026</p>
 <p>This policy explains what information the +1 Aura Android app ("the app", "we") handles, why, and the choices you have. +1 Aura is a casual tapping game for players aged 13 and older.</p>
 <h2>Summary</h2>
 <ul>
 <li>No email, phone, or sign-up form. An anonymous id is created only if you turn on Online ranks.</li>
 <li>Your game progress stays on your device until you opt in to online ranks or analytics.</li>
 <li>Online ranks, ghost uploads, and analytics are separate switches. Each is off until you turn that switch on.</li>
-<li>The app uses <strong>Google AdMob</strong> for optional rewarded video ads. <strong>Firebase Analytics</strong> and a separate session counter run only after you opt in, and on Android only after ad consent allows it.</li>
+<li>The app uses <strong>Google AdMob</strong> for optional rewarded video ads. <strong>Firebase Analytics</strong> and a separate session counter run only after you turn on Settings &gt; Share anonymous analytics, and on Android only after ad consent allows it.</li>
+<li><strong>Crash reports (Sentry)</strong> and <strong>anonymous play counts (PostHog)</strong> are a separate switch, Settings &gt; Share anonymous gameplay stats. That switch is off until you turn it on. There is no session recording and no screen recording. Events are labeled <strong>plus-one-aura</strong> on the shared PostHog project workinmanstrokesinc.</li>
 <li>We do not sell your personal information.</li>
 </ul>
 <h2>1. Information stored only on your device</h2>
@@ -31,28 +32,36 @@
 <p>Analytics events do not include your name, contact details or anything you type. We use analytics only to improve the game; we do not use it to identify you.</p>
 <p>Analytics is <strong>off until you turn on Settings &gt; Share anonymous analytics</strong>. That includes Firebase Analytics and the separate session counter. On Android, both also stay off until Google's consent tool allows ads to be requested. Older installs that were saved while the switch defaulted to on are treated as off until you turn the switch on yourself. Turning it off stops new collection immediately and drops stats that have not been sent. The session counter does not write an install id or send a session row before both gates allow it.</p>
 <p>Learn more: <a href="https://firebase.google.com/support/privacy">https://firebase.google.com/support/privacy</a></p>
+<h2>3b. Crash reports and anonymous play counts (Sentry and PostHog)</h2>
+<p>These reporters are <strong>off until you turn on Settings &gt; Share anonymous gameplay stats</strong>. A saved game that stored the switch as on without you choosing it in this version stays off. On Android they also stay off until Google's consent tool allows ads to be requested (the same gate as Firebase Analytics). On the web, only the settings switch applies. Turning the switch off stops them immediately. Nothing in this section is sent before both checks pass.</p>
+<ul>
+<li><strong>Sentry</strong> receives a crash report: the error message, a stack trace, the page path with the query string removed, and a short breadcrumb trail. It does not receive your name, email, or a screen recording. Session replay is off. Text that looks like an email address is removed from the report. The report is tagged <code>plus-one-aura</code>.</li>
+<li><strong>PostHog</strong> receives anonymous event counts on the shared <strong>workinmanstrokesinc</strong> project, labeled <code>plus-one-aura</code>. Person profiles are never created. Autocapture, surveys, and session replay are off, so clicks, typing, and screen recordings are not collected. IP address collection is off.</li>
+</ul>
+<p>These reporters do not start on a local test server, and they honor Do Not Track and Global Privacy Control. They do not record the screen. They use the free tiers of Sentry and PostHog. We do not run a paid backend for them.</p>
 <h2>3a. Leaderboards and friends (Google Firebase Authentication and Cloud Firestore)</h2>
 <p>Online ranks are <strong>off until you turn on Settings &gt; Online ranks and friends</strong>. Playing, opening a challenge link, or leaving the app open does not create an account. When you turn the switch on, the app signs you in anonymously (no email or phone) and can store a random user id, the name and emoji you choose, a 6-character friend code, friend ids you add, and your best scores, including daily scores. Those names, emoji, and scores are visible to other signed-in players on the leaderboards. The name is checked on your device for a list of offensive words. The server checks length and characters only. There is no report button and no block button.</p>
 <p><strong>Ghost replays</strong> are a second switch, <strong>Settings &gt; Share ghost replays</strong>, and they also require Online ranks. The switch is off until you turn it on. Turning off the in-run Ghosts control also stops a new upload. A ghost file is lane-change times and duration, plus your name and emoji. The app requests another player's ghost only when each of you has added the other. The security rules in this version say the same thing. Those rules do nothing until they are published to Firebase; until then the previous server rules may still allow a signed-in player who knows an id to read a ghost. Your login streak stays on this device.</p>
 <p>Sharing a score uses your device's share sheet; nothing is sent until you pick an app. A challenge link contains your player name, friend code, and the score. It does not add a friend or create an id unless Online ranks is already on.</p>
 <p><strong>Delete online data</strong> tries to remove social data for the anonymous sign-in already on this device: the profile, friend code, ghost, all-time scores, and every weekly and daily score from 1 October 2026 through the next day. It also lists score ids stored under that sign-in, including dates outside that range when the index write succeeded. It does not treat a list saved on the device as proof that every row is gone. It does <strong>not</strong> delete the anonymous sign-in, because a score row the device cannot see would then have no owner. It does not create a new id. If you are offline, this device has no sign-in, the ids do not match, or the server refuses, it says so and leaves the sign-in in place. Server deletes and the id query do nothing until the updated rules and index are published; this app does not publish them. Rows outside those dates that were saved without an id field can remain. Email mscofield1588@gmail.com with the friend code and anonymous id shown after the button. That email is a request only. The app cannot confirm it was completed.</p>
-<p>This button does <strong>not</strong> delete analytics. Firebase Analytics events already sent stay with Google for the retention period of the Analytics property (2 months, the Google Analytics default, unless that setting is changed). The separate session counter, after you opt in, writes rows in a different Firebase project. Those rows use a random install id stored only on the device, not the leaderboard id, and the app does not keep the session document id, so it cannot delete them. AdMob data is not deleted by this button. Turning analytics off stops future collection only.</p>
+<p>This button does <strong>not</strong> delete analytics, crash reports, or play counts. Firebase Analytics events already sent stay with Google for the retention period of the Analytics property (2 months, the Google Analytics default, unless that setting is changed). The separate session counter, after you opt in, writes rows in a different Firebase project. Those rows use a random install id stored only on the device, not the leaderboard id, and the app does not keep the session document id, so it cannot delete them. Sentry and PostHog copies already sent are not deleted by this button. AdMob data is not deleted by this button. Turning a switch off stops future collection only.</p>
 <h2>4. In-app purchases (if offered)</h2>
 <p>This version does not offer a Remove Ads purchase and does not include the Play Billing library, so it does not request the billing permission or contact Google Play about a purchase.</p>
 <h2>5. Permissions</h2>
 <p>The app requests internet access (to load ads and, if you opt in, to send analytics or ranks) and uses vibration for haptic feedback, which you can switch off in Settings. The AdMob SDK merges the Advertising ID permission because rewarded ads are part of this version. The app does not request the Play Billing permission. It does not request location, camera, microphone, contacts, or storage permissions.</p>
 <h2>6. Sharing and selling</h2>
-<p>We do not sell personal information and we do not share it for money. Information is collected by, and shared with, Google (AdMob and Firebase) only to provide ads, analytics and leaderboards as described above. Your player name, avatar and scores are shown to other players. We may disclose information if required by law.</p>
+<p>We do not sell personal information and we do not share it for money. Information is collected by, and shared with, Google (AdMob and Firebase) only to provide ads, analytics and leaderboards as described above. If you turn on Share anonymous gameplay stats, crash reports are sent to Sentry and anonymous play counts are sent to PostHog, only so we can fix crashes and see how the game is played. Your player name, avatar and scores are shown to other players when Online ranks is on. We may disclose information if required by law.</p>
 <h2>7. Data retention</h2>
-<p>Game progress stays on your device until you delete it. Firebase Analytics data is retained according to the data-retention setting of our Google Analytics property (2 months, the Google Analytics default). AdMob data is retained by Google according to Google's policies.</p>
+<p>Game progress stays on your device until you delete it. Firebase Analytics data is retained according to the data-retention setting of our Google Analytics property (2 months, the Google Analytics default). AdMob data is retained by Google according to Google's policies. Sentry crash reports and PostHog event counts, if you turned that switch on and a report was already sent, are kept by those services under their free-plan retention. Turning the switch off does not delete a report that was already delivered. It stops new ones.</p>
 <h2>8. Security</h2>
-<p>Data sent by the Google SDKs is encrypted in transit (HTTPS/TLS). No data is stored on servers operated by us; we do not run any servers for this app.</p>
+<p>Data sent to Google, Sentry, and PostHog is encrypted in transit (HTTPS/TLS). No data is stored on servers operated by us; we do not run any servers or any paid backend for this app.</p>
 <h2>9. Children</h2>
 <p>The app is not directed at children under 13, and we do not knowingly collect personal information from children under 13. If you believe a child under 13 has used the app and information was collected, contact us and we will help have it deleted.</p>
 <h2>10. Your choices and rights</h2>
 <ul>
 <li><strong>Ads and consent:</strong> change your consent choices in Settings &gt; Privacy options (where shown), or reset/delete your Advertising ID in Android settings.</li>
 <li><strong>Analytics:</strong> leave Settings &gt; Share anonymous analytics off, or turn it off later. On Android, Privacy options (where shown) also controls ad consent, which analytics follows.</li>
+<li><strong>Crash reports and play counts:</strong> leave Settings &gt; Share anonymous gameplay stats off, or turn it off later. That switch covers Sentry and PostHog only. It does not turn Firebase Analytics on or off.</li>
 <li><strong>Online ranks and ghosts:</strong> leave those Settings switches off, or turn them off later. Turning them off stops new uploads. It does not by itself delete data already stored.</li>
 <li><strong>Delete online data:</strong> Settings &gt; Delete online data, with the limits in section 3a.</li>
 <li><strong>Game data on the device:</strong> clear the app's storage or uninstall the app.</li>
@@ -61,7 +70,7 @@
 <h2>11. International transfers</h2>
 <p>Google may process information in the United States and other countries where it operates, using safeguards described in Google's privacy policy.</p>
 <h2>12. Changes</h2>
-<p>We may update this policy as the app changes. The effective date at the top shows the latest version. Significant changes will be reflected in the app's store listing.</p>
+<p>We may update this policy as the app changes. The effective date at the top shows the latest version. The copy in this project (<code>www/privacy.html</code>, and the same text in <code>store/privacy-policy.md</code>) is the text we mean. The page at https://workinmanstrokes.github.io/test-builds/privacy/plus-one-aura.html is a separate copy and is not updated by a code change alone.</p>
 <h2>13. Contact</h2>
 <p>Diddlerrr · mscofield1588@gmail.com</p>
 </body></html>

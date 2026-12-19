@@ -10,7 +10,7 @@ import { unlockAudio, sfx, setSkinAudio, setSound, setVolumes, suspendAudio, set
 import { ALL, HATS, FACES, TRAILS, GOLDEN, REG, unlocked, hint, lookOf } from './skins/render.js';
 import { buzz, setVibe } from './haptics.js';
 import { initAds, showRewarded, rewardGate, adsInfo, showPrivacyOptions } from './ads.js';
-import { initAnalytics, track, analyticsMode, setAnalyticsOptIn, analyticsStatus } from './analytics.js';
+import { initAnalytics, track, analyticsMode, setAnalyticsOptIn, analyticsStatus, onAnalyticsConsent } from './analytics.js';
 import { initPortal, gameplayStart, gameplayStop, isPortal } from './portal.js';
 import * as SOC from './social.js';
 import * as SC from './social-core.js';
@@ -77,11 +77,23 @@ const save = () => { try { localStorage.setItem(G.SAVE_KEY, G.serialize(s, Date.
 initAnalytics(s.settings.analytics === true);
 SOC.setSocialOptIn(s.settings.social === true);
 SOC.setGhostUploadOptIn(s.settings.ghostUpload === true && s.settings.ghosts !== false);
+function statsAllowed() {
+  if (s.settings.statsOptIn !== true) return false;
+  const native = !!window.Capacitor?.isNativePlatform?.();
+  if (!native) return true;
+  return analyticsStatus.consent === 'granted';
+}
+function syncTelemetry() {
+  try { window.TM?.setAllowed?.(statsAllowed()); } catch {}
+}
 function syncPrivacy() {
   SOC.setSocialOptIn(s.settings.social === true);
   SOC.setGhostUploadOptIn(s.settings.ghostUpload === true && s.settings.ghosts !== false);
   setAnalyticsOptIn(s.settings.analytics === true);
+  syncTelemetry();
 }
+onAnalyticsConsent(() => syncTelemetry());
+syncTelemetry();
 function chooseSetting(key, on) {
   s.settings[`${key}Chosen`] = true;
   s.settings[key] = on === true;
@@ -114,14 +126,31 @@ function startPlay(via) {
 // no new modes, floors or skins, and streak decay / overheat warning / floor twists
 // change only from this log — never from balance tests alone.
 let ptSession = null, ptFloorT0 = Date.now();
+function ptRestore() {
+  const open = PT.unfinishedSession(PT.loadSessions());
+  if (!open) return;
+  ptSession = open;
+  ptFloorT0 = Date.now();
+}
+function ptPersist() {
+  if (!ptSession) return;
+  ptSession.floorStartedAt = ptFloorT0;
+  PT.saveSession(ptSession);
+}
 function ptMaybeStart() {
   if (ptSession || s.floor !== 0) return;
-  ptSession = PT.newSession(''); ptFloorT0 = Date.now();
+  const arm = PT.armedInfo();
+  if (!arm) return;
+  ptSession = PT.newSession(arm.device || '');
+  ptFloorT0 = Date.now();
+  ptPersist();
 }
+ptRestore();
 function ptRecordFloor(clearedFloor1Based) {
   if (!ptSession) return;
   PT.recordFloor(ptSession, clearedFloor1Based, (Date.now() - ptFloorT0) / 1000);
   ptFloorT0 = Date.now();
+  ptPersist();
 }
 function ptFinishOnAscend(wasTop) {
   if (!ptSession) return;
@@ -150,6 +179,7 @@ $('pSettings').addEventListener('click', () => { $('pause').hidden = true; pause
 $('pSkins').addEventListener('click', () => { $('pause').hidden = true; paused = false; openSkins(); });
 $('pDaily').addEventListener('click', () => { $('pause').hidden = true; paused = false; openDaily(); });
 $('tSettings').addEventListener('click', () => openSettings());
+$('tPlaytest').addEventListener('click', () => openPlaytest());
 $('tSkins').addEventListener('click', () => openSkins());
 $('tDaily').addEventListener('click', () => openDaily());
 $('tRanks').addEventListener('click', () => openRanks());
@@ -157,7 +187,7 @@ $('pRanks').addEventListener('click', () => { $('pause').hidden = true; paused =
 // auto-pause on blur / tab switch (resume is always the player's tap)
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause('hidden'); save(); } else { offline(); } });
 window.addEventListener('blur', () => pause('blur'));
-window.addEventListener('pagehide', save);
+window.addEventListener('pagehide', () => { ptPersist(); save(); });
 
 // ---------- input ----------
 const canvas = $('stage');
@@ -254,7 +284,7 @@ const themeChange = evs => evs.some(x => x.type === 'stage_unlock');
 // ---------- tower (walls show their aura requirement) ----------
 function buildTower() {
   const el = $('tower'); if (!el) return;
-  el.innerHTML = G.FLOOR_REQ.map((req, i) => `<div class="fl ${i < s.floor ? 'done' : i === s.floor ? 'cur' : ''} ${i % 3 === 0 ? 'theme' : ''}"><span>${i === s.floor + 1 ? `🧱 ${G.fmt(req)}` : i + 1}</span></div>`).reverse().join('');
+  el.innerHTML = G.FLOOR_REQ.map((req, i) => `<div class="fl ${i < s.floor ? 'done' : i === s.floor ? 'cur' : ''} ${i === s.floor + 1 ? 'next' : ''} ${i % 3 === 0 ? 'theme' : ''}" title="${i === s.floor + 1 ? `Next wall ${G.fmt(req)}` : `Floor ${i + 1}`}"><span>${i + 1}</span></div>`).reverse().join('');
 }
 
 // ---------- shop (hidden until the first upgrade is affordable: no shop popup on first launch) ----------
@@ -393,10 +423,81 @@ function openDaily() {
   }
 }
 
+async function exportPlaytest() {
+  const text = PT.exportLog();
+  const cap = window.Capacitor;
+  const native = !!cap?.isNativePlatform?.();
+  if (native && cap.Plugins?.Share) {
+    try {
+      const FS = cap.Plugins.Filesystem;
+      if (FS?.writeFile) {
+        await FS.writeFile({ path: 'aura-playtest-log.json', data: text, directory: 'CACHE', encoding: 'utf8' });
+        const got = await FS.getUri({ path: 'aura-playtest-log.json', directory: 'CACHE' });
+        await cap.Plugins.Share.share({ title: '+1 Aura playtest log', text: '3-session playtest log for +1 Aura.', url: got.uri, dialogTitle: 'Send the playtest log' });
+      } else {
+        await cap.Plugins.Share.share({ title: '+1 Aura playtest log', text, dialogTitle: 'Send the playtest log' });
+      }
+      toast('Share sheet open. Send aura-playtest-log.json back.');
+      return;
+    } catch (e) { console.warn('playtest share', e); }
+  }
+  try { await navigator.clipboard.writeText(text); toast('Playtest log copied. Also downloading aura-playtest-log.json.'); }
+  catch { toast('Downloading aura-playtest-log.json'); }
+  const blob = new Blob([text], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'aura-playtest-log.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+function openPlaytest() {
+  const sessions = PT.loadSessions();
+  const proof = PT.coreLoopProof(sessions);
+  const arm = PT.armedInfo();
+  const device = (ptSession && ptSession.device) || arm?.device || '';
+  const live = ptSession ? `<p>Logging this climb: floor ${s.floor + 1} of ${G.FLOORS}, ${ptSession.floors.length} floor(s) saved, ${ptSession.overheats} overheat(s), ${ptSession.taps} taps.</p>` : (arm ? '<p>Armed. The next Floor 1 climb starts the log. Play, then Ascend from floor 9.</p>' : '<p>Not logging yet. Start a session, then play from Floor 1 through Ascend on Floor 9.</p>');
+  modal(`<h2>Playtest log</h2>
+    <p style="text-align:left">${PT.proofStatusLine(sessions)}</p>
+    ${live}
+    <p style="text-align:left"><small>Three separate sessions on your phone. Each one must clear all 9 floors and end with Ascend. Export the JSON and send it back. This screen does not invent a log.</small></p>
+    <label class="lkname">Device <input id="ptDevice" maxlength="80" placeholder="Galaxy S25 Ultra" value="${String(device).replace(/[<>&"]/g, '')}" aria-label="Playtest device"></label>
+    <div class="row">
+      ${ptSession ? '' : '<button class="btn primary" id="mPtStart">Start playtest session</button>'}
+      ${ptSession ? '<button class="btn" id="mPtBoring">This climb feels boring</button>' : ''}
+      <button class="btn primary" id="mPtExport">Export log</button>
+      ${ptSession || arm ? '<button class="btn" id="mPtAbandon">Abandon this climb</button>' : ''}
+      <button class="btn" id="mClose">Close</button>
+    </div>`);
+  $('mPtStart') && ($('mPtStart').onclick = () => {
+    const label = $('ptDevice').value.replace(/[<>&"]/g, '').trim().slice(0, 80);
+    PT.setArmed(true, label);
+    if (screen === 'play' && s.floor === 0) ptMaybeStart();
+    if (ptSession) toast('Session started. Climb all 9 floors, then Ascend.');
+    else if (s.floor !== 0) toast('Armed. Come back to Floor 1 (Ascend resets the tower), then play the full climb.');
+    else toast('Armed. Tap Play and climb from Floor 1 through Ascend.');
+    openPlaytest();
+  });
+  $('mPtBoring') && ($('mPtBoring').onclick = () => {
+    if (!ptSession) return;
+    const minute = Math.round(((Date.now() - Date.parse(ptSession.startedAt)) / 60000) * 10) / 10;
+    PT.recordBoredom(ptSession, s.floor + 1, minute);
+    ptPersist();
+    toast('Boredom point marked on this climb.');
+  });
+  $('mPtExport') && ($('mPtExport').onclick = () => exportPlaytest());
+  $('mPtAbandon') && ($('mPtAbandon').onclick = () => {
+    if (ptSession) PT.dropSession(ptSession.id);
+    ptSession = null;
+    PT.setArmed(false);
+    toast('This climb was discarded. Finished sessions stay in the log.');
+    openPlaytest();
+  });
+  $('mClose').onclick = closeModal;
+}
 function openSettings() {
   const tg = (id, on) => `<button class="tog ${on ? 'on' : ''}" id="${id}" aria-pressed="${on}" aria-label="${id.slice(1)}"></button>`;
   const sl = (id, v) => `<input type="range" id="${id}" min="0" max="100" step="5" value="${Math.round(v * 100)}" aria-label="${id.slice(1)} volume">`;
+  const proof = PT.coreLoopProof(PT.loadSessions());
   modal(`<h2>Settings</h2>
+    <div class="set"><span><b>Playtest log</b><br><small style="opacity:.7;font-weight:600">${proof.sessionsCompleted}/${proof.sessionsRequired} finished sessions${ptSession ? ` · logging floor ${s.floor + 1}` : ''}. Three full 9-floor climbs, then export.</small></span> <button class="btn" id="mPtOpen">Open</button></div>
     <div class="set">Sound ${tg('tSound', s.settings.sound)}</div>
     <div class="set">Music ${sl('rMusic', s.settings.music ?? 0.5)}</div>
     <div class="set">Sound effects ${sl('rSfx', s.settings.sfx ?? 0.8)}</div>
@@ -405,13 +506,13 @@ function openSettings() {
     <div class="set">Large text ${tg('tBig', s.settings.bigText)}</div>
     <div class="set"><span>Online ranks and friends<br><small style="opacity:.7;font-weight:600">Off until you turn this on. Creates an anonymous id and publishes your name, emoji, friend code and scores, including daily scores.</small></span> ${tg('tSocial', s.settings.social === true)}</div>
     <div class="set"><span>Share ghost replays<br><small style="opacity:.7;font-weight:600">Off until you turn this on. Also requires Online ranks. A replay is stored for a player you added who has also added you.</small></span> ${tg('tGhostUp', s.settings.ghostUpload === true)}</div>
-    ${analyticsMode() !== 'off' ? `<div class="set"><span>Share anonymous analytics<br><small style="opacity:.7;font-weight:600">Off until you turn this on.${analyticsStatus.consent === 'denied' ? ' Ad consent is off, so stats stay off.' : ' On Android, ad consent must allow it too.'} Turning it off stops new stats.</small></span> ${tg('tAnalytics', s.settings.analytics === true)}</div>` : ''}
+    <div class="set"><span>Share anonymous gameplay stats<br><small style="opacity:.7;font-weight:600">Off until you turn this on. Crash reports (Sentry) and play counts (PostHog, labeled plus-one-aura). No session recording, no name or email.${analyticsStatus.consent === 'denied' ? ' Ad consent is off, so this stays off on Android.' : ' On Android, ad consent must allow it too.'}</small></span> ${tg('tStats', s.settings.statsOptIn === true)}</div>
+    ${analyticsMode() !== 'off' ? `<div class="set"><span>Share anonymous analytics<br><small style="opacity:.7;font-weight:600">Off until you turn this on. Firebase Analytics only.${analyticsStatus.consent === 'denied' ? ' Ad consent is off, so stats stay off.' : ' On Android, ad consent must allow it too.'} Turning it off stops new stats.</small></span> ${tg('tAnalytics', s.settings.analytics === true)}</div>` : ''}
     ${adsInfo().privacyRequired ? '<div class="set">Privacy options <button class="btn" id="mPriv">Manage</button></div>' : ''}
     ${billingAvailable() ? (s.noAds ? '<div class="set">Ads removed ✓ <span style="font-size:12px;opacity:.7">bonuses skip the video</span></div>' : `<div class="set">Remove ads <button class="btn primary" id="mBuy">${removeAdsPrice()}</button></div><div class="set">Already bought? <button class="btn" id="mRestore">Restore</button></div>`) : ''}
     ${isPortal ? '' : `<div class="set">Privacy policy <a href="${PRIVACY_URL}" target="_blank" rel="noopener">Open</a></div>`}
     ${isPortal ? '' : `<div class="set"><span>Delete online data<br><small style="opacity:.7;font-weight:600">Removes social rows it can find from 1 Oct 2026 through today, plus any score row the server lists for your id. Keeps the anonymous sign-in. Does not delete analytics.</small></span> <button class="btn" id="mDel">Delete</button></div><p class="soc-note" id="mDelWhy" style="white-space:pre-wrap;text-align:left"></p>`}
-    <div class="set"><span><b>Playtest log — core-loop proof</b><br><small style="opacity:.7;font-weight:600">${PT.proofStatusLine(PT.loadSessions())}${ptSession ? ` Logging this climb: floor ${s.floor + 1}, ${ptSession.floors.length} floor(s) in.` : ''}<br>Second act frozen until proven: no new modes, floors or skins. A logged session is one full climb from floor 1 to Ascend.</small></span></div>
-    <div class="row"><button class="btn" id="mPtExport">Export log</button>${ptSession ? '<button class="btn" id="mPtBoring">This climb feels boring</button>' : ''}</div>
+    <div class="set" style="font-size:12px;opacity:.85;font-weight:600">${PT.proofStatusLine(PT.loadSessions())} Second act stays frozen until that proof passes.</div>
     <div class="set" style="font-size:12px;opacity:.7">Language: English · Total taps ${G.fmt(s.taps)} · Best streak ${s.best.combo} · Halos ${s.halos} · v${VERSION} · analytics ${analyticsMode()}</div>
     <div class="row" style="margin-top:12px"><button class="btn" id="mClose">Close</button></div>`);
   const flip = (id, key, after) => { $(id).onclick = e => { s.settings[key] = !s.settings[key]; e.target.classList.toggle('on', s.settings[key]); e.target.setAttribute('aria-pressed', s.settings[key]); applySettings(); after?.(); save(); }; };
@@ -419,7 +520,9 @@ function openSettings() {
   $('rMusic').oninput = e => { s.settings.music = e.target.value / 100; applySettings(); save(); };
   $('rSfx').oninput = e => { s.settings.sfx = e.target.value / 100; applySettings(); save(); };
   $('rSfx').onchange = () => { unlockAudio(); sfx('buy'); };
+  $('tStats') && ($('tStats').onclick = e => { chooseSetting('statsOptIn', s.settings.statsOptIn !== true); e.target.classList.toggle('on', s.settings.statsOptIn === true); e.target.setAttribute('aria-pressed', s.settings.statsOptIn === true); toast(s.settings.statsOptIn ? 'Gameplay stats on' : 'Gameplay stats off'); });
   $('tAnalytics') && ($('tAnalytics').onclick = e => { chooseSetting('analytics', s.settings.analytics !== true); e.target.classList.toggle('on', s.settings.analytics === true); e.target.setAttribute('aria-pressed', s.settings.analytics === true); });
+  $('mPtOpen') && ($('mPtOpen').onclick = () => openPlaytest());
   $('tSocial') && ($('tSocial').onclick = e => { chooseSetting('social', s.settings.social !== true); e.target.classList.toggle('on', s.settings.social === true); e.target.setAttribute('aria-pressed', s.settings.social === true); });
   $('tGhostUp') && ($('tGhostUp').onclick = e => { chooseSetting('ghostUpload', s.settings.ghostUpload !== true); e.target.classList.toggle('on', s.settings.ghostUpload === true); e.target.setAttribute('aria-pressed', s.settings.ghostUpload === true); });
   $('mDel') && ($('mDel').onclick = async () => {
@@ -433,8 +536,6 @@ function openSettings() {
   if ($('mBuy')) track('remove_ads_shown');
   $('mBuy') && ($('mBuy').onclick = async () => { $('mBuy').disabled = true; if (await buyRemoveAds(s)) { save(); banner('ADS REMOVED!'); sfx('unlock'); closeModal(); refreshAdButtons(); } else { toast('Purchase not completed'); $('mBuy').disabled = false; } });
   $('mRestore') && ($('mRestore').onclick = async () => { const ok = await restoreRemoveAds(s); save(); toast(ok ? 'Purchase restored' : 'No purchase found'); if (ok) { closeModal(); refreshAdButtons(); } });
-  $('mPtExport') && ($('mPtExport').onclick = () => { const blob = new Blob([PT.exportLog()], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'aura-playtest-log.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
-  $('mPtBoring') && ($('mPtBoring').onclick = () => { if (!ptSession) return; const minute = Math.round(((Date.now() - Date.parse(ptSession.startedAt)) / 60000) * 10) / 10; PT.recordBoredom(ptSession, s.floor + 1, minute); PT.saveSession(ptSession); toast('Boredom point marked — thanks!'); });
   $('mClose').onclick = closeModal;
 }
 $('btnSettings').addEventListener('click', openSettings);
@@ -587,12 +688,12 @@ function loop(tms) {
   if (screen === 'escape' && run) {
     if (!paused && $('modal').hidden && run.alive) escEvents(R.step(run, dt));
     escView.frame(run, skin, s.curStage, t, paused ? 0 : dt, { tier: G.auraTier(s), halos: s.halos, best: s.escape.best, reduced: s.settings.reduceMotion, ghost: run.ghost ? { ...D.ghostAt(run.ghost.g, run.t), name: run.ghost.name, avatar: run.ghost.avatar } : null });
-    escHudTick(); saveT += dt; if (saveT > 5) { saveT = 0; save(); }
+    escHudTick(); saveT += dt; if (saveT > 5) { saveT = 0; ptPersist(); save(); }
     return requestAnimationFrame(loop);
   }
   fx.frame(skin, s.curStage, t, paused ? 0 : dt, { heat: s.rt.heat, locked: now < s.rt.lockUntil, tier: G.auraTier(s), halos: s.halos, wisp, ...cosFrame(), pulse: G.hasTwist(s, 'pulse') && screen === 'play' ? pulsePhase(t) : null });
   acc += dt; if (acc > 0.1) { acc = 0; hud(); refreshShop(); }
-  saveT += dt; if (saveT > 5) { saveT = 0; save(); }
+  saveT += dt; if (saveT > 5) { saveT = 0; ptPersist(); save(); }
   requestAnimationFrame(loop);
 }
 

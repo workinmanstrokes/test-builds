@@ -8,7 +8,20 @@ export function createFx(canvas) {
   let squash = 0, pulse = 0, shake = 0, flash = 0, flashColor = '#fff', hop = 0, reduced = false;
   function resize() { dpr = Math.min(2, window.devicePixelRatio || 1); w = canvas.clientWidth; h = canvas.clientHeight; canvas.width = w * dpr; canvas.height = h * dpr; }
   resize(); window.addEventListener('resize', resize);
-  const target = () => ({ x: w / 2, y: h * 0.47, r: Math.min(w, h) * 0.17 });
+  // Short landscape (S25 Ultra is ~892×412 CSS). On the title, Aurie sits below the
+  // buttons. In play, Aurie sits under the floor chip and above the heat bar.
+  const target = () => {
+    const land = w > h && h <= 520;
+    const onTitle = document.body.classList.contains('on-title');
+    if (land && onTitle) return { x: w / 2, y: h * 0.78, r: Math.min(w, h) * 0.14 };
+    if (land) {
+      const chip = document.getElementById('stageChip');
+      const below = chip ? chip.getBoundingClientRect().bottom : h * 0.28;
+      const r = Math.min(w, h) * 0.10;
+      return { x: w / 2, y: Math.min(h * 0.58, below + r * 3.2), r };
+    }
+    return { x: w / 2, y: h * 0.47, r: Math.min(w, h) * 0.17 };
+  };
 
   function burst(x, y, colors, n = 8, speed = 220, size = 4) {
     if (reduced) n = Math.ceil(n / 2);
