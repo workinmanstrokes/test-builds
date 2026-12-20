@@ -2,10 +2,10 @@
 // Game files (pages, scripts, manifest) are fetched network-first, so an installed copy picks up a new build
 // on its next launch without anyone bumping CACHE. The cached copy is used offline, or when the network takes
 // longer than NET_WAIT. Fonts and icons never change, so they come from the cache first.
-var CACHE='final-cast-v6';
+var CACHE='final-cast-v8';
 // Every game on the arcade site shares one cache storage, so only clear this game's own old caches.
 var OWN=CACHE.slice(0,CACHE.lastIndexOf('-')+1);
-var FILES=['./','index.html','portal.js','telemetry.js','privacy.html','manifest.webmanifest','fonts/pixelify.woff2','fonts/atkinson-400.woff2','fonts/atkinson-700.woff2','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png'];
+var FILES=['./','index.html','portal.js','js/config.js','js/ads.js','telemetry.js','privacy.html','manifest.webmanifest','fonts/pixelify.woff2','fonts/atkinson-400.woff2','fonts/atkinson-700.woff2','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png'];
 var NET_WAIT=3000;
 self.addEventListener('install',function(e){e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(FILES.map(function(u){return new Request(u,{cache:'reload'})}))}).then(function(){return self.skipWaiting()}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(n){return n.indexOf(OWN)===0&&n!==CACHE}).map(function(n){return caches.delete(n)}))}).then(function(){return self.clients.claim()}))});
