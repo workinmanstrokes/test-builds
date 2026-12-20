@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Ashen Saga — Viking RPG</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#111;font-family:Georgia,serif;color:#fff}
+  #game{display:block;width:100vw;height:100vh;touch-action:none}
+  #hud{position:fixed;top:0;left:0;right:0;padding:8px 10px;pointer-events:none;text-shadow:1px 1px 2px #000}
+  #hudTitle{font-size:17px;font-weight:bold}
+  #timer{font-size:22px;color:#ffe9a8;font-weight:bold}
+  .bar{width:min(260px,45vw);height:14px;background:#0008;border:1px solid #fff6;margin-top:4px}
+  .bar>div{height:100%}
+  #hpFill{background:#c0392b;width:100%}
+  #xpFill{background:#37d6c8;width:0%}
+  #xpBar{height:9px}
+  #prompt{position:fixed;left:10px;bottom:10px;color:#ffe9a8;font-size:15px;text-shadow:1px 1px 2px #000;pointer-events:none}
+  .panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,92vw);
+    background:#1c1a16f2;border:2px solid #c8b98a;border-radius:10px;padding:18px;display:none;z-index:5}
+  .panel h2{margin:0 0 10px;font-size:22px;color:#ffe9a8}
+  .panel p{font-size:17px;line-height:1.45;margin:0 0 12px}
+  .panel button,.bigbtn{display:block;width:100%;min-height:52px;margin:8px 0 0;padding:12px;
+    font-size:18px;font-family:Georgia,serif;background:#c98a2e;color:#111;border:0;border-radius:8px;cursor:pointer}
+  .panel button:active,.bigbtn:active{background:#e0a83e}
+  #dialog{top:auto;bottom:0;left:0;transform:none;width:100%;border-radius:0;border-left:0;border-right:0;border-bottom:0}
+  #start{position:fixed;inset:0;background:#141210f2;display:flex;flex-direction:column;justify-content:center;
+    align-items:center;padding:24px;text-align:center;z-index:10}
+  #start h1{font-size:34px;margin:0 0 6px;color:#ffe9a8}
+  #start p{font-size:17px;line-height:1.5;max-width:560px}
+  #start .bigbtn{max-width:340px}
+  #pauseBtn{position:fixed;top:8px;right:10px;z-index:6;min-height:44px;min-width:52px;font-size:20px;
+    background:#0008;color:#fff;border:1px solid #fff6;border-radius:8px;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div id="hudTitle">ASHEN SAGA</div>
+  <div id="timer">3:00 until the boss</div>
+  <div class="bar"><div id="hpFill"></div></div>
+  <div class="bar" id="xpBar"><div id="xpFill"></div></div>
+</div>
+<button id="pauseBtn" title="Pause">II</button>
+<div id="prompt"></div>
+
+<div id="start">
+  <h1>ASHEN SAGA</h1>
+  <p><b>Norway, 900 AD.</b> You are Eirik Ash-Hand, blacksmith's apprentice of Skardvik.
+  The fjord froze a month early and the dead walk in daylight.</p>
+  <p>Your weapons fight on their own — you just move. Grab the cyan runestone shards,
+  level up, pick a boon, survive 3 minutes, then kill the boss. Three acts, all the way to Jarl Hrafn.</p>
+  <p>Move: WASD / arrow keys, or tap / drag where to walk.</p>
+  <button class="bigbtn" id="playBtn">⚔️ Play Ashen Saga</button>
+</div>
+
+<div class="panel" id="dialog"><p id="dialogText"></p><button id="dialogBtn">Continue</button></div>
+
+<div class="panel" id="levelPanel"><h2 id="levelTitle">LEVEL UP — choose a boon</h2><div id="levelBox"></div></div>
+
+<div class="panel" id="stagePanel"><h2 id="stageTitle"></h2><p id="stageBody"></p><button id="stageBtn">Continue</button></div>
+
+<div class="panel" id="endPanel"><h2 id="endTitle"></h2><p id="endBody"></p><button id="endBtn">Play again</button></div>
+
+<script>
+"use strict";
+/* ASHEN SAGA — web port of workspace/ashen-saga/main.gd (Godot 4.3).
+   Same structure as main.gd: world 2560x1440, speed 240, HP 30,
+   XP next = 8 + level*4, enemy HP 6 + time*0.12 + stage*6, bosses 220/340/480,
+   3-minute acts, elites every 45s, level/weapons carry over between acts.
+   Two playability tunings (the Godot original is near-unplayable while kiting:
+   at speed 240 the player outruns the 95-range hammer between its 0.8s swings,
+   so it almost never connects while touch damage still lands): hammer range
+   95 -> 160 and cooldown 0.8s -> 0.7s, gem pickup radius 70 -> 100, and
+   spawn pressure eased (batch grows 1+time/60 not /45, interval floor 0.5s
+   not 0.35s, cap 90 not 120): the original spawns ~4/s by 90s against a
+   no-knockback player, which no amount of kiting survives.
+   And HP 30 -> 60 with +8 HP on each level-up: with 4-damage touches and
+   0.6s iframes, 30 HP is gone in ~5s once the horde closes in, so the
+   original dies in Act I under every play style I tested (still, circling,
+   gem-chasing). Boss HP, enemy HP/damage and act length are unchanged.
+   Plus hammer knockback (30px, 10px on elites/bosses): the original has no
+   knockback at all, so once ~20 enemies are within 300px they touch faster
+   than iframes can absorb and HP drains ~10/s. Knockback is what keeps the
+   horde at the edge of the hammer instead of on top of the player. */
+const WORLD = { w: 2560, h: 1440 };
+const PLAYER_SPEED = 240, MAX_ENEMIES = 90;
+const STAGE_NAMES = ["Act I \u2014 Skardvik", "Act II \u2014 The Ashen Road", "Act III \u2014 Ashenford"];
+const STAGE_GROUNDS = ["#5d6b3f", "#6b5a3e", "#4a4440"];
+const STAGE_ENEMIES = [["draugr","draugr","draugr"],["draugr","huscarl","huscarl"],["huscarl","ashborn","ashborn"]];
+const ENEMY_COLORS = { draugr:"#8a8f96", huscarl:"#b0402e", ashborn:"#5a2e2e" };
+const BOSS_NAMES = ["Draugr of the Barrow", "The Barrow-Lord", "Jarl Hrafn the Ashen"];
+const BOSS_HP = [220, 340, 480];
+const STAGE_INTROS = [
+  "Elder Astrid: Eirik. The fjord froze a month early and the dead walk in daylight. The wards are dying \u2014 hold the village until the barrow stirs, and break what crawls out of it.",
+  "Siv: The ferry brought you across. Hrafn's men hold the road north and the dead hold the barrows. Survive the road, Eirik \u2014 the Barrow-Lord is waiting.",
+  "Ketil: This is it, boy. Ashenford. Hrafn and his host are inside, and the Sunstone burns behind his throne. Survive his hall \u2014 then take it, or swear for it."
+];
+const STAGE_OUTROS = [
+  "The draugr breaks and the barrow goes quiet. Astrid presses a runestone into your hand. \u201cHrafn holds the rest of the Sunstone's promise,\u201d she says. \u201cTake the west ferry. Go!\u201d",
+  "The Barrow-Lord kneels and gives you his father's oath-ring. \u201cGo and finish what I could not,\u201d he says. North lies Ashenford \u2014 and Hrafn.",
+  "Hrafn falls \u2014 or kneels. The Sunstone is yours. The winter breaks over the fjord, and the bards will sing it both ways. That is how sagas are made."
+];
+const INTRO = [
+  "ASHEN SAGA \u2014 Norway, 900 AD. You are Eirik Ash-Hand, blacksmith's apprentice of Skardvik.",
+  "Your weapons fight on their own. You just move \u2014 kite the horde, grab the runestone shards, level up, and survive until the boss comes.",
+  "Move: arrow keys / WASD, or tap where to walk."
+];
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener("resize", resize); resize();
+
+function $(id){ return document.getElementById(id); }
+function newState(){
+  return { stage:0, time:0, duration:180, bossSpawned:false, boss:null,
+    paused:true, over:false, px:1280, py:1000, tx:0, ty:0, hasTarget:false,
+    hp:60, maxHp:60, level:1, xp:0, pending:0, kills:0, iframes:0,
+    pickup:100, speedMult:1, dmgMult:1, swing:0, novaFlash:0,
+    weapons:{ hammer:{ level:1, damage:8, cooldown:0.7, timer:0, range:160 } },
+    enemies:[], projs:[], gems:[], spawnTimer:0, eliteTimer:45 };
+}
+let S = newState();
+let camX = 0, camY = 0;
+const keys = {};
+let dialogLines = [], dialogIndex = 0, dialogDone = null;
+
+function xpNext(){ return 8 + S.level * 4; }
+function setPrompt(t){ $("prompt").textContent = t; }
+function updateHUD(){
+  $("hudTitle").textContent = "ASHEN SAGA \u2014 " + STAGE_NAMES[S.stage] + "   Lv " + S.level + "   Kills: " + S.kills;
+  $("hpFill").style.width = Math.max(0, S.hp / S.maxHp * 100) + "%";
+  $("xpFill").style.width = Math.min(100, S.xp / xpNext() * 100) + "%";
+  if (S.bossSpawned) $("timer").textContent = "BOSS \u2014 " + BOSS_NAMES[S.stage];
+  else {
+    const remain = Math.max(0, S.duration - S.time);
+    $("timer").textContent = Math.floor(remain/60) + ":" + String(Math.floor(remain%60)).padStart(2,"0") + " until the boss";
+  }
+}
+function show(id){ $(id).style.display = "block"; }
+function hide(id){ $(id).style.display = "none"; }
+
+function startDialogue(lines, onDone){
+  dialogLines = lines; dialogIndex = 0; dialogDone = onDone || null;
+  S.paused = true; $("dialogText").textContent = dialogLines[0]; show("dialog");
+}
+$("dialogBtn").addEventListener("click", function(){
+  dialogIndex++;
+  if (dialogIndex >= dialogLines.length){
+    hide("dialog");
+    const cb = dialogDone; dialogDone = null;
+    if (cb) cb();
+  } else $("dialogText").textContent = dialogLines[dialogIndex];
+});
+$("playBtn").addEventListener("click", function(){
+  hide("start"); S = newState(); updateHUD();
+  startDialogue(INTRO, function(){ S.paused = false; setPrompt("Survive! The dead are coming."); });
+});
+$("pauseBtn").addEventListener("click", function(){
+  if ($("start").style.display !== "none") return;
+  S.paused = !S.paused;
+  setPrompt(S.paused ? "Paused \u2014 tap II to resume." : "");
+});
+$("stageBtn").addEventListener("click", onStageContinue);
+$("endBtn").addEventListener("click", onEndButton);
+
+/* ---- input ---- */
+window.addEventListener("keydown", function(e){
+  keys[e.key.toLowerCase()] = true;
+  if (["arrowup","arrowdown","arrowleft","arrowright"," "].indexOf(e.key.toLowerCase()) >= 0) e.preventDefault();
+});
+window.addEventListener("keyup", function(e){ keys[e.key.toLowerCase()] = false; });
+let pointerDown = false;
+function setTargetFromEvent(e){
+  const wx = camX + e.clientX, wy = camY + e.clientY;
+  S.tx = wx; S.ty = wy; S.hasTarget = true;
+}
+canvas.addEventListener("pointerdown", function(e){ pointerDown = true; setTargetFromEvent(e); });
+canvas.addEventListener("pointermove", function(e){ if (pointerDown) setTargetFromEvent(e); });
+window.addEventListener("pointerup", function(){ pointerDown = false; });
+
+/* ---- spawning ---- */
+function spawnPos(){
+  const a = Math.random() * Math.PI * 2, r = 650 + Math.random() * 100;
+  return { x: Math.min(Math.max(S.px + Math.cos(a)*r, 30), WORLD.w-30),
+           y: Math.min(Math.max(S.py + Math.sin(a)*r, 30), WORLD.h-30) };
+}
+function pickType(){
+  const t = STAGE_ENEMIES[S.stage];
+  return t[Math.floor(Math.random()*t.length)];
+}
+function spawnEnemy(type, pos, elite){
+  const hp = (6 + S.time*0.12 + S.stage*6) * (elite ? 5 : 1);
+  const e = { type:type, x:pos.x, y:pos.y, hp:hp, maxHp:hp,
+    speed:(70 + Math.random()*40 + S.stage*5) * (elite ? 0.8 : 1),
+    damage:(elite ? 8 : 4) + S.stage*2, xp: elite ? 5 : 1, elite:!!elite,
+    angle: Math.random()*Math.PI*2, radius: elite ? 26 : 18 };
+  S.enemies.push(e); return e;
+}
+function spawnLogic(dt){
+  S.spawnTimer -= dt;
+  if (S.spawnTimer <= 0 && S.enemies.length < MAX_ENEMIES){
+    const batch = 1 + Math.floor(S.time / 60);
+    for (let i=0;i<batch;i++) spawnEnemy(pickType(), spawnPos(), false);
+    S.spawnTimer = Math.max(0.5, 1.1 - S.time*0.004);
+  }
+  S.eliteTimer -= dt;
+  if (S.eliteTimer <= 0){
+    S.eliteTimer = 45;
+    spawnEnemy(pickType(), spawnPos(), true);
+    setPrompt("An elite stalks the dark \u2014 bigger, harder, worth more shards.");
+  }
+}
+function spawnBoss(){
+  S.bossSpawned = true;
+  const pos = spawnPos();
+  const e = { type:"boss", x:pos.x, y:pos.y, hp:BOSS_HP[S.stage], maxHp:BOSS_HP[S.stage],
+    speed:55, damage:10, xp:20, elite:true, angle:0, radius:34 };
+  S.enemies.push(e); S.boss = e;
+  setPrompt("THE BOSS COMES \u2014 " + BOSS_NAMES[S.stage] + "! Bring it down!");
+  updateHUD();
+}
+
+/* ---- combat / XP ---- */
+function dist(ax,ay,bx,by){ return Math.hypot(ax-bx, ay-by); }
+function hurtPlayer(dmg){
+  S.iframes = 0.6; S.hp = Math.max(0, S.hp - dmg); updateHUD();
+  if (S.hp <= 0) gameOver();
+}
+function damageEnemy(e, dmg){
+  e.hp -= dmg;
+  if (e.hp <= 0) killEnemy(e);
+}
+function killEnemy(e){
+  const isBoss = e.type === "boss";
+  S.enemies.splice(S.enemies.indexOf(e), 1);
+  S.kills++;
+  S.gems.push({ x:e.x, y:e.y, value:e.xp });
+  if (isBoss){ S.boss = null; stageComplete(); }
+  updateHUD();
+}
+function gainXp(n){
+  S.xp += n;
+  while (S.xp >= xpNext()){ S.xp -= xpNext(); S.level++; S.pending++; S.hp = Math.min(S.maxHp, S.hp + 8); }
+  if (S.pending > 0 && $("levelPanel").style.display !== "block") openLevelUp();
+  updateHUD();
+}
+function movePlayer(dt){
+  let dx = 0, dy = 0;
+  if (keys["arrowleft"] || keys["a"]) dx -= 1;
+  if (keys["arrowright"] || keys["d"]) dx += 1;
+  if (keys["arrowup"] || keys["w"]) dy -= 1;
+  if (keys["arrowdown"] || keys["s"]) dy += 1;
+  if (dx || dy){
+    S.hasTarget = false;
+    const l = Math.hypot(dx,dy);
+    S.px += dx/l * PLAYER_SPEED * S.speedMult * dt;
+    S.py += dy/l * PLAYER_SPEED * S.speedMult * dt;
+  } else if (S.hasTarget){
+    const ddx = S.tx - S.px, ddy = S.ty - S.py, l = Math.hypot(ddx,ddy);
+    if (l < 8) S.hasTarget = false;
+    else { S.px += ddx/l * PLAYER_SPEED * S.speedMult * dt; S.py += ddy/l * PLAYER_SPEED * S.speedMult * dt; }
+  }
+  S.px = Math.min(Math.max(S.px, 30), WORLD.w-30);
+  S.py = Math.min(Math.max(S.py, 30), WORLD.h-30);
+}
+function moveEnemies(dt){
+  for (const e of S.enemies.slice()){
+    const tx = S.px + Math.cos(e.angle)*24, ty = S.py + Math.sin(e.angle)*24;
+    const ddx = tx - e.x, ddy = ty - e.y, l = Math.hypot(ddx,ddy);
+    if (l > 4){ e.x += ddx/l * e.speed * dt; e.y += ddy/l * e.speed * dt; }
+    if (dist(e.x,e.y,S.px,S.py) < 34 && S.iframes <= 0) hurtPlayer(e.damage);
+  }
+}
+function nearestEnemy(maxD){
+  let best = null, bestD = maxD;
+  for (const e of S.enemies){ const d = dist(e.x,e.y,S.px,S.py); if (d < bestD){ bestD = d; best = e; } }
+  return best;
+}
+function weaponsLogic(dt){
+  const h = S.weapons.hammer;
+  h.timer -= dt;
+  if (h.timer <= 0){
+    h.timer = h.cooldown; S.swing = 0.25;
+    const dmg = h.damage * S.dmgMult;
+    for (const e of S.enemies.slice()){
+      if (dist(e.x,e.y,S.px,S.py) <= h.range){
+        damageEnemy(e, dmg);
+        if (S.enemies.indexOf(e) >= 0){ // still alive: knock it back
+          const d = dist(e.x,e.y,S.px,S.py) || 1, kb = (e.elite || e.type === "boss") ? 10 : 30;
+          e.x += (e.x - S.px)/d * kb; e.y += (e.y - S.py)/d * kb;
+        }
+      }
+    }
+  }
+  if (S.weapons.axes){
+    const a = S.weapons.axes; a.timer -= dt;
+    if (a.timer <= 0){
+      a.timer = a.cooldown;
+      for (let i=0;i<a.count;i++){
+        const t = nearestEnemy(700); if (!t) break;
+        const d = Math.hypot(t.x-S.px, t.y-S.py) || 1;
+        S.projs.push({ x:S.px, y:S.py, dx:(t.x-S.px)/d, dy:(t.y-S.py)/d,
+          speed:520, damage:a.damage*S.dmgMult, travel:0 });
+      }
+    }
+  }
+  if (S.weapons.nova){
+    const n = S.weapons.nova; n.timer -= dt;
+    if (n.timer <= 0){
+      n.timer = n.cooldown; S.novaFlash = 0.3;
+      const dmg = n.damage * S.dmgMult;
+      for (const e of S.enemies.slice())
+        if (dist(e.x,e.y,S.px,S.py) <= n.radius) damageEnemy(e, dmg);
+    }
+  }
+}
+function moveProjs(dt){
+  for (const p of S.projs.slice()){
+    p.x += p.dx * p.speed * dt; p.y += p.dy * p.speed * dt; p.travel += dt;
+    let hit = false;
+    for (const e of S.enemies.slice()){
+      if (dist(e.x,e.y,p.x,p.y) < 28){ damageEnemy(e, p.damage); hit = true; break; }
+    }
+    if (hit || p.travel > 1.2) S.projs.splice(S.projs.indexOf(p), 1);
+  }
+}
+function moveGems(dt){
+  for (const g of S.gems.slice()){
+    let d = dist(g.x,g.y,S.px,S.py);
+    if (d < S.pickup){ g.x += (S.px-g.x)/d * 320 * dt; g.y += (S.py-g.y)/d * 320 * dt; d = dist(g.x,g.y,S.px,S.py); }
+    if (d < 30){ gainXp(g.value); S.gems.splice(S.gems.indexOf(g), 1); }
+  }
+}
+function tick(dt){
+  movePlayer(dt);
+  S.time += dt;
+  if (S.iframes > 0) S.iframes -= dt;
+  if (S.swing > 0) S.swing -= dt;
+  if (S.novaFlash > 0) S.novaFlash -= dt;
+  spawnLogic(dt);
+  moveEnemies(dt);
+  weaponsLogic(dt);
+  moveProjs(dt);
+  moveGems(dt);
+  if (!S.bossSpawned && S.time >= S.duration) spawnBoss();
+  updateHUD();
+}
+
+/* ---- level-ups ---- */
+function upgradeChoices(){
+  const pool = [];
+  if (!S.weapons.axes) pool.push({ id:"axes_new", title:"Throwing Axes", desc:"Hurl axes at the nearest foe." });
+  else if (S.weapons.axes.level < 5) pool.push({ id:"axes_up", title:"Throwing Axes +", desc:"+1 axe at Lv 3 and 5, +2 damage." });
+  if (!S.weapons.nova) pool.push({ id:"nova_new", title:"Rune Nova", desc:"A blast of carved runes around you every few seconds." });
+  else if (S.weapons.nova.level < 5) pool.push({ id:"nova_up", title:"Rune Nova +", desc:"+4 damage, +20 blast radius." });
+  if (S.weapons.hammer.level < 5) pool.push({ id:"hammer_up", title:"Hammer Mastery +", desc:"+3 damage, swings faster." });
+  if (S.speedMult < 1.4) pool.push({ id:"speed", title:"Swift Boots", desc:"+8% move speed." });
+  pool.push({ id:"armor", title:"Iron Skin", desc:"+15 max HP and heal 15." });
+  if (S.pickup < 230) pool.push({ id:"magnet", title:"Magnet Rune", desc:"+40 shard pickup radius." });
+  pool.push({ id:"edge", title:"Sharpened Edge", desc:"+15% damage on everything." });
+  for (let i=pool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=pool[i]; pool[i]=pool[j]; pool[j]=t; }
+  return pool.slice(0,3);
+}
+function openLevelUp(){
+  S.paused = true;
+  $("levelTitle").textContent = "LEVEL UP \u2014 Lv " + S.level + ", choose a boon";
+  const box = $("levelBox"); box.innerHTML = "";
+  for (const opt of upgradeChoices()){
+    const b = document.createElement("button");
+    b.textContent = opt.title + " \u2014 " + opt.desc;
+    b.addEventListener("click", function(){
+      applyUpgrade(opt.id);
+      S.pending--;
+      if (S.pending > 0) openLevelUp();
+      else { hide("levelPanel"); S.paused = false; }
+    });
+    box.appendChild(b);
+  }
+  show("levelPanel");
+}
+function applyUpgrade(id){
+  if (id === "axes_new") S.weapons.axes = { level:1, damage:6, cooldown:1.4, timer:0, count:1 };
+  else if (id === "axes_up"){ const a=S.weapons.axes; a.level++; a.damage+=2; if (a.level===3) a.count=2; if (a.level===5) a.count=3; }
+  else if (id === "nova_new") S.weapons.nova = { level:1, damage:8, cooldown:3.0, timer:0, radius:140 };
+  else if (id === "nova_up"){ const n=S.weapons.nova; n.level++; n.damage+=4; n.radius+=20; }
+  else if (id === "hammer_up"){ const h=S.weapons.hammer; h.level++; h.damage+=3; h.cooldown*=0.92; }
+  else if (id === "speed") S.speedMult += 0.08;
+  else if (id === "armor"){ S.maxHp += 15; S.hp = Math.min(S.maxHp, S.hp+15); }
+  else if (id === "magnet") S.pickup += 40;
+  else if (id === "edge") S.dmgMult += 0.15;
+  updateHUD();
+}
+
+/* ---- stages / endings ---- */
+function clearField(){ S.enemies = []; S.projs = []; S.gems = []; S.boss = null; }
+function stageComplete(){
+  S.paused = true;
+  if (S.stage >= 2){ showEnding(); return; }
+  $("stageTitle").textContent = STAGE_NAMES[S.stage] + " \u2014 COMPLETE";
+  $("stageBody").textContent = STAGE_OUTROS[S.stage];
+  $("stageBtn").textContent = "Begin " + STAGE_NAMES[S.stage+1];
+  show("stagePanel");
+}
+function onStageContinue(){
+  hide("stagePanel");
+  S.stage++; S.time = 0; S.bossSpawned = false;
+  clearField(); S.hp = S.maxHp; updateHUD();
+  startDialogue([STAGE_INTROS[S.stage]], function(){ S.paused = false; setPrompt("Survive! The horde is coming."); });
+}
+function showEnding(){
+  S.paused = true;
+  $("endTitle").textContent = "THE SAGA ENDING";
+  $("endBody").textContent = "Hrafn falls. You carry the Sunstone home as the winter breaks over the fjord. " + S.kills + " kills, level " + S.level + ". The bards will sing it both ways \u2014 that is how sagas are made.";
+  $("endBtn").textContent = "Play again";
+  show("endPanel");
+}
+function gameOver(){
+  S.over = true; S.paused = true;
+  $("endTitle").textContent = "YOU DIED \u2014 the fjord keeps you";
+  $("endBody").textContent = "The horde overwhelms Eirik in " + STAGE_NAMES[S.stage] + ". " + S.kills + " kills, level " + S.level + ". The saga is not over \u2014 try again.";
+  $("endBtn").textContent = "Try again";
+  show("endPanel");
+}
+function onEndButton(){
+  hide("endPanel");
+  if (S.over){
+    S.over = false; S.time = 0; S.bossSpawned = false;
+    clearField(); S.hp = S.maxHp; S.px = 1280; S.py = 1000; S.hasTarget = false;
+    S.paused = false; updateHUD(); setPrompt("Survive! The horde is coming.");
+  } else {
+    S = newState(); updateHUD();
+    startDialogue(INTRO, function(){ S.paused = false; setPrompt("Survive! The dead are coming."); });
+  }
+}
+
+/* ---- render ---- */
+function disc(x,y,r,color){ ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle=color; ctx.fill(); }
+function diamond(x,y,s,color){
+  ctx.beginPath(); ctx.moveTo(x,y-s); ctx.lineTo(x+s*0.7,y); ctx.lineTo(x,y+s); ctx.lineTo(x-s*0.7,y); ctx.closePath();
+  ctx.fillStyle=color; ctx.fill();
+}
+function render(){
+  const vw = canvas.width, vh = canvas.height;
+  camX = Math.min(Math.max(S.px - vw/2, 0), Math.max(0, WORLD.w - vw));
+  camY = Math.min(Math.max(S.py - vh/2, 0), Math.max(0, WORLD.h - vh));
+  ctx.save(); ctx.translate(-camX, -camY);
+  ctx.fillStyle = STAGE_GROUNDS[S.stage]; ctx.fillRect(0, 0, WORLD.w, WORLD.h);
+  ctx.fillStyle = "#274b63"; ctx.fillRect(0, 0, 300, WORLD.h);
+  ctx.fillStyle = "#c8b98a"; ctx.fillRect(296, 0, 8, WORLD.h);
+  ctx.fillStyle = "#7a6248"; ctx.fillRect(1250, 300, 60, 760); ctx.fillRect(300, 970, 2140, 60);
+  ctx.fillStyle = "#3f6b34";
+  for (const p of [[480,360],[540,350],[510,410],[560,400]]){
+    ctx.beginPath(); ctx.moveTo(p[0],p[1]-26); ctx.lineTo(p[0]-18,p[1]+14); ctx.lineTo(p[0]+18,p[1]+14); ctx.closePath(); ctx.fill();
+  }
+  for (const p of [[1180,1020],[1380,1020],[1180,1160],[1380,1160]]){
+    ctx.fillStyle = "#6b4a2f"; ctx.fillRect(p[0]-28, p[1]-18, 56, 36);
+    ctx.fillStyle = "#3d2b1a";
+    ctx.beginPath(); ctx.moveTo(p[0]-32,p[1]-18); ctx.lineTo(p[0]+32,p[1]-18); ctx.lineTo(p[0],p[1]-44); ctx.closePath(); ctx.fill();
+  }
+  disc(1700,1300,55,"#6f6f68"); disc(2050,300,80,"#7d7d74");
+  ctx.fillStyle = "#5a3a22"; ctx.fillRect(1160,170,240,130);
+  ctx.fillStyle = "#33200f";
+  ctx.beginPath(); ctx.moveTo(1140,170); ctx.lineTo(1420,170); ctx.lineTo(1280,90); ctx.closePath(); ctx.fill();
+  for (const g of S.gems) diamond(g.x, g.y, g.value >= 5 ? 12 : 9, "#37d6c8");
+  if (S.hasTarget){ ctx.strokeStyle = "#ffe9a8"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(S.tx-10,S.ty-10); ctx.lineTo(S.tx+10,S.ty+10);
+    ctx.moveTo(S.tx+10,S.ty-10); ctx.lineTo(S.tx-10,S.ty+10); ctx.stroke(); }
+  if (S.novaFlash > 0 && S.weapons.nova){
+    ctx.strokeStyle = "rgba(120,200,255,0.8)"; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(S.px, S.py, S.weapons.nova.radius, 0, Math.PI*2); ctx.stroke();
+  }
+  if (S.swing > 0){
+    ctx.strokeStyle = "rgba(255,233,168,0.9)"; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(S.px, S.py, S.weapons.hammer.range, 0, Math.PI*2); ctx.stroke();
+  }
+  for (const e of S.enemies){
+    disc(e.x, e.y, e.radius+6, "#1c1c22");
+    disc(e.x, e.y, e.radius, e.type === "boss" ? "#1c1c22" : ENEMY_COLORS[e.type]);
+    if (e.type === "boss" || e.elite){
+      ctx.fillStyle = "#fff"; ctx.font = "bold 15px Georgia"; ctx.textAlign = "center";
+      ctx.fillText(e.type === "boss" ? BOSS_NAMES[S.stage] : "ELITE", e.x, e.y - e.radius - 10);
+    }
+    if (e.hp < e.maxHp){
+      ctx.fillStyle = "#000"; ctx.fillRect(e.x-20, e.y+e.radius+4, 40, 5);
+      ctx.fillStyle = "#c0392b"; ctx.fillRect(e.x-20, e.y+e.radius+4, 40 * Math.max(0,e.hp/e.maxHp), 5);
+    }
+  }
+  for (const p of S.projs) diamond(p.x, p.y, 10, "#d8b25a");
+  disc(S.px, S.py, 24, "#1c1c22"); disc(S.px, S.py, 18, "#c98a2e");
+  ctx.fillStyle = "#fff"; ctx.font = "bold 15px Georgia"; ctx.textAlign = "center";
+  ctx.fillText("Eirik", S.px, S.py - 32);
+  ctx.restore();
+  updateHUD();
+}
+
+/* ---- main loop ---- */
+let last = performance.now();
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last)/1000); last = now;
+  if (S && !S.paused && !S.over) tick(dt);
+  render();
+}
+updateHUD();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zombie Shootout — Diddler Forge</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#05070d;color:#eaf2ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh}
+#app{max-width:412px;margin:0 auto;padding:14px 12px 28px;overflow-x:hidden}
+.screen{animation:fadein .35s ease}
+.hidden{display:none!important}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes glowpulse{0%,100%{box-shadow:0 0 0 0 rgba(120,255,170,.0)}50%{box-shadow:0 0 22px 3px rgba(120,255,170,.35)}}
+@keyframes bannerpop{0%{transform:scale(.6);opacity:0}25%{transform:scale(1.12);opacity:1}60%{transform:scale(1)}100%{transform:scale(1);opacity:1}}
+.logo{font-size:52px;line-height:1;animation:floaty 3s ease-in-out infinite;text-align:center}
+h1{text-align:center;font-size:44px;line-height:.95;margin:6px 0 2px;letter-spacing:2px;
+  background:linear-gradient(180deg,#b6ffce,#39ff88 55%,#0d8a4a);-webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 24px rgba(57,255,136,.25)}
+.tag{text-align:center;color:#9fb4c8;margin:2px 0 14px;font-size:14px;letter-spacing:1px}
+h2{font-size:17px;letter-spacing:2px;text-transform:uppercase;color:#cfe6ff;margin:18px 2px 8px}
+.stats-row{display:flex;gap:8px;justify-content:space-between}
+.stat{flex:1;background:#0d1526;border:1px solid #1e2c47;border-radius:12px;padding:8px 4px;text-align:center}
+.stat b{display:block;font-size:19px;color:#fff}
+.stat span{font-size:11px;color:#8fa8c4;letter-spacing:1px;text-transform:uppercase}
+.xp-wrap{margin:12px 2px 0}
+.xp-label{display:flex;justify-content:space-between;font-size:12px;color:#9fd8b4;margin-bottom:4px}
+.xp-bar{height:10px;background:#0d1526;border:1px solid #1e2c47;border-radius:99px;overflow:hidden}
+#xpFill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#39ff88,#b6ffce);transition:width .6s ease}
+.team-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.team-card{border:0;border-radius:16px;padding:14px 10px 12px;text-align:left;cursor:pointer;color:#fff;
+  background:linear-gradient(145deg,var(--c1),#0b0f1a 130%);border:2px solid var(--c2);
+  box-shadow:0 4px 18px rgba(0,0,0,.5);transition:transform .15s ease,box-shadow .15s ease;animation:fadein .4s ease}
+.team-card:active{transform:scale(.96)}
+.team-card .abbr{font-size:26px;font-weight:900;letter-spacing:1px}
+.team-card .tname{font-size:14px;font-weight:700;margin-top:2px}
+.team-card .troster{font-size:11px;color:rgba(255,255,255,.75);margin-top:4px;line-height:1.45}
+.team-card.sel{box-shadow:0 0 0 3px #39ff88,0 0 24px rgba(57,255,136,.45)}
+.pick-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.pick-row label{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#8fa8c4}
+.chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:1px solid #2a3a58;background:#0d1526;color:#dbe9ff;border-radius:99px;padding:7px 11px;font-size:12px;font-weight:700;cursor:pointer}
+.chip.sel{border-color:#39ff88;color:#b6ffce;box-shadow:0 0 10px rgba(57,255,136,.35)}
+.chip.locked{opacity:.45;cursor:not-allowed}
+.missions{display:flex;flex-direction:column;gap:8px}
+.mission{display:flex;justify-content:space-between;align-items:center;background:#0d1526;border:1px solid #1e2c47;border-radius:12px;padding:10px 12px;font-size:13px}
+.mission.done{border-color:#39ff88}
+.mission .mprog{color:#8fa8c4;font-size:12px;white-space:nowrap;margin-left:8px}
+.mission .mcheck{color:#39ff88;font-weight:900}
+.fine{text-align:center;color:#5f748f;font-size:11px;margin-top:16px}
+.shooter-grid{display:flex;flex-direction:column;gap:10px}
+.shooter-card{display:flex;align-items:center;gap:12px;background:#0d1526;border:2px solid var(--c1);border-radius:16px;padding:14px;cursor:pointer;text-align:left;color:#fff;width:100%}
+.shooter-card:active{transform:scale(.98)}
+.shooter-card .avatar{font-size:34px}
+.shooter-card .sname{font-size:17px;font-weight:800}
+.shooter-card .smeta{font-size:12px;color:#9fb4c8;margin-top:2px}
+.shooter-card .stars{margin-left:auto;font-size:15px;color:#ffd34d;white-space:nowrap}
+.shooter-card.locked{opacity:.5;cursor:not-allowed}
+.shooter-card.locked .stars{color:#8fa8c4}
+.ghost{background:#0d1526;color:#dbe9ff;border:1px solid #2a3a58;border-radius:99px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer}
+.primary{background:linear-gradient(180deg,#39ff88,#1db954);color:#04160a;border:0;border-radius:99px;padding:13px 22px;font-size:16px;font-weight:900;cursor:pointer;width:100%;margin-top:10px;box-shadow:0 4px 18px rgba(57,255,136,.35)}
+.hud{display:flex;gap:6px;justify-content:space-between;margin-bottom:8px}
+.hud .stat b{font-size:17px}
+.canvas-wrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid #1e2c47;box-shadow:0 0 30px rgba(57,255,136,.12)}
+canvas{display:block;width:100%;height:auto;touch-action:none}
+.banner{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;width:100%}
+.banner .b1{font-size:40px;font-weight:900;letter-spacing:2px;color:#fff;text-shadow:0 0 18px rgba(57,255,136,.9),0 3px 0 #04160a;animation:bannerpop .5s ease}
+.banner .b2{font-size:15px;font-weight:800;color:#b6ffce;text-shadow:0 2px 8px #000;margin-top:2px}
+.msg{text-align:center;font-size:16px;font-weight:700;color:#cfe6ff;min-height:22px;margin:10px 0 6px}
+.zones{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.zone{height:64px;border-radius:14px;border:2px solid var(--zc,#39ff88);background:#0d1526;color:#fff;font-size:26px;cursor:pointer;box-shadow:0 0 12px rgba(57,255,136,.15)}
+.zone:active{transform:scale(.93);background:#16233c}
+.zone:disabled{opacity:.4}
+.game-foot{display:flex;gap:8px;justify-content:space-between;margin-top:12px}
+.res-card{background:#0d1526;border:1px solid #1e2c47;border-radius:16px;padding:18px;text-align:center;margin-top:10px}
+.res-big{font-size:52px;font-weight:900;color:#fff;line-height:1}
+.res-big .res-sub{display:block;font-size:17px;color:#9fd8b4;margin-top:6px;font-weight:700}
+.res-xp{font-size:14px;color:#cfe6ff;margin-top:12px;line-height:1.6}
+.res-miss{margin-top:10px;font-size:14px;color:#ffd34d;line-height:1.7}
+.daily-badge{display:inline-block;background:#3a2b00;border:1px solid #E0A800;color:#ffd34d;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:800;letter-spacing:1px;margin-left:6px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- MENU -->
+  <section id="menu" class="screen">
+    <div class="logo">🧟🏒</div>
+    <h1>ZOMBIE<br>SHOOTOUT</h1>
+    <p class="tag">FIVE SHOTS · ONE GOALIE · NO MERCY</p>
+    <div class="stats-row" id="menuStats"></div>
+    <div class="xp-wrap">
+      <div class="xp-label"><span id="xpLevel">Level 1</span><span id="xpText">0 XP</span></div>
+      <div class="xp-bar"><div id="xpFill"></div></div>
+    </div>
+    <h2>Pick your team</h2>
+    <div id="teamGrid" class="team-grid"></div>
+    <div class="pick-row">
+      <div><label>Goalie</label><div id="goalieRow" class="chip-row"></div></div>
+      <div><label>Arena</label><div id="arenaRow" class="chip-row"></div></div>
+    </div>
+    <h2>Missions</h2>
+    <div id="missionList" class="missions"></div>
+    <p class="fine">Progress saves on this device only. No accounts, no online play, no ads.</p>
+  </section>
+
+  <!-- SHOOTER SELECT -->
+  <section id="shooters" class="screen hidden">
+    <button class="ghost" id="backMenu">← Teams</button>
+    <h2 id="shooterTitle" style="margin-top:14px"></h2>
+    <p class="tag" style="text-align:left;margin:0 2px 10px">Higher shot rating = faster puck, tighter save window.</p>
+    <div id="shooterGrid" class="shooter-grid"></div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="screen hidden">
+    <div class="hud">
+      <div class="stat"><b id="hShots">5</b><span>Shots</span></div>
+      <div class="stat"><b id="hGoals">0</b><span>Goals</span></div>
+      <div class="stat"><b id="hPts">0</b><span>Points</span></div>
+      <div class="stat"><b id="hStreak">0</b><span>Streak</span></div>
+      <div class="stat"><b id="hLvl">1</b><span>Level</span></div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="c" width="380" height="420"></canvas>
+      <div id="banner" class="banner hidden"><div class="b1" id="banner1"></div><div class="b2" id="banner2"></div></div>
+    </div>
+    <p id="msg" class="msg">Pick a zone to shoot!</p>
+    <div class="zones" id="zoneRow">
+      <button class="zone" data-z="0" aria-label="Top left">↖</button>
+      <button class="zone" data-z="1" aria-label="Top right">↗</button>
+      <button class="zone" data-z="2" aria-label="Bottom left">↙</button>
+      <button class="zone" data-z="3" aria-label="Bottom right">↘</button>
+      <button class="zone" data-z="4" aria-label="Five hole">🎯</button>
+    </div>
+    <div class="game-foot">
+      <button id="quitBtn" class="ghost">Quit</button>
+      <button id="muteBtn" class="ghost">🔊 Sound on</button>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results" class="screen hidden">
+    <h2 id="resTitle" style="text-align:center">SHOOTOUT OVER</h2>
+    <div class="res-card">
+      <div class="res-big"><span id="resGoals">0/5</span><span class="res-sub" id="resPoints">0 points</span></div>
+      <div class="res-xp" id="resXp"></div>
+      <div class="res-miss" id="resMissions"></div>
+      <div class="res-xp" id="resStreak"></div>
+    </div>
+    <button id="againBtn" class="primary">↻ Play again</button>
+    <button id="changeBtn" class="ghost" style="width:100%;margin-top:8px">Change team</button>
+    <button id="menuBtn" class="ghost" style="width:100%;margin-top:8px">Menu</button>
+  </section>
+</div>
+<script>
+'use strict';
+/* ================= DATA ================= */
+const TEAMS=[
+ {id:'MCD',name:'Montreal Cadaviens',c1:'#B3122E',c2:'#F2EFE6',shooters:[['Jean Béliveault',4],['Yvan Coroner',3],['Guy LaFlesh',5]]},
+ {id:'DDW',name:'Detroit Dread Wings',c1:'#C8102E',c2:'#1C1C1C',shooters:[['Steve Yzermoan',4],['Sergei Fedorot',4],['Gordie Howl',5]]},
+ {id:'BRN',name:'Boston Brains',c1:'#E0A800',c2:'#111111',shooters:[['Phil Espooksito',5],['Johnny Bonyk',3],['Cam Neely-Dead',5]]},
+ {id:'NYV',name:'New York Ravagers',c1:'#1F5FAF',c2:'#F5F5F5',shooters:[['Mark Messear',5],['Rod Gilbite',4],['Jean Rotelle',4]]},
+ {id:'FLR',name:'Philadelphia Flayers',c1:'#F26B1D',c2:'#111111',shooters:[['Bobby Clawke',4],['Reggie Reaches',5],['Eric Lindrotten',5]]},
+ {id:'PNG',name:'Pittsburgh Pen-Ghouls',c1:'#111111',c2:'#E8B923',shooters:[['Mario Le-Maim',5],['Ron Frankencis',4],['Jaromir Jaw-gr',5]]},
+ {id:'OOZ',name:'Edmonton Oozers',c1:'#E05A00',c2:'#0B3C7A',shooters:[['Wayne Gravesky',5],['Glenn Undersoil',4],['Jari Kursed',5]]},
+ {id:'SCB',name:'Buffalo Scabs',c1:'#6A2C91',c2:'#E8B923',shooters:[['Gilbert Perrot',4],['Rick Mortin',5],['Pat LaFoetid',4]]}
+];
+const GOALIES=[
+ {id:'rookie',name:'Rookie Ghoul',lv:1,speed:1.0,xp:1.0,desc:'Standard pace'},
+ {id:'crypt',name:'Crypt Keeper',lv:2,speed:0.85,xp:0.9,desc:'Slower · 0.9× XP'},
+ {id:'bone',name:'Bone Wall',lv:4,speed:1.15,xp:1.15,desc:'Faster · 1.15× XP'},
+ {id:'under',name:'The Undertaker',lv:6,speed:1.3,xp:1.3,desc:'Relentless · 1.3× XP'}
+];
+const ARENAS=[
+ {id:'grave',name:'Graveyard Rink',lv:1,ice:['#0d2b26','#081420'],glow:'#39ff88',rim:'#7CFC9A'},
+ {id:'crypt',name:'Frozen Crypt',lv:3,ice:['#101d3a','#0a1230'],glow:'#7dd3fc',rim:'#a5b4fc'},
+ {id:'hell',name:'Hellfire Dome',lv:6,ice:['#2b0d0d','#180a0a'],glow:'#ff6b35',rim:'#ffb347'}
+];
+const LEVELS=[0,100,250,450,700,1000,1400,1900,2500]; /* cumulative XP for levels 1..9 */
+const SHOTS=5, GOALIE_W=76;
+const NET={x0:60,x1:320,y0:40,y1:130};
+const ZONES=[{x:100,y:62},{x:280,y:62},{x:100,y:108},{x:280,y:108},{x:190,y:85}];
+const SHOOTER_UNLOCK_LV=[1,2,4]; /* shooter 1/2/3 unlock levels */
+const SAVE_KEY='zombie-shootout-save-v1';
+const CW=380, CH=420;
+
+/* ================= PURE LOGIC (harness-tested, no DOM) ================= */
+function calcPoints(rating,bonus){
+  const base=Math.round(100*rating/3); /* 3->100, 4->133, 5->167 */
+  return bonus?base*2:base;
+}
+function resolveShot(o){
+  /* o: {zoneIdx, zoneX, goalieX, goalieW, rating, missRoll, moonRoll, limbRoll} */
+  const corner=o.zoneIdx<4;
+  const missCh=corner?(o.rating>=5?0:(o.rating===4?0.04:0.08)):0;
+  if(missCh>0&&o.missRoll<missCh) return {result:'miss'};
+  const shrink=1-0.03*(o.rating-3); /* rating 5 shrinks the save window 6% */
+  const effW=o.goalieW*shrink, pad=8*shrink;
+  const covered=o.zoneX>o.goalieX-pad&&o.zoneX<o.goalieX+effW+pad;
+  if(covered) return {result:'save'};
+  let bonus=null;
+  if(o.moonRoll<0.08) bonus='moon';
+  else if(o.limbRoll<0.06) bonus='limb';
+  return {result:'goal',bonus:bonus};
+}
+function projectGoalieX(x,dir,pxPerFrame,frames,minX,maxX){
+  let nx=x,nd=dir;
+  for(let i=0;i<frames;i++){
+    nx+=nd*pxPerFrame;
+    if(nx<minX){nx=minX+(minX-nx);nd=1;}
+    if(nx>maxX){nx=maxX-(nx-maxX);nd=-1;}
+  }
+  return {x:nx,dir:nd};
+}
+function levelForXp(xp){
+  let lv=1;
+  for(let i=1;i<LEVELS.length;i++){ if(xp>=LEVELS[i]) lv=i+1; }
+  return lv;
+}
+function nextStreak(lastDate,today,streak){
+  if(lastDate===today) return {streak:streak,changed:false};
+  if(!lastDate) return {streak:1,changed:true};
+  const d=new Date(today+'T12:00:00'), y=new Date(d); y.setDate(d.getDate()-1);
+  const yStr=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
+  if(lastDate===yStr) return {streak:streak+1,changed:true};
+  return {streak:1,changed:true};
+}
+function xpForShootout(goals,points,mul){
+  return Math.round((goals*10+Math.floor(points/10))*mul);
+}
+function todayStr(d){
+  const t=d||new Date();
+  return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+}
+globalThis.ZS={TEAMS:TEAMS,GOALIES:GOALIES,ARENAS:ARENAS,LEVELS:LEVELS,SHOTS:SHOTS,GOALIE_W:GOALIE_W,
+  ZONES:ZONES,calcPoints:calcPoints,resolveShot:resolveShot,projectGoalieX:projectGoalieX,
+  levelForXp:levelForXp,nextStreak:nextStreak,xpForShootout:xpForShootout,todayStr:todayStr};
+
+/* ================= SAVE ================= */
+function defaultSave(){
+  return {bestGoals:0,bestPoints:0,xp:0,streak:0,lastDaily:'',winsRow:0,totalGoals:0,moonGoals:0,
+    missions:{m1:false,m2:false,m3:false},selGoalie:'rookie',selArena:'grave',muted:false};
+}
+function loadSave(){
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);
+    if(!raw) return defaultSave();
+    const s=JSON.parse(raw), d=defaultSave();
+    for(const k in d){ if(s[k]!==undefined) d[k]=s[k]; }
+    if(!d.missions) d.missions={m1:false,m2:false,m3:false};
+    return d;
+  }catch(e){ return defaultSave(); }
+}
+function persist(){ try{ localStorage.setItem(SAVE_KEY,JSON.stringify(save)); }catch(e){} }
+let save=loadSave();
+function level(){ return levelForXp(save.xp); }
+function xpIntoLevel(){
+  const lv=level();
+  if(lv>=LEVELS.length) return {into:save.xp-LEVELS[LEVELS.length-1],need:0,max:true};
+  return {into:save.xp-LEVELS[lv-1],need:LEVELS[lv]-LEVELS[lv-1],max:false};
+}
+
+/* ================= AUDIO (synthesized WebAudio only) ================= */
+let AC=null;
+function ac(){
+  if(save.muted) return null;
+  try{
+    if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended') AC.resume();
+    return AC;
+  }catch(e){ return null; }
+}
+function tone(freq,dur,type,vol,slideTo,delay){
+  const c=ac(); if(!c) return;
+  const t=c.currentTime+(delay||0);
+  const o=c.createOscillator(), g=c.createGain();
+  o.type=type||'sawtooth'; o.frequency.setValueAtTime(freq,t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo),t+dur);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol||0.2,t+0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t); o.stop(t+dur+0.05);
+}
+function noiseBurst(dur,vol,freq){
+  const c=ac(); if(!c) return;
+  const len=Math.floor(c.sampleRate*dur);
+  const buf=c.createBuffer(1,len,c.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+  const src=c.createBufferSource(); src.buffer=buf;
+  const f=c.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq||1200; f.Q.value=0.8;
+  const g=c.createGain(); g.gain.value=vol||0.25;
+  src.connect(f); f.connect(g); g.connect(c.destination); src.start();
+}
+function sfxHorn(){ /* goal horn: low sawtooth swell + coffin-creak slide */
+  tone(98,0.9,'sawtooth',0.22,58); tone(147,0.9,'sawtooth',0.14,92,0.05); tone(196,0.5,'square',0.08,null,0.1);
+}
+function sfxThud(){ tone(70,0.18,'sine',0.4,38); noiseBurst(0.12,0.2,300); }
+function sfxClick(){ tone(880,0.06,'square',0.1); }
+function sfxCrowd(){ noiseBurst(0.8,0.22,900); tone(523,0.25,'triangle',0.08,null,0.05); }
+function sfxSwish(){ noiseBurst(0.15,0.12,2500); }
+
+/* ================= DOM ================= */
+const $=function(id){ return document.getElementById(id); };
+const cv=$('c'), ctx=cv.getContext('2d');
+let selTeam=0, selShooter=0;
+let G=null, raf=0, lastT=0, shineX=-120;
+function show(id){
+  ['menu','shooters','game','results'].forEach(function(s){ $(s).classList.toggle('hidden',s!==id); });
+}
+function vibrate(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+
+/* ================= MENU ================= */
+function renderMenu(){
+  const lv=level(), xi=xpIntoLevel();
+  $('menuStats').innerHTML=
+    '<div class="stat"><b>'+save.bestGoals+'/5</b><span>Best goals</span></div>'+
+    '<div class="stat"><b>'+save.bestPoints+'</b><span>Best pts</span></div>'+
+    '<div class="stat"><b>'+save.streak+'🔥</b><span>Day streak</span></div>'+
+    '<div class="stat"><b>'+save.totalGoals+'</b><span>Career goals</span></div>';
+  $('xpLevel').textContent='Level '+lv+(xi.max?' · MAX':'');
+  $('xpText').textContent=xi.max?save.xp+' XP':(xi.into+' / '+xi.need+' XP');
+  $('xpFill').style.width=xi.max?'100%':Math.min(100,Math.round(xi.into/xi.need*100))+'%';
+  const grid=$('teamGrid'); grid.innerHTML='';
+  TEAMS.forEach(function(t,i){
+    const b=document.createElement('button');
+    b.className='team-card'; b.style.setProperty('--c1',t.c1); b.style.setProperty('--c2',t.c2);
+    b.innerHTML='<div class="abbr">'+t.id+'</div><div class="tname">'+t.name+'</div>'+
+      '<div class="troster">'+t.shooters.map(function(s){return s[0].split(' ')[0]+' '+s[0].split(' ').slice(1).join(' ')+' · '+s[1];}).join('<br>')+'</div>';
+    b.onclick=function(){ sfxClick(); selTeam=i; renderShooters(); show('shooters'); };
+    grid.appendChild(b);
+  });
+  renderChips();
+  renderMissions();
+}
+function renderChips(){
+  const gr=$('goalieRow'); gr.innerHTML='';
+  GOALIES.forEach(function(g){
+    const locked=level()<g.lv;
+    const b=document.createElement('button');
+    b.className='chip'+(save.selGoalie===g.id?' sel':'')+(locked?' locked':'');
+    b.textContent=g.name+(locked?' · Lv '+g.lv:'');
+    b.title=g.desc;
+    b.onclick=function(){ if(locked) return; sfxClick(); save.selGoalie=g.id; persist(); renderChips(); };
+    gr.appendChild(b);
+  });
+  const ar=$('arenaRow'); ar.innerHTML='';
+  ARENAS.forEach(function(a){
+    const locked=level()<a.lv;
+    const b=document.createElement('button');
+    b.className='chip'+(save.selArena===a.id?' sel':'')+(locked?' locked':'');
+    b.textContent=a.name+(locked?' · Lv '+a.lv:'');
+    b.onclick=function(){ if(locked) return; sfxClick(); save.selArena=a.id; persist(); renderChips(); };
+    ar.appendChild(b);
+  });
+}
+function missionList(){
+  return [
+    {id:'m1',name:'Score 3 in one shootout',prog:Math.min(save.bestGoals,3)+'/3',done:save.missions.m1},
+    {id:'m2',name:'Score a Full Moon goal',prog:(save.moonGoals>0?'1':'0')+'/1',done:save.missions.m2},
+    {id:'m3',name:'Win 2 shootouts in a row (3+ goals)',prog:Math.min(save.winsRow,2)+'/2',done:save.missions.m3}
+  ];
+}
+function renderMissions(){
+  const el=$('missionList'); el.innerHTML='';
+  missionList().forEach(function(m){
+    const d=document.createElement('div');
+    d.className='mission'+(m.done?' done':'');
+    d.innerHTML='<span>'+(m.done?'✅ ':'🎯 ')+m.name+'</span><span class="mprog">'+m.prog+(m.done?' <span class="mcheck">DONE</span>':'')+'</span>';
+    el.appendChild(d);
+  });
+}
+
+/* ================= SHOOTER SELECT ================= */
+function shooterUnlocked(idx){ return level()>=SHOOTER_UNLOCK_LV[idx]; }
+function renderShooters(){
+  const t=TEAMS[selTeam];
+  $('shooterTitle').textContent=t.name+' — pick your shooter';
+  const grid=$('shooterGrid'); grid.innerHTML='';
+  t.shooters.forEach(function(s,i){
+    const locked=!shooterUnlocked(i);
+    const b=document.createElement('button');
+    b.className='shooter-card'+(locked?' locked':'');
+    b.style.setProperty('--c1',t.c1);
+    const stars='★'.repeat(s[1])+'☆'.repeat(5-s[1]);
+    b.innerHTML='<div class="avatar">🧟</div><div><div class="sname">'+s[0]+'</div>'+
+      '<div class="smeta">Shot rating '+s[1]+' / 5'+(locked?' · unlocks at Level '+SHOOTER_UNLOCK_LV[i]:'')+'</div></div>'+
+      '<div class="stars">'+(locked?'🔒 Lv '+SHOOTER_UNLOCK_LV[i]:stars)+'</div>';
+    b.onclick=function(){
+      if(locked) return;
+      sfxClick(); selShooter=i; startShootout();
+    };
+    grid.appendChild(b);
+  });
+}
+
+/* ================= GAME ================= */
+function goalieDef(){ return GOALIES.find(function(g){return g.id===save.selGoalie;})||GOALIES[0]; }
+function arenaDef(){ return ARENAS.find(function(a){return a.id===save.selArena;})||ARENAS[0]; }
+function startShootout(){
+  const t=TEAMS[selTeam], s=t.shooters[selShooter];
+  const isDaily=save.lastDaily!==todayStr();
+  G={team:t,shooter:s[0],rating:s[1],goalie:goalieDef(),arena:arenaDef(),
+    shot:0,goals:0,points:0,done:false,puck:null,gx:NET.x0+40,gdir:1,
+    particles:[],floats:[],shake:0,lunge:0,lungeX:0,moonT:0,moonGoals:0,limbGoals:0,
+    isDaily:isDaily,xpStart:save.xp,levelStart:level(),bannerT:0};
+  $('hShots').textContent=SHOTS; $('hGoals').textContent='0'; $('hPts').textContent='0';
+  $('hStreak').textContent=save.streak; $('hLvl').textContent=level();
+  $('msg').textContent='Pick a zone to shoot!';
+  document.querySelectorAll('.zone').forEach(function(z){ z.disabled=false; z.style.setProperty('--zc',t.c1); });
+  updateMuteBtn();
+  show('game');
+  cancelAnimationFrame(raf); lastT=0; raf=requestAnimationFrame(loop);
+}
+function goalieSpeed(){
+  /* base px/frame at 60fps: scales with goalie pick and gets faster each shot */
+  return 2.0*G.goalie.speed*(1+G.shot*0.08);
+}
+function shoot(z){
+  if(!G||G.done||G.puck) return;
+  sfxSwish();
+  const tgt=ZONES[z];
+  const dur=520-G.rating*50; /* rating 5 puck is fastest */
+  G.puck={x:190,y:338,tx:tgt.x,ty:tgt.y,t0:performance.now(),dur:dur,zone:z};
+  document.querySelectorAll('.zone').forEach(function(b){ b.disabled=true; });
+}
+function finishShot(){
+  const p=G.puck; G.puck=null;
+  const res=resolveShot({zoneIdx:p.zone,zoneX:p.tx,goalieX:G.gx,goalieW:GOALIE_W,rating:G.rating,
+    missRoll:Math.random(),moonRoll:Math.random(),limbRoll:Math.random()});
+  G.shot++;
+  $('hShots').textContent=Math.max(0,SHOTS-G.shot);
+  if(res.result==='goal'){
+    const pts=calcPoints(G.rating,res.bonus);
+    G.points+=pts; G.goals++;
+    $('hGoals').textContent=G.goals; $('hPts').textContent=G.points;
+    if(res.bonus==='moon'){ G.moonGoals++; G.moonT=90; }
+    if(res.bonus==='limb'){ G.limbGoals++; }
+    burst(p.tx,p.ty,res.bonus==='limb'?'#39ff88':G.team.c1,res.bonus==='moon'?26:18);
+    addFloat(p.tx,p.ty-14,'+'+pts+(res.bonus?' ×2':''),res.bonus==='moon'?'#ffd34d':'#b6ffce');
+    if(res.bonus==='moon'){ showBanner('FULL MOON GOAL! 🌕','2× points — the dead rise tonight'); }
+    else if(res.bonus==='limb'){ showBanner('LIMB POP! 🧟','2× points — something came off'); }
+    else { showBanner('GOAL! 🥅','+'+pts+' points'); }
+    $('msg').textContent=res.bonus==='moon'?'Full Moon goal! The crowd goes wild.':(res.bonus==='limb'?'Limb pop! 2× points.':'GOAL! '+G.shooter+' buries it.');
+    sfxHorn(); sfxCrowd(); vibrate(12);
+  }else if(res.result==='save'){
+    G.lunge=14; G.lungeX=p.tx; G.shake=10;
+    addFloat(p.tx,p.ty-14,'SAVED!','#ff8a8a');
+    showBanner('SAVED! 🧤','The goalie got a piece of it');
+    $('msg').textContent='Saved! The goalie read it.';
+    sfxThud(); vibrate(30);
+  }else{
+    addFloat(p.tx,p.ty-14,'WIDE!','#cfe6ff');
+    $('msg').textContent='Wide! Low shot rating, corner gamble.';
+    sfxThud();
+  }
+  document.querySelectorAll('.zone').forEach(function(b){ b.disabled=false; });
+  if(G.shot>=SHOTS){ G.done=true; setTimeout(endShootout,900); }
+}
+function burst(x,y,color,n){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2, sp=1+Math.random()*3.2;
+    G.particles.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-1,life:34+Math.random()*20,color:color,size:2+Math.random()*3});
+  }
+}
+function addFloat(x,y,text,color){ G.floats.push({x:x,y:y,text:text,life:55,color:color}); }
+function showBanner(t1,t2){
+  $('banner1').textContent=t1; $('banner2').textContent=t2;
+  const b=$('banner'); b.classList.remove('hidden');
+  b.style.animation='none'; void b.offsetWidth; b.style.animation='';
+  G.bannerT=70;
+}
+
+/* ================= CANVAS LOOP ================= */
+function loop(ts){
+  if(!G) return;
+  const dt=lastT?Math.min(3,(ts-lastT)/16.7):1; lastT=ts;
+  /* goalie slide with bounce */
+  const minX=NET.x0, maxX=NET.x1-GOALIE_W;
+  G.gx+=G.gdir*goalieSpeed()*dt;
+  if(G.gx<minX){ G.gx=minX+(minX-G.gx); G.gdir=1; }
+  if(G.gx>maxX){ G.gx=maxX-(G.gx-maxX); G.gdir=-1; }
+  if(G.lunge>0) G.lunge--;
+  if(G.shake>0) G.shake*=0.85;
+  if(G.bannerT>0){ G.bannerT--; if(G.bannerT===0) $('banner').classList.add('hidden'); }
+  if(G.moonT>0) G.moonT--;
+  if(G.puck){
+    const p=G.puck, k=Math.min(1,(ts-p.t0)/p.dur);
+    p.x=p.x+(p.tx-p.x)*0.28; p.y=p.y+(p.ty-p.y)*0.28;
+    if(k>=1) finishShot();
+  }
+  /* particles + floats */
+  G.particles=G.particles.filter(function(pt){ pt.x+=pt.vx; pt.y+=pt.vy; pt.vy+=0.06; pt.life--; return pt.life>0; });
+  G.floats=G.floats.filter(function(f){ f.y-=0.7; f.life--; return f.life>0; });
+  shineX+=0.6; if(shineX>CW+160) shineX=-160;
+  draw();
+  if(!G.done||G.puck) raf=requestAnimationFrame(loop);
+  else if(G.done) raf=requestAnimationFrame(loop);
+}
+function draw(){
+  const a=G.arena;
+  ctx.save();
+  if(G.shake>0.5) ctx.translate((Math.random()-0.5)*G.shake,(Math.random()-0.5)*G.shake);
+  /* ice */
+  const ig=ctx.createLinearGradient(0,0,0,CH);
+  ig.addColorStop(0,a.ice[0]); ig.addColorStop(1,a.ice[1]);
+  ctx.fillStyle=ig; ctx.fillRect(-10,-10,CW+20,CH+20);
+  /* glossy moving shine */
+  const sg=ctx.createLinearGradient(shineX,0,shineX+120,0);
+  sg.addColorStop(0,'rgba(255,255,255,0)'); sg.addColorStop(0.5,'rgba(255,255,255,0.07)'); sg.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=sg; ctx.fillRect(0,0,CW,CH);
+  /* rink lines */
+  ctx.strokeStyle='rgba(255,255,255,0.16)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(0,300); ctx.lineTo(CW,300); ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,0.10)';
+  ctx.beginPath(); ctx.arc(190,300,44,0,7); ctx.stroke();
+  /* boards glow in team color */
+  ctx.strokeStyle=G.team.c1; ctx.lineWidth=4; ctx.globalAlpha=0.85;
+  ctx.strokeRect(4,4,CW-8,CH-8); ctx.globalAlpha=1;
+  /* net */
+  ctx.fillStyle='rgba(255,255,255,0.06)';
+  ctx.fillRect(NET.x0,NET.y0,NET.x1-NET.x0,NET.y1-NET.y0);
+  ctx.strokeStyle='rgba(255,255,255,0.35)'; ctx.lineWidth=1;
+  for(let x=NET.x0;x<=NET.x1;x+=13){ ctx.beginPath(); ctx.moveTo(x,NET.y0); ctx.lineTo(x,NET.y1); ctx.stroke(); }
+  for(let y=NET.y0;y<=NET.y1;y+=13){ ctx.beginPath(); ctx.moveTo(NET.x0,y); ctx.lineTo(NET.x1,y); ctx.stroke(); }
+  ctx.strokeStyle='#ff3b30'; ctx.lineWidth=5;
+  ctx.beginPath(); ctx.moveTo(NET.x0,NET.y0); ctx.lineTo(NET.x0,NET.y1); ctx.moveTo(NET.x1,NET.y0); ctx.lineTo(NET.x1,NET.y1); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(NET.x0-3,NET.y0); ctx.lineTo(NET.x1+3,NET.y0); ctx.stroke();
+  /* target zone rings (subtle pulse) */
+  const pulse=0.5+0.3*Math.sin(performance.now()/300);
+  ZONES.forEach(function(z,i){
+    ctx.strokeStyle='rgba(255,255,255,'+(0.25+0.2*pulse)+')'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(z.x,z.y,13,0,7); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.55)'; ctx.font='bold 11px system-ui'; ctx.textAlign='center';
+    ctx.fillText(String(i+1),z.x,z.y+4);
+  });
+  /* full moon visual */
+  if(G.moonT>0){
+    ctx.fillStyle='#ffd34d'; ctx.beginPath(); ctx.arc(330,52,26,0,7); ctx.fill();
+    ctx.fillStyle='rgba(255,211,77,0.25)'; ctx.beginPath(); ctx.arc(330,52,36,0,7); ctx.fill();
+    ctx.fillStyle='#e8b923'; ctx.beginPath(); ctx.arc(322,46,5,0,7); ctx.arc(338,58,4,0,7); ctx.fill();
+  }
+  /* goalie (zombie) */
+  const lx=G.lunge>0?Math.max(-26,Math.min(26,(G.lungeX-(G.gx+GOALIE_W/2))*0.4)):0;
+  const gx=G.gx+lx, gy=NET.y0+6;
+  ctx.fillStyle='#14141f';
+  ctx.beginPath(); ctx.roundRect(gx,gy,GOALIE_W,78,10); ctx.fill();
+  ctx.strokeStyle=a.glow; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle='#9db38a'; /* zombie skin */
+  ctx.beginPath(); ctx.arc(gx+GOALIE_W/2,gy+16,13,0,7); ctx.fill();
+  ctx.fillStyle='#39ff88'; /* glowing eyes */
+  ctx.beginPath(); ctx.arc(gx+GOALIE_W/2-5,gy+14,2.4,0,7); ctx.arc(gx+GOALIE_W/2+5,gy+14,2.4,0,7); ctx.fill();
+  ctx.fillStyle='#14141f';
+  ctx.fillRect(gx+8,gy+34,GOALIE_W-16,8); /* pads */
+  ctx.strokeStyle='#c8ccd4'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(gx+6,gy+40); ctx.lineTo(gx-8,gy+78); ctx.moveTo(gx+GOALIE_W-6,gy+40); ctx.lineTo(gx+GOALIE_W+8,gy+78); ctx.stroke();
+  /* shooter */
+  ctx.fillStyle=G.team.c1;
+  ctx.beginPath(); ctx.arc(190,352,13,0,7); ctx.fill();
+  ctx.fillStyle='#9db38a'; ctx.beginPath(); ctx.arc(190,350,10,0,7); ctx.fill();
+  ctx.fillStyle='#39ff88'; ctx.beginPath(); ctx.arc(186,348,2,0,7); ctx.arc(194,348,2,0,7); ctx.fill();
+  ctx.fillStyle=G.team.c1; ctx.beginPath(); ctx.roundRect(176,362,28,34,6); ctx.fill();
+  ctx.strokeStyle='#8a6d3b'; ctx.lineWidth=4;
+  ctx.beginPath(); ctx.moveTo(202,378); ctx.lineTo(222,398); ctx.stroke();
+  /* puck + trail */
+  if(G.puck){
+    const p=G.puck;
+    ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(190,338); ctx.lineTo(p.x,p.y); ctx.stroke();
+    ctx.fillStyle='#0a0a0a'; ctx.beginPath(); ctx.arc(p.x,p.y,8,0,7); ctx.fill();
+    ctx.strokeStyle='#e8e8e8'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(p.x,p.y,8,0,7); ctx.stroke();
+  }else{
+    ctx.fillStyle='#0a0a0a'; ctx.beginPath(); ctx.arc(190,338,8,0,7); ctx.fill();
+    ctx.strokeStyle='#e8e8e8'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(190,338,8,0,7); ctx.stroke();
+  }
+  /* particles */
+  G.particles.forEach(function(pt){
+    ctx.globalAlpha=Math.max(0,pt.life/40);
+    ctx.fillStyle=pt.color;
+    ctx.beginPath(); ctx.arc(pt.x,pt.y,pt.size,0,7); ctx.fill();
+  });
+  ctx.globalAlpha=1;
+  /* floating texts */
+  G.floats.forEach(function(f){
+    ctx.globalAlpha=Math.max(0,f.life/55);
+    ctx.fillStyle=f.color; ctx.font='900 17px system-ui'; ctx.textAlign='center';
+    ctx.fillText(f.text,f.x,f.y);
+  });
+  ctx.globalAlpha=1;
+  ctx.restore();
+}
+
+/* ================= RESULTS ================= */
+function endShootout(){
+  cancelAnimationFrame(raf);
+  const win=G.goals>=3;
+  const xpGain=xpForShootout(G.goals,G.points,G.goalie.xp);
+  const lvBefore=G.levelStart;
+  save.xp+=xpGain;
+  const lvAfter=level();
+  save.bestGoals=Math.max(save.bestGoals,G.goals);
+  save.bestPoints=Math.max(save.bestPoints,G.points);
+  save.totalGoals+=G.goals;
+  save.moonGoals+=G.moonGoals;
+  /* missions */
+  const hit=[];
+  if(!save.missions.m1&&G.goals>=3){ save.missions.m1=true; hit.push('Score 3 in one shootout'); }
+  if(!save.missions.m2&&G.moonGoals>0){ save.missions.m2=true; hit.push('Score a Full Moon goal'); }
+  if(win){ save.winsRow++; } else { save.winsRow=0; }
+  if(!save.missions.m3&&save.winsRow>=2){ save.missions.m3=true; hit.push('Win 2 shootouts in a row'); }
+  /* daily streak */
+  let streakLine='';
+  if(G.isDaily){
+    const r=nextStreak(save.lastDaily,todayStr(),save.streak);
+    save.streak=r.streak; save.lastDaily=todayStr();
+    streakLine='🔥 Daily shootout done — streak is now '+save.streak+' day'+(save.streak===1?'':'s')+'!';
+  }else{
+    streakLine='Extra run — streak stays at '+save.streak+'. Your next daily shootout is tomorrow.';
+  }
+  persist();
+  $('resTitle').textContent=win?'YOU WIN! 🏆':'SHOOTOUT OVER';
+  $('resGoals').textContent=G.goals+' / '+SHOTS+' goals';
+  $('resPoints').textContent=G.points+' points · '+G.shooter+' ('+G.team.id+')';
+  $('resXp').innerHTML='XP gained: <b>+'+xpGain+'</b> · Level '+lvBefore+' → '+lvAfter+
+    (lvAfter>lvBefore?' · <b style="color:#39ff88">LEVEL UP! 🎉</b>':'')+
+    (lvAfter>lvBefore?'<br>New unlocks: check the menu for goalies, arenas and shooters.':'');
+  $('resMissions').innerHTML=hit.length?('✅ Mission'+(hit.length>1?'s':'')+' complete: '+hit.join(' · ')):'No new missions this run.';
+  $('resStreak').textContent=streakLine;
+  show('results');
+}
+
+/* ================= WIRING ================= */
+function updateMuteBtn(){
+  $('muteBtn').textContent=save.muted?'🔇 Muted':'🔊 Sound on';
+}
+document.querySelectorAll('.zone').forEach(function(z){
+  z.addEventListener('click',function(){ shoot(+z.dataset.z); });
+});
+$('backMenu').onclick=function(){ sfxClick(); renderMenu(); show('menu'); };
+$('quitBtn').onclick=function(){ sfxClick(); cancelAnimationFrame(raf); G=null; renderMenu(); show('menu'); };
+$('muteBtn').onclick=function(){ save.muted=!save.muted; persist(); updateMuteBtn(); if(!save.muted) sfxClick(); };
+$('againBtn').onclick=function(){ sfxClick(); startShootout(); };
+$('changeBtn').onclick=function(){ sfxClick(); renderShooters(); show('shooters'); };
+$('menuBtn').onclick=function(){ sfxClick(); renderMenu(); show('menu'); };
+
+/* ================= INIT ================= */
+if(typeof document!=='undefined'&&document.getElementById&&document.body){
+  renderMenu();
+  show('menu');
+}
+</script>
+</body>
+</html>
