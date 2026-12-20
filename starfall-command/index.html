@@ -331,7 +331,7 @@ function teamColor(team){ return factionDef(team).colors; }
 const BUILDABLE = ["depot","barracks","factory","turret"];
 const DIFFS = {
   easy:   {label:"Easy",   aiIncome:4.2, firstWave:190, waveGap:122, waveBase:2, defenderCap:4},
-  normal: {label:"Normal", aiIncome:6.2, firstWave:125, waveGap:88,  waveBase:4, defenderCap:6},
+  normal: {label:"Normal", aiIncome:6.2, firstWave:160, waveGap:88,  waveBase:4, defenderCap:6, firstWaveCap:4},
   hard:   {label:"Hard",   aiIncome:9.0,firstWave:95,  waveGap:68,  waveBase:5, defenderCap:8},
 };
 /* counter table: attacker type -> {armor class: multiplier} */
@@ -937,7 +937,8 @@ function launchWave(){
   const ai=G.ai;
   ai.waveNum++; ai.warned=false;
   ai.waveTimer=Math.max(46,G.diff.waveGap-ai.waveNum*4);
-  const want=Math.min(18,G.diff.waveBase+ai.waveNum*2);
+  let want=Math.min(18,G.diff.waveBase+ai.waveNum*2);
+  if(ai.waveNum===1&&G.diff.firstWaveCap) want=Math.min(want,G.diff.firstWaveCap); /* softened Normal wave 1 (Mike, 2026-12-20) */
   let attackers=G.units.filter(u=>u.team===ENEMY&&!u.dead&&u.role==="attacker"&&u.type!=="worker");
   /* top up instantly if production fell behind, so waves always threaten */
   const barracks=G.buildings.find(b=>b.team===ENEMY&&b.type==="barracks"&&!b.dead);
@@ -956,7 +957,7 @@ function launchWave(){
     u.tx=target.x+rand(-70,70); u.ty=target.y+rand(-70,70); u.home={x:u.tx,y:u.ty};
   });
   G.stats.waves=ai.waveNum;
-  showAlert("🚨 Wave "+ai.waveNum+" incoming — "+attackers.length+" hostiles!",""); sndAlert();
+  showAlert("🚨 Wave "+ai.waveNum+" incoming — "+Math.min(attackers.length,want)+" hostiles!",""); sndAlert();
 }
 
 function updateGame(dt){
