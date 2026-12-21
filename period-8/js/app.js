@@ -128,7 +128,7 @@ const CO_LINES = ['8:00. The last bell never rang.', 'The hallway outside Room 8
 const CO_WINTER = ['December. The last bell never rang.', 'The hallway is dressed for Winter Break.', 'If anything is different, turn back.', 'Eight normal loops in a row, and you can go home.'];
 let coTimers = [], coActive = false, coBellRung = false;
 function coldOpen() {
-  coActive = true; coBellRung = false; $('#hud').classList.add('cold'); $('#coldopen').hidden = false; const line = $('#coLine');
+  coActive = true; coBellRung = false; $('#hud').classList.add('cold'); $('#coldopen').hidden = false; const line = $('#coLine'); const coLoop = $('#coLoop'); if (coLoop) coLoop.textContent = LK ? LK.statusText() : '';
   if (sfx.audioReady()) { sfx.bell(1.6); coBellRung = true; }
   (run?.pack === 'winter' ? CO_WINTER : CO_LINES).forEach((txt, i) => { coTimers.push(setTimeout(() => { line.classList.remove('on'); coTimers.push(setTimeout(() => { line.textContent = txt; line.classList.add('on'); }, 180)); }, i * 1500)); });
   coTimers.push(setTimeout(() => endColdOpen(), 6200));

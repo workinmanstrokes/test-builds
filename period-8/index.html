@@ -34,13 +34,13 @@
     <button id="locker" class="locker" aria-label="Your locker: stickers and flashlight colours"><span class="lk-door"><i class="lk-vent"></i><span id="lkStickers" class="lk-stickers"></span><i class="lk-handle"></i></span><small>Your locker</small></button>
     <div class="menu">
       <p id="endingCount" class="dim"></p>
+      <div id="loopkitBar"></div>
       <div class="menu-row">
         <button class="btn" id="btnClip">Clip mode</button>
         <button class="btn" id="btnEndings">Notebook</button>
         <button class="btn sq" id="btnTitleSettings" aria-label="Settings">⚙</button>
       </div>
       <button class="btn" id="btnDaily">📅 Daily hallway — today's seeded run</button>
-      <div id="loopkitBar"></div>
       <button class="btn winter" id="btnWinter">Winter Break</button>
       <button class="btn" id="btnClassic" hidden>Classic hallway</button>
       <button class="btn" id="btnNew" hidden>New run</button>
@@ -81,7 +81,7 @@
     <div class="row col"><button class="btn primary" id="btnEndAgain">Play again</button><button class="btn" id="btnEndShot">Save picture</button><button class="btn" id="btnEndTitle">Title</button></div>
   </section>
 
-  <div id="coldopen" class="coldopen" hidden><p id="coLine" class="co-line"></p><button id="coSkip" class="btn co-skip">Skip ›</button></div>
+  <div id="coldopen" class="coldopen" hidden><div id="coLoop" class="co-loop" role="status"></div><p id="coLine" class="co-line"></p><button id="coSkip" class="btn co-skip">Skip ›</button></div>
   <div id="big" class="bigtext"></div>
   <canvas id="scare" class="scare" hidden></canvas>
   <div id="flash" class="flash"></div>

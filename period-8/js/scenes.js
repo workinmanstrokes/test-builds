@@ -181,8 +181,9 @@ function hallRight(P, S) { // face 1 (x 1000-2000): fountain, bulletin board, cl
   P.rect(1840, 452, 80, 20, '#c9a64a', INK, 1.5); P.text('E. HARLOW 1958', 1880, 462, 9.5, INK, 'center', 'Georgia, serif', 700);
   // extinguisher cabinet
   P.at('ext').rect(1866, 572, 92, 176, '#f3efe6', INK, 2.5);
-  c.save(); if (S.extinguisher === 'upside') { c.translate(1912, 660); c.rotate(Math.PI); c.translate(-1912, -660); }
-  P.rect(1890, 610, 44, 120, '#c7362c', INK, 2); P.rect(1902, 590, 20, 20, '#333', INK, 1.5); P.line(1922, 596, 1944, 600, 3); P.rect(1898, 640, 28, 30, '#f4eed6', INK, 1); c.restore();
+  if (S.extinguisher !== 'gone') { c.save(); if (S.extinguisher === 'upside') { c.translate(1912, 660); c.rotate(Math.PI); c.translate(-1912, -660); }
+  P.rect(1890, 610, 44, 120, '#c7362c', INK, 2); P.rect(1902, 590, 20, 20, '#333', INK, 1.5); P.line(1922, 596, 1944, 600, 3); P.rect(1898, 640, 28, 30, '#f4eed6', INK, 1); c.restore(); }
+  else { c.save(); c.globalAlpha = 0.35; P.rect(1890, 610, 44, 120, '#8d8574', null); c.restore(); P.line(1902, 590, 1922, 590, 3); } // empty cabinet, hook + dust outline
   c.save(); c.globalAlpha = 0.2; P.line(1872, 740, 1950, 580, 4, '#fff'); c.restore();
 }
 
@@ -218,7 +219,7 @@ function hallLeft(P, S) { // face 3 (x 3000-4000): lockers, trophy case, window 
   frameBox(P.at('win'), wx, wy, ww, wh, S.tree === 'snow' ? '#dfe6ec' : C.sky, '#f3efe6', 10);
   c.save(); c.beginPath(); c.rect(wx, wy, ww, wh); c.clip();
   P.rect(wx, wy + wh * 0.72, ww, wh * 0.3, S.tree === 'snow' ? '#f7f9fb' : '#8aa864', null);
-  if (S.tree !== 'none') { P.rect(wx + 100, wy + 120, 20, 70, '#6b4a2a', INK, 2); if (S.tree === 'snow') { for (const [a, l] of [[-0.6, 55], [-1.3, 60], [-2.2, 52]]) P.line(wx + 110, wy + 135, wx + 110 + Math.cos(a) * l, wy + 135 + Math.sin(a) * l, 3); }
+  if (S.tree !== 'none') { P.rect(wx + 100, wy + 120, 20, 70, '#6b4a2a', INK, 2); if (S.tree === 'snow' || S.tree === 'bare') { for (const [a, l] of [[-0.6, 55], [-1.3, 60], [-2.2, 52], [-1.8, 44], [-0.2, 40]]) P.line(wx + 110, wy + 135, wx + 110 + Math.cos(a) * l, wy + 135 + Math.sin(a) * l, 3); if (S.tree === 'bare') for (let i = 0; i < 14; i++) P.ellipse(wx + 40 + P.r() * 150, wy + wh - 26 + P.r() * 14, 7, 3, '#c4572a', null); }
     else for (const [x, y, r, col] of [[0, 0, 55, '#d07a2c'], [-38, 22, 38, '#c4572a'], [40, 18, 40, '#e0a03a']]) P.circle(wx + 110 + x, wy + 92 + y, r, col, INK, 2); }
   else P.rect(wx + 98, wy + 170, 24, 18, '#6b4a2a', INK, 2);
   if (S.tree === 'snow') { c.fillStyle = '#fff'; for (let i = 0; i < 40; i++) { c.beginPath(); c.arc(wx + P.r() * ww, wy + P.r() * wh, 2 + P.r() * 2, 0, 7); c.fill(); } }
@@ -265,6 +266,7 @@ function classFront(P, S) { // face 0: clock, chalkboard, teacher desk
   c.save(); c.globalAlpha = 0.035; for (let i = 0; i < 14; i++) P.line(140 + P.r() * 700, 240 + P.r() * 300, 160 + P.r() * 700, 240 + P.r() * 300, 20, '#fff', 1); c.restore();
   P.at('chalktext');
   if (S.board === 'repeat') { for (let i = 0; i < 7; i++) P.chalk('I will stay after class.', 160, 262 + i * 42, 28); }
+  else if (S.board === 'names') { P.chalk('STAYED AFTER:', 160, 262, 40); ['E. HARLOW', 'M. ALVAREZ', 'THE QUIET KID', 'YOU'].forEach((n, i) => P.chalk((i + 1) + '. ' + n, 190, 330 + i * 52, i === 3 ? 44 : 34)); }
   else {
     // Wrong date chalked large across the top of the board (readability rework 2026-11-27);
     // the dated corner entry stays, circled, as the first tell.
@@ -327,7 +329,7 @@ function classBack(P, S) { // face 2: chart, map, students (they face the board,
   const cols = ['#f2c7c0', '#cfe3ef', '#f3e3a1', '#d6e9c9'];
   for (let i = 0; i < 24; i++) { const x = 2072 + (i % 8) * 37, y = 192 + Math.floor(i / 8) * 58; P.rect(x, y, 33, 52, cols[(i * 7) % 4], INK, 1.2); P.text(S.chart === 'eights' ? '8' : sym[i], x + 16.5, y + 24, 15, INK, 'center', 'system-ui, sans-serif', 800); P.text(S.chart === 'eights' ? '8' : String(i + 1), x + 6, y + 8, 7, INK, 'left', 'system-ui, sans-serif', 600); }
   frameBox(P.at('map'), 2620, 150, 320, 230, '#9cc6dc', '#ddd2b4', 6);
-  c.save(); if (S.map === 'flipped') { c.translate(2780 * 2, 0); c.scale(-1, 1); }
+  c.save(); if (S.map === 'flipped') { c.translate(2780 * 2, 0); c.scale(-1, 1); } else if (S.map === 'upside') { c.translate(2780, 265); c.rotate(Math.PI); c.translate(-2780, -265); }
   for (const [x, y, rx, ry, a] of [[2680, 220, 40, 32, 0.4], [2700, 300, 24, 40, 0.2], [2790, 210, 36, 22, -0.2], [2800, 290, 30, 46, 0.1], [2880, 230, 44, 30, 0.3], [2900, 330, 22, 16, 0]]) P.at('cont' + x).ellipse(x, y, rx, ry, '#d9c27a', INK, 2, a);
   c.restore(); P.text('OUR WORLD', 2780, 168, 16, '#2e3a5a', 'center', HAND, 900);
   KIDS.slice(0, 4).forEach((k, i) => student(P, i, k[0], k[1], k[2], k[3], k[4], k[5], S));

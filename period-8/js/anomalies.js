@@ -56,6 +56,15 @@ export const ANOMALIES = [
   { id: 'door_face', scene: 'class', tier: 2, kind: 'over', name: 'A face in the door window', region: [3130, 310, 80, 170], s: { doorFace: true } },
   { id: 'backpack_breathe', scene: 'class', tier: 3, kind: 'over', motion: true, name: 'The backpack was breathing', region: [3385, 290, 110, 170], s: { backpack: true }, readability: { status: 'keep', note: 'Readability pass 2026-11-15: keep. Motion tell (breathing) on a showcase anomaly; movement carries the spot.' } },
   { id: 'poster_dear', scene: 'class', tier: 2, kind: 'hard', name: 'The READ poster said DEAR', region: [3680, 170, 150, 210], s: { poster: 'DEAR' } },
+  // ---- content-depth set (2026-12-21, Lab lift): fresh tells reusing readable props, whole-prop changes only
+  { id: 'poster_found', scene: 'hall', tier: 2, kind: 'easy', name: '"Lost & Found" became "Found & Lost"', region: [1388, 298, 92, 160], s: { posters: ['SCIENCE|FAIR', 'BE|KIND', 'FOUND &|LOST'] } },
+  { id: 'banner_stay', scene: 'hall', tier: 2, kind: 'easy', name: 'The banner said STAY HORNETS!', region: [2390, 380, 220, 100], s: { banner: 'STAY HORNETS!' } },
+  { id: 'plaque_infinity', scene: 'hall', tier: 2, kind: 'hard', name: 'The door said Room \u221e', region: [1712, 336, 88, 108], s: { plaque: '\u221e' } },
+  { id: 'tree_bare', scene: 'hall', tier: 2, kind: 'easy', name: 'The courtyard tree had lost every leaf', region: [3730, 210, 240, 270], s: { tree: 'bare' } },
+  { id: 'extinguisher_gone', scene: 'hall', tier: 2, kind: 'hard', name: 'The fire extinguisher was gone', region: [1860, 565, 105, 190], s: { extinguisher: 'gone' } },
+  { id: 'board_names', scene: 'class', tier: 2, kind: 'hard', name: 'The board listed everyone who stayed', region: [110, 210, 780, 360], s: { board: 'names' } },
+  { id: 'map_upside', scene: 'class', tier: 2, kind: 'easy', name: 'The world map hung upside down', region: [2615, 145, 330, 240], s: { map: 'upside' } },
+  { id: 'poster_dread', scene: 'class', tier: 2, kind: 'easy', name: 'The READ poster said DREAD', region: [3680, 170, 150, 210], s: { poster: 'DREAD' } },
   // ---- rare (secret ending)
   { id: 'hall_pass', scene: 'hall', tier: 3, kind: 'hard', rare: true, name: 'A golden hall pass was taped to a locker', region: [3140, 396, 62, 50], s: { hallPass: true }, readability: { status: 'keep', note: 'Readability pass 2026-11-15: keep. Rare by design — the secret-ending trigger (62x50). Hard to spot on purpose; not a readability failure.' } },
   // ---- Winter Break (hallway only). Excluded from COMMON so the classic sampler never draws them.
