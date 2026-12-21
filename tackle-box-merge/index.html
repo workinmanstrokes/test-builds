@@ -108,9 +108,9 @@
 
 <div id="controls">
   <button id="spawn">🧰 TAP TACKLE BOX<br><small style="font-size:11px;font-weight:700">free spawn · no timer</small></button>
-  <button class="chainbtn" data-chain="lure"><span class="big">🪝</span>Lure<br>🪙4</button>
-  <button class="chainbtn" data-chain="bait"><span class="big">🪱</span>Bait<br>🪙4</button>
-  <button class="chainbtn" data-chain="gear"><span class="big">🔴</span>Gear<br>🪙4</button>
+  <button class="chainbtn" data-chain="lure"><span class="big">🪝</span>Lure<br><span class="cost">🪙4</span></button>
+  <button class="chainbtn" data-chain="bait"><span class="big">🪱</span>Bait<br><span class="cost">🪙4</span></button>
+  <button class="chainbtn" data-chain="gear"><span class="big">🔴</span>Gear<br><span class="cost">🪙4</span></button>
 </div>
 <div id="selbar">
   <div id="selinfo">Drag two matching items together — or tap one, then its twin.</div>
@@ -204,7 +204,7 @@ function freshState(){
   board[23]={c:'bait',t:1}; board[24]={c:'bait',t:1};
   board[30]={c:'gear',t:1}; board[31]={c:'lure',t:1}; board[38]={c:'bait',t:1};
   return {board,coins:30,stars:0,totalOrders:0,merges:0,highestTier:1,spawns:0,
-    species:[],dock:0,completedDaily:{},bonusDone:0,tierMilestones:[],startedAt:Date.now()};
+    species:[],dock:0,completedDaily:{},bonusDone:0,tierMilestones:[],albumMilestones:[],startedAt:Date.now()};
 }
 let S=load();
 function load(){
@@ -251,24 +251,54 @@ const $=id=>document.getElementById(id);
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');
   clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600);}
 function emptyCells(){const a=[];S.board.forEach((it,i)=>{if(!it)a.push(i);});return a;}
-function sellValue(it){return Math.pow(2,it.t-1)*3;}
+function sellValue(it){const base=Math.pow(2,it.t-1)*3;
+  return S.dock>=3?Math.ceil(base*1.25):base;} // dock perk @3 pieces: sell +25%
+/* ===== Day-two depth: dock-piece effects + album milestones =====
+   Dock perks are derived from S.dock (no save migration); album milestone
+   claims persist in S.albumMilestones (old saves default to [] via freshState). */
+const DOCK_PERKS=[
+  {at:3,icon:'♻️',text:'Bench: selling pays +25%'},
+  {at:6,icon:'🎣',text:'Rod rack: chosen-chain spawn costs 🪙2 (was 🪙4)'},
+  {at:9,icon:'💡',text:'String lights: orders pay +25% coins'},
+  {at:12,icon:'🏆',text:'Dock restored: free spawns are Tier 2 25% of the time'}];
+const ALBUM_MILESTONES=[
+  {n:6,coins:60,stars:0},{n:12,coins:0,stars:5},
+  {n:18,coins:150,stars:0},{n:24,coins:300,stars:15}];
+function chainCost(){return S.dock>=6?2:4;}
+function orderCoins(order){return S.dock>=9?Math.round(order.coins*1.25):order.coins;}
+function spawnTier2Chance(){return S.dock>=12?0.25:(S.highestTier>=3?0.10:0);}
+function activePerkText(){const on=DOCK_PERKS.filter(p=>S.dock>=p.at);
+  return on.length?' · '+on.map(p=>p.icon).join(''):'';}
+function checkAlbumMilestones(){
+  if(!Array.isArray(S.albumMilestones))S.albumMilestones=[];
+  const granted=[];
+  ALBUM_MILESTONES.forEach(m=>{
+    if(S.species.length>=m.n&&!S.albumMilestones.includes(m.n)){
+      S.albumMilestones.push(m.n);S.coins+=m.coins;S.stars+=m.stars;granted.push(m);}});
+  if(granted.length){save();
+    const msg=granted.map(m=>'📖 Album '+m.n+'/24 milestone: '+
+      [m.coins?' +🪙'+m.coins:'',m.stars?' +⭐'+m.stars:''].join('')).join(' · ');
+    setTimeout(()=>toast(msg),1100);}
+  return granted;
+}
 
 function spawn(chain){
   const now=Date.now(); if(now-lastSpawn<300)return false;
   const empty=emptyCells();
   if(!empty.length){toast('Board full! Merge a pair or tap an item → ♻️ Sell.');render();return false;}
-  if(chain){ if(S.coins<4){toast('Need 🪙4 for a chosen chain — the tackle box is free!');return false;} S.coins-=4; }
+  if(chain){ const cost=chainCost(); if(S.coins<cost){toast('Need 🪙'+cost+' for a chosen chain — the tackle box is free!');return false;} S.coins-=cost; }
   lastSpawn=now;
   const c=chain||CHAIN_KEYS[Math.floor(Math.random()*3)];
-  const t=(S.highestTier>=3&&Math.random()<0.10)?2:1;
+  const t=(Math.random()<spawnTier2Chance())?2:1;
   const idx=empty[Math.floor(Math.random()*empty.length)];
   S.board[idx]={c,t};S.spawns++;save();render(idx);return true;
 }
 function unlockNextSpecies(why){
   const next=SPECIES.find(s=>!S.species.includes(s));
   if(!next)return null;
-  S.species.push(next);
+  S.species.push(next);save();
   toast('🐟 New species: '+next+'! Album '+S.species.length+'/24'+(why?' ('+why+')':''));
+  checkAlbumMilestones();
   return next;
 }
 function mergeCells(a,b){ // merge a onto b; returns true if merged
@@ -301,15 +331,18 @@ function sellSelected(){
 function claimOrder(order){
   if(!orderReady(order))return false;
   qualifying(order).slice(0,order.qty).forEach(i=>{S.board[i]=null;});
-  S.coins+=order.coins;S.stars+=order.stars;S.totalOrders++;selected=-1;
+  const paid=orderCoins(order);
+  S.coins+=paid;S.stars+=order.stars;S.totalOrders++;selected=-1;
   if(order.bonus){S.bonusDone++;}
   else{const today=loopKit.today();(S.completedDaily[today]=S.completedDaily[today]||[]).push(order.id);
     const r=loopKit.recordResult(S.totalOrders,{daily:true});
     if(r.firstToday)setTimeout(()=>toast('🔥 '+r.streak+'-day daily streak!'),900);}
   let dockMsg='';
-  if(S.dock<DOCK_PIECES.length){S.dock++;dockMsg=' Dock: '+DOCK_PIECES[S.dock-1][0]+' added ('+Math.round(S.dock/12*100)+'%)!';}
+  if(S.dock<DOCK_PIECES.length){S.dock++;dockMsg=' Dock: '+DOCK_PIECES[S.dock-1][0]+' added ('+Math.round(S.dock/12*100)+'%)!';
+    const perk=DOCK_PERKS.find(p=>p.at===S.dock);
+    if(perk)dockMsg+=' New perk — '+perk.text+'!';}
   save();render();
-  toast('⭐ Order filled! +🪙'+order.coins+' +⭐'+order.stars+'.'+dockMsg);
+  toast('⭐ Order filled! +🪙'+paid+' +⭐'+order.stars+'.'+dockMsg);
   setTimeout(()=>{unlockNextSpecies('order filled');render();},450);
   return true;
 }
@@ -330,7 +363,7 @@ function mergeableSet(){
 function nextGoalText(){
   const orders=activeOrders();
   const ready=orders.find(orderReady);
-  if(ready)return '✅ An order is ready — tap Fill it for ⭐'+ready.stars+' + 🪙'+ready.coins+'!';
+  if(ready)return '✅ An order is ready — tap Fill it for ⭐'+ready.stars+' + 🪙'+orderCoins(ready)+'!';
   if(S.merges===0)return '👆 Drag one glowing lure onto its twin — first merge in seconds!';
   const o=orders[0],have=qualifying(o).length;
   const need=o.qty-have;
@@ -359,7 +392,8 @@ function render(popIdx){
     el.style.left=p[2]+'%';el.style.top=p[3]+'%';dock.appendChild(el);
   });
   const pct=Math.round(S.dock/DOCK_PIECES.length*100);
-  $('dock-label').textContent='🏖️ Dock '+pct+'%'+(S.dock<12?' · next: '+DOCK_PIECES[S.dock][0]:' · restored! 🎉');
+  $('dock-label').textContent='🏖️ Dock '+pct+'%'+(S.dock<12?' · next: '+DOCK_PIECES[S.dock][0]:' · restored! 🎉')+activePerkText();
+  document.querySelectorAll('.chainbtn .cost').forEach(el=>{el.textContent='🪙'+chainCost();});
   $('dock-fill').style.width=pct+'%';
   // orders
   const today=loopKit.today(),done=(S.completedDaily[today]||[]).length;
@@ -373,7 +407,7 @@ function render(popIdx){
     return '<div class="order'+(ready?' ready':'')+'">'+
       '<div class="fish">'+SPECIES_EMO[spIdx]+' '+SPECIES[spIdx]+'</div>'+
       '<div class="req">'+ch.tiers[o.tier-1][1]+' '+ch.label+' T'+o.tier+'+ ×'+o.qty+' ('+have+'/'+o.qty+')</div>'+
-      '<div class="rew">⭐'+o.stars+' · 🪙'+o.coins+' · dock</div>'+
+      '<div class="rew">⭐'+o.stars+' · 🪙'+orderCoins(o)+(S.dock>=9?' (+25%)':'')+' · dock</div>'+
       '<button data-order="'+i+'" '+(ready?'':'disabled')+'>'+(ready?'Fill it! 🎣':'Need items')+'</button></div>';
   }).join('');
   $('orders').querySelectorAll('button[data-order]').forEach(btn=>{
@@ -416,7 +450,14 @@ function renderAlbum(){
   $('ladder').innerHTML=CHAIN_KEYS.map(k=>{
     const ch=CHAINS[k];
     return '<div>'+ch.tiers.map((t,i)=>t[1]+' <b>T'+(i+1)+'</b> '+t[0]).join(' → ')+'</div>';
-  }).join('')+'<div style="margin-top:6px">How: tap 🧰 to spawn free · merge twins up to T8 · fill daily orders for ⭐🪙, dock pieces & new species · sell clogged items ♻️ · no energy timer, ever.</div>';
+  }).join('')
+  +'<div style="margin-top:8px"><b>📖 Album milestones</b><br>'+ALBUM_MILESTONES.map(m=>{
+      const got=Array.isArray(S.albumMilestones)&&S.albumMilestones.includes(m.n);
+      return (got?'✅':'⬜')+' '+m.n+'/24 species → '+(m.coins?'🪙'+m.coins+' ':'')+(m.stars?'⭐'+m.stars:'');
+    }).join('<br>')+'</div>'
+  +'<div style="margin-top:8px"><b>🏖️ Dock perks</b> ('+S.dock+'/12 pieces)<br>'+DOCK_PERKS.map(p=>
+      (S.dock>=p.at?'✅ ':'🔒 '+p.at+' pieces — ')+p.icon+' '+p.text).join('<br>')+'</div>'
+  +'<div style="margin-top:6px">How: tap 🧰 to spawn free · merge twins up to T8 · fill daily orders for ⭐🪙, dock pieces & new species · sell clogged items ♻️ · no energy timer, ever.</div>';
 }
 
 /* ===== Input: drag + tap-tap ===== */
@@ -466,11 +507,13 @@ $('reset').addEventListener('click',()=>{
 });
 
 render();
+checkAlbumMilestones();render();
 if(S.merges===0)setTimeout(()=>toast('👆 Drag one glowing lure onto its twin!'),400);
 
 /* Test hooks */
 window.TBM={get state(){return S;},loopKit,spawn,mergeCells,moveOrSwap,sellSelected,claimOrder,
-  activeOrders,dailyOrders,bonusOrder,orderReady,emptyCells,render,
+  activeOrders,dailyOrders,bonusOrder,orderReady,emptyCells,render,sellValue,chainCost,orderCoins,
+  spawnTier2Chance,checkAlbumMilestones,unlockNextSpecies,DOCK_PERKS,ALBUM_MILESTONES,
   select(i){selected=i;render();},
   resetForTest(){try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem('tackle-box-merge.loopkit.v1');}catch(e){}
     S=freshState();selected=-1;save();render();}};
