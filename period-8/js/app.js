@@ -60,7 +60,7 @@ function title() {
   show('#title'); view.enabled = false; closeModal(); P8.gameplay(false); endColdOpen(true);
   const season = seasonOn();
   document.body.classList.toggle('season-winter', season);
-  const icon = document.querySelector('link[rel="icon"]'); if (icon) icon.href = season ? 'icon-winter.png' : 'icon.png';
+  const icon = document.querySelector('link[rel="icon"]'); if (icon) icon.href = season ? 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2212%22 fill=%22%230a090c%22/%3E%3Ctext x=%2232%22 y=%2244%22 font-size=%2236%22 font-family=%22sans-serif%22 font-weight=%22900%22 fill=%22%23f2c94c%22 text-anchor=%22middle%22%3E8%3C/text%3E%3Ctext x=%2250%22 y=%2220%22 font-size=%2218%22 fill=%22%23bfe3ff%22 text-anchor=%22middle%22%3E%E2%9D%84%3C/text%3E%3C/svg%3E' : 'icon.png';
   $('#tagline').textContent = season ? 'Winter Break · Dec 1 to Jan 6' : 'an after-school anomaly game';
   // live title: Room 8's door with light flickering behind its window (titleDoor), slow idle drift in frame()
   view.setScene({ ...G.stateFor({ scene: 'hall', anomaly: null, pack: season ? 'winter' : null }), titleDoor: true }, { camX: 1640 }); view.dim = 0.35; view.camY = 470; view.clampY();
@@ -313,7 +313,7 @@ function settings() {
     ${ad.privacyRequired ? '<button class="btn" id="sPriv">Privacy options</button>' : ''}
     <a class="btn" href="${PRIVACY_URL}" target="_blank" rel="noopener">Privacy policy</a>
     <button class="btn danger" id="sReset">Reset progress</button>
-    <p class="dim">Period 8 v0.2.0 · Diddlerrr · Rewarded ads only, never forced.</p>
+    <p class="dim">Period 8 v0.2.1 · Diddlerrr · Rewarded ads only, never forced.</p>
     <div class="row"><button class="btn primary" id="mClose">Done</button></div>`);
   $('#sScare').value = s.scares;
   $('#sSound').onchange = e => { s.sound = e.target.checked; sfx.setMuted(!s.sound); persist(); };
