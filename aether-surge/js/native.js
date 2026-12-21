@@ -10,6 +10,7 @@ var AD={bannerId:CFG.bannerId,rewardId:CFG.rewardId,isTesting:CFG.isTesting!==fa
 var hooks={};
 // Ads only load after Google UMP consent says they may (GDPR/EEA). bannerWanted remembers show/hide calls made before then.
 var adsOK=false,bannerWanted=false,bannerUp=false,privacyRequired=false;
+var consentKnown=false,consentBusy=false;
 var lastHap=0;
 function haptic(style){
   if(!isNative||!Plugins.Haptics)return;
@@ -36,7 +37,7 @@ function init(h){
   try{if(Plugins.AdMob)startAds();}catch(e){}
   try{if(Plugins.App){
     Plugins.App.addListener("backButton",function(){if(hooks.onBack)hooks.onBack();});
-    Plugins.App.addListener("appStateChange",function(st){if(!st.isActive&&hooks.onBackground)hooks.onBackground();});
+    Plugins.App.addListener("appStateChange",function(st){if(st.isActive)startAds();else if(hooks.onBackground)hooks.onBackground();});
   }}catch(e){}
   // keep menu buttons clear of the banner at its real (adaptive) height, not a guessed 60px
   try{if(Plugins.AdMob&&Plugins.AdMob.addListener)Plugins.AdMob.addListener("bannerAdSizeChanged",function(sz){var h=sz&&+sz.height;if(h>0&&h<200)document.documentElement.style.setProperty("--adh",Math.ceil(h)+"px");});}catch(e){}
@@ -45,20 +46,23 @@ function enableAds(){
   adsOK=true;loadReward();if(bannerWanted)showBanner();
 }
 function afterConsent(info){
+  consentKnown=true;
   privacyRequired=!!(info&&info.privacyOptionsRequirementStatus==="REQUIRED");
   if(hooks.onPrivacy)hooks.onPrivacy(privacyRequired);
   // canRequestAds is false only when the user is in a consent region and hasn't answered; no ads then.
-  if(!info||info.canRequestAds!==false)enableAds();
+  if(info&&info.canRequestAds!==false)enableAds();
 }
+// If the consent check fails (offline, for example) no ads load; it is asked again when the player comes back to the app.
 function startAds(){
   var A=Plugins.AdMob;
-  A.initialize({initializeForTesting:AD.isTesting,tagForUnderAgeOfConsent:false}).then(function(){
-    if(!A.requestConsentInfo){enableAds();return;}
+  if(!A||consentKnown||consentBusy)return;
+  consentBusy=true;
+  A.initialize({initializeForTesting:AD.isTesting,tagForUnderAgeOfConsent:false,maxAdContentRating:"Teen"}).then(function(){
     return A.requestConsentInfo({tagForUnderAgeOfConsent:false}).then(function(info){
       if(info&&info.status==="REQUIRED"&&info.isConsentFormAvailable)return A.showConsentForm().then(afterConsent,function(){afterConsent(info);});
       afterConsent(info);
     });
-  }).catch(function(){enableAds();});
+  }).catch(function(){}).then(function(){consentBusy=false;});
 }
 function showPrivacyOptions(){
   if(!isNative||!Plugins.AdMob||!Plugins.AdMob.showPrivacyOptionsForm)return;

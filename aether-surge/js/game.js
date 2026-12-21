@@ -48,7 +48,7 @@ function addShard(x,y,v){
     var best=0,bd=1e18;for(var k=0;k<G.sCount;k++){var s=SH[k],dx=s.x-x,dy=s.y-y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=k;}}
     var m=SH[best];m.v+=v;m.tier=tierOf(m.v);return;
   }
-  var s2=SH[G.sCount++];s2.x=x;s2.y=y;s2.v=v;s2.tier=tierOf(v);s2.mag=false;
+  var s2=SH[G.sCount++];s2.x=x;s2.y=y;s2.v=v;s2.tier=tierOf(v);s2.mag=false;s2.age=0;
 }
 
 /* ---------------- spatial grid (uniform, centred on player) ---------------- */
@@ -324,7 +324,7 @@ function killE(e){
   }
   G.cam.sh=Math.min(0.3,G.cam.sh+0.04);
 }
-function vacuum(){for(var k=0;k<G.sCount;k++)SH[k].mag=true;}
+function vacuum(){var vr2=520*520;for(var k=0;k<G.sCount;k++){var dx=SH[k].x-P.x,dy=SH[k].y-P.y;if(dx*dx+dy*dy<vr2)SH[k].mag=true;}} // ranged vacuum: no whole-map shard bank dump
 function hurtPlayer(d,src){
   if(G.god||P.inv>0)return;
   d*=(1-P.eff.armor);if(AS.dia)d=AS.dia.dmgTaken(d);
@@ -388,6 +388,7 @@ function update(dt){
   G.gT+=dt;G.ftFrame=0;
   if(G.state!=="playing")return;
   G.runT+=dt;
+  dripXp(dt);
   if(OB)OB.tick(G.runT);
   if(P.xpBoostT>0)P.xpBoostT=Math.max(0,P.xpBoostT-dt);
   if(G.mode==="surge"&&G.runT<G.runLen){var wv=Math.floor(G.runT/60);if(wv>G.xpWave){G.xpWave=wv;armXp();}} // each minute of Surge = one wave
@@ -571,10 +572,10 @@ function update(dt){
     if(G.state!=="playing")return;
   }
   // shards
-  var pickR=55*ef.pick,pickR2=pickR*pickR,colR=P.r+8,colR2=colR*colR;
+  var pickR=85*ef.pick,pickR2=pickR*pickR,colR=P.r+8,colR2=colR*colR;
   for(i=G.sCount-1;i>=0;i--){
     var s=SH[i],sx2=P.x-s.x,sy2=P.y-s.y,sd=sx2*sx2+sy2*sy2;
-    if(!s.mag&&sd<pickR2)s.mag=true;
+    s.age=(s.age||0)+dt;if(!s.mag&&(sd<pickR2||s.age>18))s.mag=true; // aged shards drift in: steady XP trickle, no stranded-bank drought
     if(s.mag){var sdl=Math.sqrt(sd)||1,v=Math.min(sdl/dt,560+G.runT*0.4);s.x+=sx2/sdl*v*dt;s.y+=sy2/sdl*v*dt;sd=(P.x-s.x)*(P.x-s.x)+(P.y-s.y)*(P.y-s.y);}
     if(sd<colR2){gainXp(s.v);if(TP)TP.shard();if(OB)OB.onShard();G.sCount--;if(i<G.sCount){var ts=SH[i];SH[i]=SH[G.sCount];SH[G.sCount]=ts;}}
   }
@@ -595,8 +596,21 @@ function compact(){
   for(var k=0;k<G.bosses.length;k++)if(!G.bosses[k].dead)bn++;
   G.normalN=n-bn;
 }
-function gainXp(v){
-  v*=P.eff.xp*(P.xpBoostT>0?2:1);P.xp+=v;G.xpTotal+=v;S.gem();
+/* XP cadence governor (2026-12-21): collected XP banks and drips into the level bar at
+   xpNeed/26..20 per second (bank pressure), so 1-of-3 choices land 20-26s apart even when a shard vacuum or
+   boss kill dumps a bank, and the bank keeps choices coming through kill droughts.
+   Instant grants (Boss Fights starting level) bypass the bank. */
+function gainXp(v,instant){
+  v*=P.eff.xp*(P.xpBoostT>0?2:1);G.xpTotal+=v;S.gem();
+  if(!instant){P.xpBank=(P.xpBank||0)+v;return;}
+  applyXp(v);
+}
+function dripXp(dt){
+  if(!(P.xpBank>0))return;
+  var press=1+0.3*Math.min(1,P.xpBank/(2*P.xpN));var amt=Math.min(P.xpBank,P.xpN/26*press*dt);P.xpBank-=amt;applyXp(amt); // bank pressure: 20-26s spacing, faster when rich
+}
+function applyXp(v){
+  P.xp+=v;
   while(P.xp>=P.xpN){P.xp-=P.xpN;P.lv++;P.xpN=AS.xpNeed(P.lv);if(TP)TP.levelUp(P.lv,G.runT);G.queue.push({k:"lvl"});P.pl=Math.floor(P.pl*1.04+40);if(R.fx)R.fx("fx_levelup_ring_4f",P.x,P.y,0.5,1,null,true);
     var nt=tierOfLv(P.lv);if(nt>P.tier){P.tier=nt;banner("Resonance "+AS.ROMAN[nt+1]+" — your aura grows",false);for(var k=0;k<20;k++){var a=k/20*TAU;addP(P.x,P.y,Math.cos(a)*260,Math.sin(a)*260,0.5,3,TIER_C[nt]);}shake(0.2);}}
 }
@@ -782,7 +796,7 @@ function setW(id,v){v=Math.round(v*10)/10;if(hc[id]!==v){hc[id]=v;$(id).style.wi
 function fmt(s){s=Math.max(0,Math.floor(s));var m=Math.floor(s/60),x=s%60;return m+":"+(x<10?"0":"")+x;}
 function hud(){
   setW("hpF",Math.max(0,P.hp/P.maxHp*100));setW("hpG",Math.max(0,P.hp/P.maxHp*100));setT("hpT",String(Math.ceil(Math.max(0,P.hp))));
-  setW("xpF",Math.min(100,P.xp/P.xpN*100));setT("xpT","LV "+P.lv+(P.xpBoostT>0?" • 2× XP "+Math.ceil(P.xpBoostT)+"s":""));
+  setW("xpF",Math.min(100,P.xp/P.xpN*100));setT("xpT","LV "+P.lv+(P.xpBank>1?" • +"+Math.floor(P.xpBank)+" banked":"")+(P.xpBoostT>0?" • 2× XP "+Math.ceil(P.xpBoostT)+"s":""));
   setT("pl","PL "+P.pl.toLocaleString()+(P.form===1?" ★":""));
   setT("kc",G.kills+" kills");
   var left=G.runLen-G.runT;
@@ -822,7 +836,7 @@ function banner(t,warn){var b=$("banner");b.textContent=t;b.className=warn?"warn
 /* ---------------- run flow ---------------- */
 function altarV(id){var a=null;AS.ALTAR.forEach(function(x){if(x.id===id)a=x;});return a?a.v*AS.save.rank(id):0;}
 function resetP(){
-  P.x=0;P.y=0;P.r=14;P.spd=195;P.xp=0;P.lv=1;P.xpN=AS.xpNeed(1);P.pl=1200;P.inv=0;
+  P.x=0;P.y=0;P.r=14;P.spd=195;P.xp=0;P.xpBank=0;P.lv=1;P.xpN=AS.xpNeed(1);P.pl=1200;P.inv=0;
   P.form=0;P.formT=0;P.formMax=20;P.chargeT=0;P.frame=0;P.runT=0;P.lifesteal=0;P.critChance=0;P.critMult=2;P.extraLife=false;
   // permanent Resonance Altar bonuses
   P.baseMaxHp=100+altarV("vigor");P.maxHp=P.baseMaxHp;P.hp=P.maxHp;
@@ -948,7 +962,7 @@ function startGame(cfg){
   if(G.mode==="tower")banner("TOWER — FLOOR 1. Clear floors, pick a path between them.",false);
   else if(G.mode==="boss"){
     // head start: level up to the fight's starting level (you choose each pick), plus one Sigil
-    var need=0;for(var lv=1;lv<G.fight.lv;lv++)need+=AS.xpNeed(lv);gainXp(need/(P.eff.xp||1));G.xpTotal=0;G.queue.push({k:"cache"});
+    var need=0;for(var lv=1;lv<G.fight.lv;lv++)need+=AS.xpNeed(lv);gainXp(need/(P.eff.xp||1),true);G.xpTotal=0;G.queue.push({k:"cache"});
     banner(G.fight.n.toUpperCase()+" — build up, then fight!",true);
   }else if(G.mode==="dungeon"&&AS.rift)AS.rift.startCrypt();
   else banner("Survive to 8:00. The Rift Sentinel comes at 7:00 — destroy it or outlast it.",false);
@@ -1120,6 +1134,7 @@ $("gfxBtn").addEventListener("click",toggleGfx);$("gfxBtn2").addEventListener("c
 GF.listeners.push(function(q,why){renderGfx();if(why==="auto")banner("Graphics set to LOW to keep it smooth",false);});
 $("go").addEventListener("click",function(){S.ensure();S.resume().catch(function(){});var cfg=AS.menu?AS.menu.selected():G.modeCfg,go=function(){N.breakBeforePlay(function(){if(G.state==="start")startGame(cfg);});};if(AS.art&&!AS.art.ready)AS.art.onReady(go);else go();}); // unlock audio on the tap itself: breakBeforePlay may run startGame outside the gesture, leaving the AudioContext suspended (no sound on the test build)
 $("privacyBtn").addEventListener("click",function(){N.showPrivacyOptions();});
+$("policyBtn").addEventListener("click",function(){window.open("https://workinmanstrokes.github.io/test-builds/privacy/aether-surge.html","_blank");});
 $("nx").addEventListener("click",function(){S.ensure();S.resume().catch(function(){});N.maybeInterstitial(function(){startGame(G.modeCfg);});});
 $("menuBtn").addEventListener("click",backToStart);
 $("pauseBtn").addEventListener("click",function(e){e.stopPropagation();pauseGame();});
@@ -1169,6 +1184,7 @@ N.init({
     else if(G.state==="paused")resumeGame();
     else if(G.state==="dead"||G.state==="won")backToStart();
     else if($("altar").style.display==="flex"){$("altar").style.display="none";renderBest();$("start").style.display="flex";}
+    else if($("journal").style.display==="flex")$("journalBack").click();
     else if(G.state==="floor"){} // choose a path (or leave) first
     else if(G.state==="start"&&AS.menu&&AS.menu.back())return;
     else if(G.state==="start")N.exitApp();

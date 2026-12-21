@@ -20,12 +20,13 @@ PT.store=function(s){if(s)_store=s;return _store||ambient();};
 PT.waveAt=function(schedule,runT){var w=0;for(var i=0;i<schedule.length;i++)if(schedule[i].t<=runT)w=i;return w;};
 /* Published wave table, derived from the live schedule + enemy XP values:
    one row per schedule step: time window, HP x, damage x, spawns/sec and
-   mix-weighted average XP per kill. Must equal AS.WAVE_TABLE (data.js). */
-PT.waveTable=function(schedule,etypes){
+   mix-weighted average XP per kill. runLen = end of the last wave (AS.RUN_LEN).
+   Must equal AS.WAVE_TABLE (data.js). */
+PT.waveTable=function(schedule,etypes,runLen){
   var rows=[];
   for(var i=0;i<schedule.length;i++){var s=schedule[i],tot=0,xp=0,k;
     for(k in s.mix){tot+=s.mix[k];xp+=s.mix[k]*((etypes[k]||{}).xp||0);}
-    rows.push({w:i+1,from:s.t,to:i+1<schedule.length?schedule[i+1].t:300,hp:s.hp,dmg:s.dmg,rate:s.rate,xp:tot?Math.round(xp/tot*10)/10:0});}
+    rows.push({w:i+1,from:s.t,to:i+1<schedule.length?schedule[i+1].t:runLen,hp:s.hp,dmg:s.dmg,rate:s.rate,xp:tot?Math.round(xp/tot*10)/10:0});}
   return rows;};
 PT.blank=function(){return {v:1,startedAt:0,endedAt:0,mode:"surge",won:false,levels:[],deaths:[],bosses:[],stress:[],shards:0};};
 PT.current=null;

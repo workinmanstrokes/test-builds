@@ -62,4 +62,5 @@ N.breakBeforePlay=commercial;
 N.maybeInterstitial=commercial;
 N.showBanner=N.hideBanner=function(){};
 N.privacyRequired=function(){return false;};
+document.getElementById("policyBtn").style.display="none"; // the app's policy covers AdMob; portals show ads under their own
 })(window.AS);

@@ -34,13 +34,13 @@ AS.ETYPES={
   // sc = sprite scale (silhouette size); shape = sprite style (render.js)
   scout:   {n:"Drifter", hp:14, spd:100,r:10,c:"#5aa8ff",d:6, xp:2, shape:0, sc:1},
   swarmer: {n:"Swarmer", hp:6,  spd:165,r:6, c:"#ff4fd8",d:4, xp:1, shape:5, sc:0.62},                 // tiny, fast
-  raider:  {n:"Chaser",  hp:24, spd:122,r:11,c:"#ff3838",d:9, xp:3, shape:1, sc:1.05, lunge:true},     // aggressive lunges
-  caster:  {n:"Shooter", hp:18, spd:66, r:11,c:"#b06aff",d:5, xp:4, shape:2, sc:1, rng:true},          // keeps distance, fires
-  brute:   {n:"Brute",   hp:110,spd:40, r:20,c:"#7aaa40",d:16,xp:10,shape:3, sc:1.55},                 // slow, big HP
-  splitter:{n:"Splitter",hp:26, spd:80, r:12,c:"#30d0a8",d:8, xp:4, shape:7, sc:1.1, splits:2},        // splits on death
-  shielder:{n:"Shielder",hp:60, spd:58, r:14,c:"#40e0ff",d:8, xp:7, shape:8, sc:1.2, shields:true},    // shields nearby allies
-  bulwark: {n:"Bulwark", hp:100,spd:40, r:19,c:"#5a8a5a",d:18,xp:12,shape:6, sc:1.3, armor:0.35},
-  warlord: {n:"Warlord", hp:140,spd:72, r:18,c:"#ffd040",d:16,xp:20,shape:4, sc:1}
+  raider:  {n:"Chaser",  hp:24, spd:122,r:11,c:"#ff3838",d:9, xp:2, shape:1, sc:1.05, lunge:true},     // aggressive lunges
+  caster:  {n:"Shooter", hp:18, spd:66, r:11,c:"#b06aff",d:5, xp:3, shape:2, sc:1, rng:true},          // keeps distance, fires
+  brute:   {n:"Brute",   hp:110,spd:40, r:20,c:"#7aaa40",d:16,xp:6,shape:3, sc:1.55},                 // slow, big HP
+  splitter:{n:"Splitter",hp:26, spd:80, r:12,c:"#30d0a8",d:8, xp:3, shape:7, sc:1.1, splits:2},        // splits on death
+  shielder:{n:"Shielder",hp:60, spd:58, r:14,c:"#40e0ff",d:8, xp:5, shape:8, sc:1.2, shields:true},    // shields nearby allies
+  bulwark: {n:"Bulwark", hp:100,spd:40, r:19,c:"#5a8a5a",d:18,xp:7,shape:6, sc:1.3, armor:0.35},
+  warlord: {n:"Warlord", hp:140,spd:72, r:18,c:"#ffd040",d:16,xp:12,shape:4, sc:1}
 };
 // Elite modifiers: glowing outline in the modifier colour + a label
 AS.ELITE_MODS=[
@@ -61,10 +61,10 @@ AS.SCHEDULE=[
   {t:70,  rate:3.9, hp:1.15, spd:1.03, dmg:1.08, mix:{swarmer:5,scout:3,raider:4,caster:3}},
   {t:120, rate:5.0, hp:1.32, spd:1.05, dmg:1.15, mix:{swarmer:5,scout:2,raider:5,caster:3,splitter:2,brute:1}},
   {t:170, rate:6.4, hp:1.55, spd:1.09, dmg:1.28, mix:{swarmer:6,raider:5,caster:4,splitter:3,brute:2,shielder:1}},
-  {t:225, rate:8.6, hp:2.02, spd:1.12, dmg:1.40, mix:{swarmer:6,raider:5,caster:4,splitter:3,brute:3,shielder:1.5,bulwark:0.8}},
-  {t:295, rate:11.4,hp:2.50, spd:1.16, dmg:1.58, mix:{swarmer:6,raider:6,caster:4,splitter:3,brute:3,shielder:2,bulwark:1.5,warlord:0.6}},
-  {t:355, rate:15,  hp:2.95, spd:1.22, dmg:1.70, mix:{swarmer:7,raider:6,caster:5,splitter:3,brute:4,shielder:2.5,bulwark:2,warlord:1}},
-  {t:420, rate:8,   hp:3.80, spd:1.24, dmg:2.00, mix:{swarmer:6,raider:5,caster:4,brute:3,shielder:2,warlord:0.6}}
+  {t:225, rate:8.6, hp:1.65, spd:1.12, dmg:1.40, mix:{swarmer:6,raider:5,caster:4,splitter:3,brute:3,shielder:1.5,bulwark:0.8}},
+  {t:295, rate:9,  hp:1.85, spd:1.16, dmg:1.58, mix:{swarmer:6,raider:6,caster:4,splitter:3,brute:3,shielder:2,bulwark:1.5,warlord:0.6}},
+  {t:355, rate:11,  hp:2.10, spd:1.22, dmg:1.70, mix:{swarmer:7,raider:6,caster:5,splitter:3,brute:4,shielder:2.5,bulwark:2,warlord:1}},
+  {t:420, rate:8,   hp:3.20, spd:1.24, dmg:2.00, mix:{swarmer:6,raider:5,caster:4,brute:3,shielder:2,warlord:0.6}}
 ];
 
 // Timeline events (elapsed seconds). Timer shows time LEFT, e.g. t:45 = 4:15 left.
@@ -81,14 +81,14 @@ AS.RIFT_TEAR={pull:150,dmg:16,radius:92,shardPull:260,warn:"🌀 RIFT TEAR — i
 // xp = mix-weighted average XP per kill (before XP multipliers).
 AS.WAVE_TABLE=[
   {w:1,from:0,  to:35, hp:1.00,dmg:1.00,rate:2.1, xp:1.5},
-  {w:2,from:35, to:70, hp:1.05,dmg:1.04,rate:2.9, xp:1.8},
-  {w:3,from:70, to:120,hp:1.15,dmg:1.08,rate:3.9, xp:2.3},
-  {w:4,from:120,to:170,hp:1.32,dmg:1.15,rate:5.0, xp:3.0},
-  {w:5,from:170,to:225,hp:1.55,dmg:1.28,rate:6.4, xp:3.6},
-  {w:6,from:225,to:295,hp:2.02,dmg:1.40,rate:8.6, xp:4.3},
-  {w:7,from:295,to:355,hp:2.50,dmg:1.58,rate:11.4,xp:4.8},
-  {w:8,from:355,to:420,hp:2.95,dmg:1.70,rate:15,  xp:5.2},
-  {w:9,from:420,to:480,hp:3.80,dmg:2.00,rate:8,   xp:4.5}
+  {w:2,from:35, to:70, hp:1.05,dmg:1.04,rate:2.9, xp:1.5},
+  {w:3,from:70, to:120,hp:1.15,dmg:1.08,rate:3.9, xp:1.9},
+  {w:4,from:120,to:170,hp:1.32,dmg:1.15,rate:5.0, xp:2.2},
+  {w:5,from:170,to:225,hp:1.55,dmg:1.28,rate:6.4, xp:2.6},
+  {w:6,from:225,to:295,hp:1.65,dmg:1.40,rate:8.6, xp:2.9},
+  {w:7,from:295,to:355,hp:1.85,dmg:1.58,rate:9,xp:3.2},
+  {w:8,from:355,to:420,hp:2.10,dmg:1.70,rate:11,  xp:3.5},
+  {w:9,from:420,to:480,hp:3.20,dmg:2.00,rate:8,   xp:3.1}
 ];
 AS.EVENTS=[
   {t:18,  kind:"cache"},
@@ -120,9 +120,9 @@ AS.ELITE={hpX:4.8,xpX:4,dmgX:1.4,scale:1.45};
 AS.BOSSES={
   // phases: hp fraction where the phase starts, its telegraphed move rotation, cooldown and elite summons on entry
   // M5: tougher, faster rotations, new moves (rain = scattered slams, cross = lanes through you, volley = double lance)
-  warden:  {n:"Grove Warden",   hp:950,  spd:72,r:28,c:"#40c060",d:18,xp:70,
+  warden:  {n:"Grove Warden",   hp:700,  spd:72,r:28,c:"#40c060",d:18,xp:50,
     phases:[{at:1,moves:["dash","slam","burst"],cd:1.8},{at:0.5,moves:["slam3","dash","rain","burst","slam"],cd:1.35}]},
-  tyrant:  {n:"Crystal Tyrant", hp:2500, spd:70,r:30,c:"#c060ff",d:27,xp:110,
+  tyrant:  {n:"Crystal Tyrant", hp:1700, spd:70,r:30,c:"#c060ff",d:27,xp:80,
     phases:[{at:1,moves:["burst","lances","dash","cross"],cd:1.5},{at:0.5,moves:["volley","spiral","dash","cross","burst"],cd:1.15,summon:1}]},
   sentinel:{n:"Rift Sentinel",  hp:11000,spd:84,r:36,c:"#ff5050",d:34,xp:0,final:true,
     phases:[{at:1,moves:["dash","burst","slam","cross","burst"],cd:1.25},
@@ -130,9 +130,13 @@ AS.BOSSES={
             {at:0.33,moves:["spiral","cross","slam3","volley","dash","rain","burst"],cd:0.9,summon:3}]}
 };
 
-// XP needed for next level. 8:00 arc tuning (2026-12-21): early levels cost more so the first
-// 1-of-3 choices land ~20-40s apart instead of bursting in the first minute; late curve ~+15%.
-AS.xpNeed=function(lv){return Math.floor(8+lv*6+lv*lv*1.15);};
+// XP needed for next level. Cadence retune (2026-12-21, headless-sim proven, engaged kite
+// policy + sensible picks): was 8+6lv+1.15lv^2 -> Lv39 by 8:00, choice intervals mostly
+// 0.3-19s (6-8 of 38 in the 20-40s band, sub-1s chains after shard vacuums). Now
+// 10+8lv+4.5lv^2 with late-enemy XP trimmed, schedule HP/rate flattened from 225s,
+// warden/tyrant HP cut, wider pickup + ranged vacuum + aged-shard drift, and an XP bank
+// drip governor in game.js: Lv20-21, every interval 20-29.5s in sim, boss still killable.
+AS.xpNeed=function(lv){return Math.floor(10+lv*8+lv*lv*4.5);};
 
 // Ranked upgrades. f(P, newRank) applies one rank.
 var ROMAN=["","I","II","III","IV","V"];
