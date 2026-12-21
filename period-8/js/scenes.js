@@ -2,6 +2,7 @@
 // Panorama space is 4000 x 1000 (four 1000-wide faces that wrap). Static parts are rendered once per loop
 // into a cached base canvas; clocks, eyes, water, flicker etc. are drawn every frame by drawDynamic().
 import { Pen, INK, paperize, HAND } from './sketch.js';
+import { drawWinter, drawWinterDynamic } from './winter-art.js';
 
 export const PW = 4000, PH = 1000;
 const C = { wall: '#e8ddc3', wall2: '#dccfb1', ceil: '#d7d0bf', locker: '#5e8c87', locker2: '#507a75', wood: '#9a6a43', wood2: '#7d5434',
@@ -12,6 +13,10 @@ export const HALL_DEFAULT = {
   lockers: 12, openLocker: -1, hallPass: false, posters: ['SCIENCE|FAIR', 'BE|KIND', 'LOST &|FOUND'], posterMissing: -1,
   plaque: '8', portrait: 'normal', clock: 'normal', flicker: false, fountain: false, extinguisher: 'normal',
   student: 'normal', tree: 'normal', trophyYou: false, banner: 'GO HORNETS!',
+  // Winter Break props. The hallway only dresses for them when state.winter is set (game.stateFor).
+  winter: false, snowman: 'away', advent: 'right', treeLights: 'on', santa: 'still', wreath: 'up',
+  garland: 'full', stocking: 'row', indoorSnow: false, gift: 'wrapped', cane: 'whole', elf: 'case',
+  holidayBanner: 'WINTER BREAK', snowflake: 'plain', coat: false, bulbEyes: false,
 };
 export const CLASS_DEFAULT = {
   scene: 'class', board: 'normal', clock: 'normal', shadow: false, apple: 'normal', globe: false, night: false, blinds: false,
@@ -234,7 +239,7 @@ function hallLeft(P, S) { // face 3 (x 3000-4000): lockers, trophy case, window 
 function corners(P, col) { // soften the seams between faces with a wall-corner pillar
   const c = P.c; for (const x of [0, 1000, 2000, 3000, 4000]) { P.at('corner' + x); c.save(); const g = c.createLinearGradient(x - 26, 0, x + 26, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.45, 'rgba(40,30,25,0.28)'); g.addColorStop(0.55, 'rgba(40,30,25,0.28)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - 26, 0, 52, 1000); c.restore(); P.rect(x - 9, 0, 18, 1000, col, null); P.line(x - 9, 0, x - 9, 1000, 2.5); P.line(x + 9, 0, x + 9, 1000, 2.5); }
 }
-function hallBase(P, S) { corridor(P, 0, S, false); hallRight(P, S); corridor(P, 2000, S, true); hallLeft(P, S); corners(P, '#d9cdb0'); }
+function hallBase(P, S) { corridor(P, 0, S, false); hallRight(P, S); corridor(P, 2000, S, true); hallLeft(P, S); corners(P, '#d9cdb0'); if (S.winter) drawWinter(P, S); }
 
 /* ---------------------------------------------------------------- classroom */
 const KIDS = [ // back row then front row: [x, baseY, scale, skin, hair, shirt]
@@ -386,6 +391,7 @@ export function drawDynamic(ctx, S, t, camX, clockBase) {
       ctx.fillStyle = `rgba(246,231,168,${0.35 * k})`; ctx.fillRect(1544, 816, 152, 8); ctx.restore(); }
     if (S.fountain) { ctx.save(); ctx.strokeStyle = 'rgba(120,180,230,0.9)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(1095, 554); ctx.quadraticCurveTo(1112 + Math.sin(t * 20) * 2, 520, 1128, 566); ctx.stroke(); ctx.globalAlpha = 0.6; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(1090, 554); ctx.quadraticCurveTo(1108, 528 + Math.sin(t * 17) * 3, 1122, 568); ctx.stroke(); ctx.restore(); }
     if (S.student === 'stare') { const d = wrapDelta(camX, 3833), lx = Math.max(-1, Math.min(1, d / 300)); for (const s of [-1, 1]) { P.at('se' + s).ellipse(3833 + s * 12.2, 558, 6, 4.8, '#fbf8ef', INK, 1.4); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(3833 + s * 12.2 + lx * 3, 558, 2.8, 0, 7); ctx.fill(); } }
+    if (S.winter) drawWinterDynamic(ctx, S, t, camX, fx.reduceFlash);
   } else {
     clockHands(ctx, 500, 140, 46, S.clock === 'fast' ? clockBase + t * 140 : clockBase + t);
     if (S.globe) globe(ctx, P, 820, 560, t * 60);

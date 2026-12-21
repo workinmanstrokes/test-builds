@@ -2,6 +2,8 @@
 // noises, clock ticks, footsteps, the school bell, the jump-scare sting. A generated impulse response gives the
 // hallway its echo.
 let A = null, master, verb, ambBus, droneGain, sfxDry, sfxWet, musicGain, vol = { music: 0.8, sfx: 1 }, paused = false, amb = [], muted = false, nextDistant = 0, buzzNode = null, waterNode = null;
+/** Local mix flags. winter adds a quiet music-box bed; it is not recorded anywhere. */
+export const bed = { winter: false };
 const now = () => A.currentTime;
 
 export function unlockAudio() {
@@ -45,6 +47,11 @@ export function ambience(scene) {
   const hum = scene === 'hall' ? 0.022 : 0.012;
   for (const [f, g] of [[60, hum], [120, hum * 0.6], [180, hum * 0.25]]) { const o = A.createOscillator(); o.frequency.value = f; const gg = A.createGain(); gg.gain.value = g; o.connect(gg).connect(ambBus); o.start(); amb.push(o); }
   const n = noiseSrc(true), lp = A.createBiquadFilter(), ng = A.createGain(); lp.type = 'lowpass'; lp.frequency.value = scene === 'class' ? 520 : 340; ng.gain.value = 0.05; n.connect(lp).connect(ng).connect(ambBus); n.start(); amb.push(n);
+  if (bed.winter && scene !== 'class') {
+    for (const [f, g] of [[523.25, 0.012], [659.25, 0.008], [783.99, 0.005]]) {
+      const o = A.createOscillator(); o.type = 'triangle'; o.frequency.value = f; const gg = A.createGain(); gg.gain.value = g; o.connect(gg).connect(ambBus); o.start(); amb.push(o);
+    }
+  }
   nextDistant = now() + 4;
 }
 /** Called every frame: schedules distant school noises now and then. */

@@ -14,13 +14,34 @@ import { saveImage } from './shot.js';
 import { Clip } from './clip.js';
 import { PRIVACY_URL } from './config.js';
 import { fx } from './scenes.js';
+import { resolvePack } from './winter.js';
 import * as P8 from './portal.js';
 import { checkUnlocks, flashlight, FLASHLIGHTS, STICKERS, stickersEarned, lightUnlocked, notebookCount, nextUnlock, NOTEBOOK_TOTAL } from './meta.js';
+import './loop-kit.js'; // Arcade Loop Kit: daily seed + play streak + personal best (globalThis.LoopKit)
 P8.initPortal(); // portal SDK (Poki / CrazyGames) starts loading in parallel; no-op elsewhere
 const bootBar = document.getElementById('bootBar'); if (bootBar) bootBar.style.width = '70%';
 
 const $ = s => document.querySelector(s);
 const save = G.loadSave(localStorage); const persist = () => G.writeSave(localStorage, save);
+const LK = globalThis.LoopKit ? globalThis.LoopKit.create('period-8', { unit: 'loops in a row', migrate: () => ({ best: save.best || 0 }) }) : null;
+let lkBar = null;
+function lkRefresh() { const host = $('#loopkitBar'); if (!LK || !host) return; if (!lkBar) lkBar = LK.mountBar(host); else LK.refreshBar(lkBar); }
+
+// Device date, with local-only overrides (?asof=YYYY-MM-DD, ?pack=winter|classic) so the window can be tested.
+function bootPack() {
+  const q = new URLSearchParams(location.search);
+  let date = new Date();
+  const asof = q.get('asof');
+  if (asof && /^\d{4}-\d{2}-\d{2}$/.test(asof)) {
+    const [y, m, d] = asof.split('-').map(Number);
+    const dt = new Date(y, m - 1, d, 12, 0, 0, 0);
+    if (!Number.isNaN(dt.getTime())) date = dt;
+  }
+  const choice = q.get('pack');
+  return resolvePack({ date, choice: choice === 'winter' || choice === 'classic' ? choice : null });
+}
+const autoPack = bootPack();
+const seasonOn = () => autoPack === 'winter';
 let run = null, busy = false, mode = 'title';
 const view = new View($('#view'), { onTap });
 setHaptics(save.settings.haptics); sfx.setMuted(!save.settings.sound); applyAccess();
@@ -37,40 +58,66 @@ function show(id) { for (const s of ['#title', '#hud', '#clip', '#ending']) $(s)
 /* ------------------------------------------------------------ title */
 function title() {
   show('#title'); view.enabled = false; closeModal(); P8.gameplay(false); endColdOpen(true);
+  const season = seasonOn();
+  document.body.classList.toggle('season-winter', season);
+  const icon = document.querySelector('link[rel="icon"]'); if (icon) icon.href = season ? 'icon-winter.png' : 'icon.png';
+  $('#tagline').textContent = season ? 'Winter Break · Dec 1 to Jan 6' : 'an after-school anomaly game';
   // live title: Room 8's door with light flickering behind its window (titleDoor), slow idle drift in frame()
-  view.setScene({ ...G.stateFor({ scene: 'hall', anomaly: null }), titleDoor: true }, { camX: 1640 }); view.dim = 0.35; view.camY = 470; view.clampY();
+  view.setScene({ ...G.stateFor({ scene: 'hall', anomaly: null, pack: season ? 'winter' : null }), titleDoor: true }, { camX: 1640 }); view.dim = 0.35; view.camY = 470; view.clampY();
   const hasRun = !!save.run;
   $('#btnContinue').hidden = !hasRun; $('#btnNew').hidden = !hasRun; $('#btnStart').hidden = hasRun;
-  if (hasRun) $('#btnContinue').textContent = `Continue · ${save.run.streak}/8`;
+  if (hasRun) $('#btnContinue').textContent = `Continue${save.run.pack === 'winter' ? ' Winter Break' : ''} · ${save.run.streak}/8`;
+  if (!hasRun) $('#btnStart').textContent = season ? 'Play Winter Break' : 'Play';
+  // In season with nothing saved, the big button already starts Winter Break. Otherwise the pack stays one tap away.
+  $('#btnWinter').hidden = season && !hasRun;
+  $('#btnClassic').hidden = !season;
   $('#endingCount').textContent = `${Object.keys(save.endings).length}/3 endings · notebook ${notebookCount(save)}/${NOTEBOOK_TOTAL}`;
-  renderLocker(); sfx.ambience('menu');
+  lkRefresh();
+  renderLocker(); sfx.bed.winter = season; sfx.ambience('menu');
 }
 function renderLocker() {
   const got = stickersEarned(save);
   $('#lkStickers').innerHTML = got.map((st, i) => `<i class="stk" style="background:${st.col};--r:${(i * 37) % 24 - 12}deg" title="${st.label}">${st.icon}</i>`).join('');
 }
 // Difficulty + speedrun picker before every fresh run (not the first-launch cold open, not resumes).
-function pickRun() {
-  const d0 = save.lastDiff || 'normal', bests = save.speedBest || {};
-  modal(`<h2>New run</h2><div class="diffs">${Object.entries(G.DIFFICULTY).map(([k, D]) => `<button class="btn diff${k === d0 ? ' sel' : ''}" data-d="${k}"><b>${D.label}</b><small>${k === 'easy' ? 'Obvious anomalies, a few more of them' : k === 'normal' ? 'The intended experience' : `Subtle anomalies · ${D.loopMs / 1000}s per loop`}</small></button>`).join('')}</div>
+function pickRun(pack = null) {
+  const d0 = save.lastDiff || 'normal', bests = save.speedBest || {}, winter = pack === 'winter';
+  modal(`<h2>${winter ? 'Winter Break' : 'New run'}</h2>${winter ? '<p class="dim">The hallway is dressed for the break. Same rules: if anything is different, turn back.</p>' : ''}<div class="diffs">${Object.entries(G.DIFFICULTY).map(([k, D]) => `<button class="btn diff${k === d0 ? ' sel' : ''}" data-d="${k}"><b>${D.label}</b><small>${k === 'easy' ? 'Obvious anomalies, a few more of them' : k === 'normal' ? 'The intended experience' : `Subtle anomalies · ${D.loopMs / 1000}s per loop`}</small></button>`).join('')}</div>
     <label class="srun"><input type="checkbox" id="mSpeed" ${save.lastSpeed ? 'checked' : ''}> Speedrun timer <small class="dim" id="mBest"></small></label>
     <div class="row"><button class="btn" id="mNo">Cancel</button><button class="btn primary" id="mGo">Start</button></div>`);
   let d = d0; const best = () => { $('#mBest').textContent = bests[d] ? `best ${G.fmtTime(bests[d])}` : ''; }; best();
   document.querySelectorAll('.diff').forEach(b => b.onclick = () => { sfx.ui(); d = b.dataset.d; document.querySelectorAll('.diff').forEach(x => x.classList.toggle('sel', x === b)); best(); });
   $('#mNo').onclick = closeModal;
-  $('#mGo').onclick = () => { save.lastDiff = d; save.lastSpeed = $('#mSpeed').checked; persist(); closeModal(); startRun(null, { diff: d, speedrun: save.lastSpeed }); };
+  $('#mGo').onclick = () => { save.lastDiff = d; save.lastSpeed = $('#mSpeed').checked; persist(); closeModal(); startRun(null, { diff: d, speedrun: save.lastSpeed, pack: winter ? 'winter' : null }); };
 }
-$('#btnStart').onclick = () => { sfx.unlockAudio(); sfx.ui(); pickRun(); };
-$('#btnNew').onclick = () => { sfx.unlockAudio(); sfx.ui(); if (save.run) { modal(`<h2>Start over?</h2><p>Your current run (${save.run.streak}/8) will be lost.</p><div class="row"><button class="btn" id="mNo">Cancel</button><button class="btn primary" id="mYes">New run</button></div>`); $('#mNo').onclick = closeModal; $('#mYes').onclick = () => { closeModal(); pickRun(); }; } else pickRun(); };
+function startFresh(pack) {
+  const go = () => pickRun(pack);
+  if (!save.run) return go();
+  modal(`<h2>Start over?</h2><p>Your current run (${save.run.streak}/8) will be lost.</p><div class="row"><button class="btn" id="mNo">Cancel</button><button class="btn primary" id="mYes">New run</button></div>`);
+  $('#mNo').onclick = closeModal; $('#mYes').onclick = () => { closeModal(); go(); };
+}
+$('#btnStart').onclick = () => { sfx.unlockAudio(); sfx.ui(); pickRun(seasonOn() ? 'winter' : null); };
+$('#btnNew').onclick = () => { sfx.unlockAudio(); sfx.ui(); startFresh(seasonOn() ? 'winter' : null); };
+$('#btnWinter').onclick = () => { sfx.unlockAudio(); sfx.ui(); startFresh('winter'); };
+$('#btnClassic').onclick = () => { sfx.unlockAudio(); sfx.ui(); startFresh(null); };
 $('#btnContinue').onclick = () => { sfx.unlockAudio(); sfx.ui(); startRun(save.run); };
+function startDaily() {
+  const go = () => { save.run = null; persist(); startRun(null, { pack: seasonOn() ? 'winter' : null, seed: LK ? LK.dailySeed() : undefined, daily: true }); };
+  if (!save.run) return go();
+  modal(`<h2>Daily hallway?</h2><p>Your current run (${save.run.streak}/8) will be lost. Today's hallway is a seeded run — same seed all day.</p><div class="row"><button class="btn" id="mNo">Cancel</button><button class="btn primary" id="mYes">Daily run</button></div>`);
+  $('#mNo').onclick = closeModal; $('#mYes').onclick = () => { closeModal(); go(); };
+}
+$('#btnDaily').onclick = () => { sfx.unlockAudio(); sfx.ui(); startDaily(); };
 $('#btnClip').onclick = () => { sfx.unlockAudio(); sfx.ui(); openClip(); };
 $('#btnEndings').onclick = () => { sfx.unlockAudio(); sfx.ui(); endingsModal(); };
 $('#btnTitleSettings').onclick = () => { sfx.unlockAudio(); settings(); };
 $('#locker').onclick = () => { sfx.unlockAudio(); sfx.ui(); lockerModal(); };
 
 /* ------------------------------------------------------------ run flow */
-async function startRun(resume = null, { coldOpen = false, diff = 'normal', speedrun = false } = {}) {
-  run = G.newRun(undefined, resume ? { diff: resume.diff, speedrun: resume.speedrun } : { diff, speedrun }); if (resume) Object.assign(run, { speedMs: resume.speedMs || 0, streak: resume.streak, loops: resume.loops, misses: resume.misses, pass: resume.pass, log: Array.isArray(resume.log) ? resume.log : [], startedAt: Date.now() - (resume.playedMs || 0) });
+async function startRun(resume = null, { coldOpen = false, diff = 'normal', speedrun = false, pack = null, seed = undefined, daily = false } = {}) {
+  const usePack = (resume ? resume.pack : pack) === 'winter' ? 'winter' : null;
+  run = G.newRun(resume ? undefined : seed, resume ? { diff: resume.diff, speedrun: resume.speedrun, pack: usePack } : { diff, speedrun, pack: usePack });
+  run.daily = resume ? !!resume.daily : !!daily; run.bestStreakRun = resume ? (resume.bestStreakRun || resume.streak || 0) : 0; run.loopRecorded = false; if (resume) Object.assign(run, { speedMs: resume.speedMs || 0, streak: resume.streak, loops: resume.loops, misses: resume.misses, pass: resume.pass, pack: usePack, log: Array.isArray(resume.log) ? resume.log : [], startedAt: Date.now() - (resume.playedMs || 0) });
   save.runsStarted = (save.runsStarted || 0) + 1; track(resume ? 'run_resume' : 'run_start', { difficulty: run.diff, speedrun: run.speedrun ? 1 : 0 });
   show('#hud'); view.dim = 0;
   beginLoop({ coldOpen });
@@ -78,11 +125,12 @@ async function startRun(resume = null, { coldOpen = false, diff = 'normal', spee
 // Cold open (intros plan): ~6 s of text over the live, playable hallway; the bell rings and the clock reads 8:00.
 // Tap Skip (or wait) and the choice buttons appear. Replaces the old rules popup: the game teaches by playing.
 const CO_LINES = ['8:00. The last bell never rang.', 'The hallway outside Room 8 keeps repeating.', 'If anything is different, turn back.', 'Eight normal loops in a row, and you can go home.'];
+const CO_WINTER = ['December. The last bell never rang.', 'The hallway is dressed for Winter Break.', 'If anything is different, turn back.', 'Eight normal loops in a row, and you can go home.'];
 let coTimers = [], coActive = false, coBellRung = false;
 function coldOpen() {
   coActive = true; coBellRung = false; $('#hud').classList.add('cold'); $('#coldopen').hidden = false; const line = $('#coLine');
   if (sfx.audioReady()) { sfx.bell(1.6); coBellRung = true; }
-  CO_LINES.forEach((txt, i) => { coTimers.push(setTimeout(() => { line.classList.remove('on'); coTimers.push(setTimeout(() => { line.textContent = txt; line.classList.add('on'); }, 180)); }, i * 1500)); });
+  (run?.pack === 'winter' ? CO_WINTER : CO_LINES).forEach((txt, i) => { coTimers.push(setTimeout(() => { line.classList.remove('on'); coTimers.push(setTimeout(() => { line.textContent = txt; line.classList.add('on'); }, 180)); }, i * 1500)); });
   coTimers.push(setTimeout(() => endColdOpen(), 6200));
 }
 function endColdOpen(silent = false) {
@@ -92,18 +140,20 @@ function endColdOpen(silent = false) {
 }
 $('#coSkip').onclick = () => { sfx.unlockAudio(); endColdOpen(); };
 // The snapshot keeps the loop log + play time so a resumed run's ending stats (anomalies spotted, minutes) stay correct.
-function snapshotRun() { save.run = run && !run.ending ? { streak: run.streak, loops: run.loops, misses: run.misses, pass: run.pass, diff: run.diff, speedrun: run.speedrun, speedMs: run.speedMs, log: run.log.map(({ scene, anomaly, correct }) => ({ scene, anomaly, correct })), playedMs: Date.now() - run.startedAt } : null; persist(); }
+function snapshotRun() { save.run = run && !run.ending ? { daily: !!run.daily, bestStreakRun: run.bestStreakRun || 0, streak: run.streak, loops: run.loops, misses: run.misses, pass: run.pass, diff: run.diff, speedrun: run.speedrun, speedMs: run.speedMs, pack: run.pack, log: run.log.map(({ scene, anomaly, correct }) => ({ scene, anomaly, correct })), playedMs: Date.now() - run.startedAt } : null; persist(); }
 
 function beginLoop({ coldOpen: cold = false } = {}) {
   const cur = G.nextLoop(run, save), S = G.stateFor(cur);
-  view.setScene(S, { camX: 500 }); view.enabled = true; view.fade = 1; view.walk = 0;
-  sfx.ambience(cur.scene); sfx.stopLoops(); if (S.flicker) sfx.buzz(true); if (S.fountain) sfx.water(true);
+  view.setScene(S, { camX: run.pack === 'winter' ? 470 : 500 }); view.enabled = true; view.fade = 1; view.walk = 0;
+  sfx.bed.winter = run.pack === 'winter'; sfx.ambience(cur.scene); sfx.stopLoops(); if (S.flicker) sfx.buzz(true); if (S.fountain) sfx.water(true);
   run.loopLeft = G.diffOf(run).loopMs; hud(); busy = false; track('loop_start', { loop: run.loops, scene: cur.scene, anomaly: cur.anomaly || 'none' }); track('da_level_start', { level: run.loops });
   animate(600, k => { view.fade = 1 - k; });
   if (cold) return coldOpen();
   // warn once before "game-over" anomalies can appear (level plan: warn before mean traps)
   if (run.loops >= G.SHOWCASE_FROM && !save.warnedOver) { save.warnedOver = true; persist(); return toast('From here on, some anomalies are dangerous. Walk past one and the Hall Monitor comes for you.', 5200); }
-  const tip = run.loops === 0 ? 'The hallway outside Room 8. Look around and remember everything.' : run.loops === 1 ? 'Room 8. Remember this room too.' : run.loops === 2 ? 'Now: anything different? Turn back. All normal? Keep going.' : '';
+  const tip = run.pack === 'winter'
+    ? (run.loops === 0 ? 'The hallway, dressed for Winter Break. Look around and remember everything.' : run.loops === 1 ? 'Same hallway. Remember the decorations too.' : run.loops === 2 ? 'Now: anything different? Turn back. All normal? Keep going.' : '')
+    : (run.loops === 0 ? 'The hallway outside Room 8. Look around and remember everything.' : run.loops === 1 ? 'Room 8. Remember this room too.' : run.loops === 2 ? 'Now: anything different? Turn back. All normal? Keep going.' : '');
   if (tip) toast(tip, 4200);
 }
 function hud() {
@@ -134,6 +184,7 @@ function compass() {
 async function choose(choice) {
   if (busy || !run) return; busy = true; view.enabled = false; sfx.unlockAudio();
   const cur = run.current, res = G.decide(run, save, choice); persist();
+  run.bestStreakRun = Math.max(run.bestStreakRun || 0, run.streak, run.lostStreak || 0);
   track('loop_result', { result: res.kind, choice, correct: res.correct ? 1 : 0, scene: cur.scene, anomaly: cur.anomaly || 'none', streak: res.streak, loop: run.loops, misses: run.misses });
   track(res.correct ? 'da_level_complete' : 'da_level_fail', { level: run.loops, deaths: res.correct ? 0 : 1 });
   if (choice === 'back') { sfx.turn(); const from = view.camX; await animate(520, k => { view.camX = from + ease(k) * 2000; view.fade = k * 0.3; }); }
@@ -157,7 +208,8 @@ async function reveal(res) {
   const head = res.kind !== 'missed' ? `Nothing was wrong.` : res.anomaly.kind === 'over' ? `The Hall Monitor caught you.` : `You missed it.`;
   const body = res.kind === 'missed' ? `<p class="miss">${res.anomaly.name}.</p>` : `<p>That loop was perfectly normal. Trust what you remember.</p>`;
   if (res.ending) { snapshotRun(); await sleep(400); return ending(res.ending); }
-  const card = modal(`<h2>${head}</h2>${body}<p class="dim">The count resets. ${run.misses}/${G.MAX_MISSES} misses.</p>
+  const nearMiss = lost > 0 ? `<p class="dim">${lost} of ${G.GOAL} — ${G.GOAL - lost} short of the bell. So close.</p>` : '';
+  const card = modal(`<h2>${head}</h2>${body}${nearMiss}<p class="dim">The count resets. ${run.misses}/${G.MAX_MISSES} misses.</p>
     <div class="row col">${canKeep ? `<button class="btn reward" id="mKeep" ${gate.ok ? '' : 'disabled'}><span class="tv">▶</span> Keep my ${lost}-loop streak${gate.ok ? '' : ` (${gate.why})`}</button>` : ''}
     <button class="btn primary" id="mNext">Try again</button></div>`, { cls: 'reveal' });
   card.parentElement.classList.add('low');
@@ -199,15 +251,17 @@ async function ending(id) {
   $('#endTitle').textContent = E.title; $('#endBlurb').textContent = E.blurb;
   $('#endStats').textContent = `${G.diffOf(run).label} · ${run.speedrun && id !== 'bad' ? `⏱ ${G.fmtTime(run.speedMs)}${rec ? ' NEW BEST' : ` (best ${G.fmtTime(save.speedBest[run.diff])})`} · ` : ''}${run.loops} loops · ${spotted} ${spotted === 1 ? 'anomaly' : 'anomalies'} spotted · ${run.misses} ${run.misses === 1 ? 'miss' : 'misses'} · ${mins} min`;
   $('#endTag').textContent = `Ending ${Object.keys(save.endings).length}/3 found`;
+  if (LK && !run.loopRecorded) { run.loopRecorded = true; const score = Math.max(run.bestStreakRun || 0, run.streak || 0); const r = LK.recordResult(score, { daily: !!run.daily }); $('#endLoop').textContent = `${run.daily ? '📅 Daily hallway · ' : ''}${r.nearMiss} 🔥 ${r.streak}-day streak.`; }
   unlockToasts();
 }
-$('#btnEndAgain').onclick = () => { sfx.ui(); startRun(null, { diff: run?.diff, speedrun: run?.speedrun }); };
+$('#btnEndAgain').onclick = () => { sfx.ui(); if (run?.daily && LK) startRun(null, { diff: run.diff, speedrun: run.speedrun, pack: run.pack, seed: LK.dailySeed(), daily: true }); else startRun(null, { diff: run?.diff, speedrun: run?.speedrun, pack: run?.pack }); };
 $('#btnEndTitle').onclick = () => { sfx.ui(); title(); };
 $('#btnEndShot').onclick = async () => { const r = await saveImage($('#endArt'), 'period8-ending'); if (r.ok) toast('Saved'); };
 function endingsModal() {
   const hints = { normal: 'Reach 8 in a row.', secret: 'Something golden is hiding in the hallway…', bad: 'Miss too many times.' };
-  const n = notebookCount(save), nx = nextUnlock(save), where = { hall: 'hallway', class: 'classroom' };
-  const items = Object.values(byId).map(a => save.seen[a.id] ? `<li>${a.name}</li>` : `<li class="unseen">??? · ${where[a.scene]}</li>`).join('');
+  const n = notebookCount(save), nx = nextUnlock(save);
+  const whereOf = a => a.pack === 'winter' ? 'winter hallway' : (a.scene === 'class' ? 'classroom' : 'hallway');
+  const items = Object.values(byId).map(a => save.seen[a.id] ? `<li>${a.name}</li>` : `<li class="unseen">??? · ${whereOf(a)}</li>`).join('');
   modal(`<h2>Endings</h2><div class="ends">${Object.values(G.ENDINGS).map(e => save.endings[e.id] ? `<div class="end on"><b>${e.title}</b><small>${e.blurb}</small></div>` : `<div class="end"><b>???</b><small>${hints[e.id]}</small></div>`).join('')}</div>
     <h3>Anomaly notebook · ${n}/${NOTEBOOK_TOTAL}</h3><ul class="notebook journal">${items}</ul>
     <p class="dim">${nx ? `${nx.left} more ${nx.left === 1 ? 'entry unlocks' : 'entries unlock'} a new flashlight colour.` : 'Every flashlight colour unlocked.'} Best streak ${save.best}/8 · Clip mode best ${save.clipBest}/10</p><div class="row"><button class="btn" id="mLocker">Locker</button><button class="btn primary" id="mClose">Close</button></div>`);
@@ -231,9 +285,9 @@ function unlockToasts() {
 /* ------------------------------------------------------------ menus */
 function pauseMenu() {
   if (!run) return; P8.gameplay(false); endColdOpen(true);
-  modal(`<div class="p-eyebrow">Period 8 · Room 8</div><h2>Paused</h2><div class="p-streak" aria-label="Streak ${run.streak} of 8">${Array.from({ length: 8 }, (_, i) => `<i class="${i < run.streak ? 'on' : ''}"></i>`).join('')}<span>${run.streak}/8</span></div><p class="p-sub">${run.misses} ${run.misses === 1 ? 'miss' : 'misses'}${run.pass ? ' · 🎫 hall pass' : ''}</p><div class="row col"><button class="btn primary" id="mResume">▶ Resume</button><button class="btn" id="mRestart">↻ Restart run</button><button class="btn" id="mSet">⚙ Settings</button><button class="btn" id="mTitle">⌂ Home</button></div>`, { cls: 'pause' });
+  modal(`<div class="p-eyebrow">${run.pack === 'winter' ? 'Winter Break' : 'Period 8'} · Room 8</div><h2>Paused</h2><div class="p-streak" aria-label="Streak ${run.streak} of 8">${Array.from({ length: 8 }, (_, i) => `<i class="${i < run.streak ? 'on' : ''}"></i>`).join('')}<span>${run.streak}/8</span></div><p class="p-sub">${run.misses} ${run.misses === 1 ? 'miss' : 'misses'}${run.pass ? ' · 🎫 hall pass' : ''}</p><div class="row col"><button class="btn primary" id="mResume">▶ Resume</button><button class="btn" id="mRestart">↻ Restart run</button><button class="btn" id="mSet">⚙ Settings</button><button class="btn" id="mTitle">⌂ Home</button></div>`, { cls: 'pause' });
   $('#mResume').onclick = resume; $('#mSet').onclick = settings; $('#mTitle').onclick = () => { snapshotRun(); title(); };
-  $('#mRestart').onclick = () => { closeModal(); save.run = null; persist(); startRun(); };
+  $('#mRestart').onclick = () => { closeModal(); const pack = run.pack; save.run = null; persist(); startRun(null, { pack }); };
 }
 function resume() { closeModal(); sfx.pauseAudio(false); }
 // Auto-pause on blur / tab switch (intros plan): pause menu in a run, frozen timer in clip mode, audio suspended.
@@ -332,7 +386,7 @@ const firstInput = () => {
   if (coActive && !coBellRung) { sfx.unlockAudio(); sfx.bell(1.4); coBellRung = true; }
 };
 addEventListener('pointerdown', firstInput, true); addEventListener('keydown', firstInput, true);
-window.__p8 = { get run() { return run; }, save, view, choose, G, byId, persist, title, openClip, settings, endingsModal, lockerModal, pauseMenu, autoPause, startRun, get coActive() { return coActive; }, get mode() { return mode; }, get clip() { return clip; } };
+window.__p8 = { get run() { return run; }, save, view, choose, G, byId, persist, title, openClip, settings, endingsModal, lockerModal, pauseMenu, autoPause, startRun, loopKit: LK, startDaily, get coActive() { return coActive; }, get mode() { return mode; }, get clip() { return clip; } };
 // first launch + day-N / D1 return (Firebase also logs first_open / session_start automatically on Android)
 const DAY = 86400e3, firstOpen = !save.installedAt; if (firstOpen) save.installedAt = Date.now();
 const day = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(save.installedAt).setHours(0, 0, 0, 0)) / DAY);
@@ -353,7 +407,7 @@ function clearLocalAnalyticsIds() {
   for (const k of ['da_pid', 'da_first', 'da_idx']) { try { localStorage.removeItem(k); } catch {} }
 }
 // First launch (and every portal first visit): skip the title and go straight into play (Poki/CrazyGames easy access).
-if (!save.introSeen && !save.run) startRun(null, { coldOpen: true }); else title();
+if (!save.introSeen && !save.run) startRun(null, { coldOpen: true, pack: autoPack }); else title();
 requestAnimationFrame(t => { frame(t); requestAnimationFrame(() => {
   const b = document.getElementById('boot'); if (b) b.remove(); window.__p8_ready = performance.now(); P8.loadingFinished();
 }); });

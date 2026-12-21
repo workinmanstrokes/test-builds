@@ -30,7 +30,7 @@
   <canvas id="view" aria-label="Look around: drag to turn, pinch to zoom, tap to inspect"></canvas>
 
   <section id="title" class="screen">
-    <div class="logo"><small>an after-school anomaly game</small><h1>PERIOD <b>8</b></h1></div>
+    <div class="logo"><small id="tagline">an after-school anomaly game</small><h1>PERIOD <b>8</b></h1></div>
     <button id="locker" class="locker" aria-label="Your locker: stickers and flashlight colours"><span class="lk-door"><i class="lk-vent"></i><span id="lkStickers" class="lk-stickers"></span><i class="lk-handle"></i></span><small>Your locker</small></button>
     <div class="menu">
       <p id="endingCount" class="dim"></p>
@@ -39,6 +39,10 @@
         <button class="btn" id="btnEndings">Notebook</button>
         <button class="btn sq" id="btnTitleSettings" aria-label="Settings">⚙</button>
       </div>
+      <button class="btn" id="btnDaily">📅 Daily hallway — today's seeded run</button>
+      <div id="loopkitBar"></div>
+      <button class="btn winter" id="btnWinter">Winter Break</button>
+      <button class="btn" id="btnClassic" hidden>Classic hallway</button>
       <button class="btn" id="btnNew" hidden>New run</button>
       <button class="btn primary big play" id="btnContinue" hidden>Continue</button>
       <button class="btn primary big play" id="btnStart">Play</button>
@@ -73,7 +77,7 @@
 
   <section id="ending" class="screen ending" hidden>
     <canvas id="endArt" width="900" height="600"></canvas>
-    <p id="endTag" class="dim"></p><h1 id="endTitle"></h1><p id="endBlurb"></p><p id="endStats" class="dim"></p>
+    <p id="endTag" class="dim"></p><h1 id="endTitle"></h1><p id="endBlurb"></p><p id="endStats" class="dim"></p><p id="endLoop" class="dim" style="color:#ffe9a8;font-weight:700"></p>
     <div class="row col"><button class="btn primary" id="btnEndAgain">Play again</button><button class="btn" id="btnEndShot">Save picture</button><button class="btn" id="btnEndTitle">Title</button></div>
   </section>
 

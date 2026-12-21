@@ -1,5 +1,5 @@
 // Pure game logic (no DOM): runs, loop generation, decisions, endings, save data. Unit-tested in tests/unit.mjs.
-import { COMMON, byId } from './anomalies.js';
+import { COMMON, WINTER, byId } from './anomalies.js';
 import { HALL_DEFAULT, CLASS_DEFAULT } from './scenes.js';
 import { makeRng } from './sketch.js';
 
@@ -42,11 +42,11 @@ export const DIFFICULTY = {
   hard: { label: 'Hard', chance: 0.58, maxTier: 3, mix: { early: { easy: 0.4, hard: 0.6, over: 0 }, main: { easy: 0.25, hard: 0.5, over: 0.25 } }, loopMs: 20000 },
 };
 export const diffOf = run => DIFFICULTY[run?.diff] || DIFFICULTY.normal;
-export function newRun(seed = (Math.random() * 2 ** 31) | 0, { diff = 'normal', speedrun = false } = {}) {
-  return { seed, diff: DIFFICULTY[diff] ? diff : 'normal', speedrun: !!speedrun, speedMs: 0, rng: makeRng(seed), streak: 0, loops: 0, misses: 0, pass: false, lostStreak: 0, keptThisMiss: false,
+export function newRun(seed = (Math.random() * 2 ** 31) | 0, { diff = 'normal', speedrun = false, pack = null } = {}) {
+  return { seed, diff: DIFFICULTY[diff] ? diff : 'normal', speedrun: !!speedrun, speedMs: 0, pack: pack === 'winter' ? 'winter' : null, rng: makeRng(seed), streak: 0, loops: 0, misses: 0, pass: false, lostStreak: 0, keptThisMiss: false,
     recent: [], normalsInRow: 0, anomaliesInRow: 0, current: null, hintUsed: false, startedAt: Date.now(), ending: null, log: [] };
 }
-export const sceneFor = loops => (loops % 2 ? 'class' : 'hall');
+export const sceneFor = (loops, pack) => (pack === 'winter' ? 'hall' : (loops % 2 ? 'class' : 'hall'));
 
 // Level design (Exit-8-style mix): after the two "memorize this" loops, anomaly loops draw ~60% easy, ~20% hard and
 // ~20% "game-over" showcase anomalies. Showcase ones only start at loop 5 (index 4); before that it's easy/hard only.
@@ -57,11 +57,12 @@ export function pickKind(rng, loops, mix = MIX) {
   for (const k of ['easy', 'hard', 'over']) { r -= m[k]; if (r < 0) return k; }
   return 'easy';
 }
+function poolOf(run) { return run.pack === 'winter' ? WINTER : COMMON; }
 function pick(run, save, scene) {
-  const D = diffOf(run), rng = run.rng, kind = pickKind(rng, run.loops, D.mix || MIX), fresh = a => a.scene === scene && !run.recent.includes(a.id) && (a.kind === 'over' || a.tier <= D.maxTier);
-  let pool = COMMON.filter(a => fresh(a) && a.kind === kind);
-  if (!pool.length) pool = COMMON.filter(a => fresh(a) && (a.kind !== 'over' || run.loops >= SHOWCASE_FROM));
-  if (!pool.length) pool = COMMON.filter(a => a.scene === scene && a.kind !== 'over');
+  const D = diffOf(run), rng = run.rng, kind = pickKind(rng, run.loops, D.mix || MIX), all = poolOf(run), fresh = a => a.scene === scene && !run.recent.includes(a.id) && (a.kind === 'over' || a.tier <= D.maxTier);
+  let pool = all.filter(a => fresh(a) && a.kind === kind);
+  if (!pool.length) pool = all.filter(a => fresh(a) && (a.kind !== 'over' || run.loops >= SHOWCASE_FROM));
+  if (!pool.length) pool = all.filter(a => a.scene === scene && a.kind !== 'over');
   const w = pool.map(a => (save.seen[a.id] ? 1 : 2.5)); // prefer anomalies this player hasn't seen yet
   let r = rng() * w.reduce((x, y) => x + y, 0);
   for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) return pool[i]; }
@@ -69,7 +70,7 @@ function pick(run, save, scene) {
 }
 /** Prepare the next loop: scene + anomaly (or null). Loops 0 and 1 are always normal so you can learn both rooms. */
 export function nextLoop(run, save) {
-  const scene = sceneFor(run.loops), rng = run.rng;
+  const scene = sceneFor(run.loops, run.pack), rng = run.rng;
   let a = null;
   if (run.loops >= 2) {
     if (scene === 'hall' && !run.pass && run.streak >= 2 && rng() < PASS_CHANCE) a = byId.hall_pass;
@@ -81,13 +82,15 @@ export function nextLoop(run, save) {
   if (a) { run.recent.push(a.id); if (run.recent.length > 8) run.recent.shift(); run.anomaliesInRow++; run.normalsInRow = 0; }
   else { run.normalsInRow++; run.anomaliesInRow = 0; }
   run.hintUsed = false;
-  run.current = { scene, anomaly: a ? a.id : null, startedAt: Date.now() };
+  run.current = { scene, anomaly: a ? a.id : null, pack: run.pack || null, startedAt: Date.now() };
   return run.current;
 }
 export function stateFor(cur) {
   const base = cur.scene === 'hall' ? HALL_DEFAULT : CLASS_DEFAULT;
   const a = cur.anomaly ? byId[cur.anomaly] : null;
-  return { ...base, ...(a ? a.s : {}) };
+  const state = { ...base, ...(a ? a.s : {}) };
+  if (cur.pack === 'winter' && cur.scene === 'hall') state.winter = true;
+  return state;
 }
 /** choice: 'forward' (everything normal) or 'back' (something is wrong). */
 export function decide(run, save, choice) {

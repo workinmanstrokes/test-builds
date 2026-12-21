@@ -58,9 +58,27 @@ export const ANOMALIES = [
   { id: 'poster_dear', scene: 'class', tier: 2, kind: 'hard', name: 'The READ poster said DEAR', region: [3680, 170, 150, 210], s: { poster: 'DEAR' } },
   // ---- rare (secret ending)
   { id: 'hall_pass', scene: 'hall', tier: 3, kind: 'hard', rare: true, name: 'A golden hall pass was taped to a locker', region: [3140, 396, 62, 50], s: { hallPass: true }, readability: { status: 'keep', note: 'Readability pass 2026-11-15: keep. Rare by design — the secret-ending trigger (62x50). Hard to spot on purpose; not a readability failure.' } },
+  // ---- Winter Break (hallway only). Excluded from COMMON so the classic sampler never draws them.
+  // Regions are sized for a phone slice of the panorama (~450px wide). Each tell is a whole prop, not a pixel.
+  { id: 'wb_snowman_turn', pack: 'winter', scene: 'hall', tier: 1, kind: 'easy', name: 'The courtyard snowman had turned to face you', region: [3740, 220, 220, 250], s: { snowman: 'toward' } },
+  { id: 'wb_advent_wrong', pack: 'winter', scene: 'hall', tier: 2, kind: 'easy', name: 'The advent calendar jumped to 25', region: [1210, 168, 300, 520], s: { advent: 'wrong' } },
+  { id: 'wb_tree_dark', pack: 'winter', scene: 'hall', tier: 1, kind: 'easy', name: 'The Christmas tree had gone dark', region: [250, 360, 300, 560], s: { treeLights: 'off' } },
+  { id: 'wb_santa_watch', pack: 'winter', scene: 'hall', tier: 2, kind: 'hard', motion: true, name: 'The Santa poster\'s eyes followed you', region: [1000, 148, 196, 420], s: { santa: 'watch' } },
+  { id: 'wb_wreath_down', pack: 'winter', scene: 'hall', tier: 2, kind: 'easy', name: 'The wreath on Room 8 hung upside down', region: [1540, 390, 160, 170], s: { wreath: 'down' } },
+  { id: 'wb_garland_gap', pack: 'winter', scene: 'hall', tier: 1, kind: 'easy', name: 'The garland was torn down in front of the lockers', region: [3080, 760, 520, 180], s: { garland: 'gap' } },
+  { id: 'wb_stocking_you', pack: 'winter', scene: 'hall', tier: 2, kind: 'hard', name: 'A stocking was knitted with YOU', region: [3320, 250, 150, 460], s: { stocking: 'you' } },
+  { id: 'wb_snow_inside', pack: 'winter', scene: 'hall', tier: 1, kind: 'easy', motion: true, name: 'Snow had piled up inside the hallway', region: [160, 820, 520, 160], s: { indoorSnow: true } },
+  { id: 'wb_gift_open', pack: 'winter', scene: 'hall', tier: 2, kind: 'easy', name: 'The gift under the tree was torn open', region: [320, 760, 240, 180], s: { gift: 'open' } },
+  { id: 'wb_cane_melt', pack: 'winter', scene: 'hall', tier: 3, kind: 'hard', name: 'The candy cane had melted onto the floor', region: [1460, 500, 280, 400], s: { cane: 'melt' } },
+  { id: 'wb_elf_clock', pack: 'winter', scene: 'hall', tier: 2, kind: 'easy', name: 'The elf had climbed onto the clock', region: [1500, 30, 240, 230], s: { elf: 'clock' } },
+  { id: 'wb_banner_stay', pack: 'winter', scene: 'hall', tier: 2, kind: 'easy', name: 'The banner said NO BREAK', region: [3160, 108, 460, 112], s: { holidayBanner: 'NO BREAK' } },
+  { id: 'wb_flake_face', pack: 'winter', scene: 'hall', tier: 3, kind: 'hard', motion: true, name: 'A paper snowflake had a face', region: [500, 40, 240, 230], s: { snowflake: 'face' } },
+  { id: 'wb_coat', pack: 'winter', scene: 'hall', tier: 1, kind: 'over', name: 'Someone in a red coat stood at the end of the hall', region: [560, 330, 180, 420], s: { coat: true } },
+  { id: 'wb_bulb_eyes', pack: 'winter', scene: 'hall', tier: 2, kind: 'over', motion: true, name: 'The string lights were eyes', region: [1040, 40, 920, 120], s: { bulbEyes: true } },
 ];
 export const byId = Object.fromEntries(ANOMALIES.map(a => [a.id, a]));
-export const COMMON = ANOMALIES.filter(a => !a.rare);
+export const WINTER = ANOMALIES.filter(a => a.pack === 'winter');
+export const COMMON = ANOMALIES.filter(a => !a.rare && a.pack !== 'winter');
 
 // Readability pass summary (2026-11-15 desk review; real-device confirmation in docs/playtest-log.md).
 export const READABILITY_PASS = {
