@@ -361,6 +361,23 @@
   .upg.owned { border-color:var(--green); box-shadow:0 0 14px rgba(63,185,80,.25); }
   .upg.owned .u-icon { border-color:var(--green); }
   .shop-status { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  /* Shop Floor idle layer */
+  .floor-h { margin:18px 0 4px; font-size:17px; }
+  .floor-h .floor-rate { color:var(--gold); font-size:14px; }
+  .gen-meta { font-size:13px; color:var(--mut); line-height:1.5; }
+  .gen-meta b { color:var(--gold); }
+  .mile-pips { display:flex; gap:6px; flex-wrap:wrap; margin:2px 0; }
+  .mile-pip { font-size:11.5px; font-weight:700; padding:3px 8px; border-radius:999px; border:1px solid #54401f; color:var(--mut); background:#1c140a; }
+  .mile-pip.hit { color:#1a1206; background:linear-gradient(180deg,#ffd94a,#e69e00); border-color:#ffd94a; }
+  .upg button.gen-buy, #btn-prestige, #btn-welcome-collect { min-height:44px; width:100%; }
+  .prestige-panel { background:linear-gradient(180deg,#2c2114,#1d150b); border:2px solid var(--gold); border-radius:14px; padding:14px; margin-top:16px; box-shadow:0 0 18px rgba(242,183,5,.18); }
+  .prestige-panel h3 { margin:0 0 6px; font-size:17px; }
+  .prestige-panel p { margin:4px 0; font-size:13.5px; color:var(--mut); line-height:1.5; }
+  .prestige-panel p b { color:var(--gold); }
+  .idle-hint { display:flex; gap:10px; align-items:center; flex-wrap:wrap; background:linear-gradient(180deg,#2c2114,#1d150b); border:1px solid #6a5028; border-radius:12px; padding:10px 12px; margin:0 0 12px; font-size:13.5px; }
+  .idle-hint span { flex:1 1 200px; }
+  .idle-hint button { min-height:44px; }
+  .welcome-amount { font-size:34px; font-weight:900; color:var(--gold); margin:8px 0 2px; }
   .shop-status .stat { font-size:13px; }
   @media (prefers-reduced-motion: reduce) {
     .seal, .flip-btn.nudge, .slab.revealed::after, .slab.revealed .slab-label, .slab.revealed .l-grade, .sparks i { animation:none !important; }
@@ -415,6 +432,7 @@
       <div class="stat">Sold: <b id="stat-sold">0</b></div>
       <div class="stat">Earned: <b id="stat-earned">$0</b></div>
       <div class="stat" id="stat-legend" hidden>🏆 Legend ×<b id="stat-legends">0</b></div>
+      <div class="stat" id="stat-idle" hidden>🏭 <b id="stat-idle-rate">$0/s</b></div>
       <button class="stat day-chip" id="btn-day" title="Close the shop for the night. Grading orders come back as days pass.">📅 Day <b id="stat-day">1</b><span class="end">· End day ▸</span></button>
     </div>
   </header>
@@ -429,6 +447,7 @@
   <section id="screen-shop" class="screen active">
     <h2>Pack Shop</h2>
     <p class="sub">Buy a pack, pull 5 cards. Every pack guarantees at least one Rare or better. No timers, no energy — just money.</p>
+    <div class="idle-hint" id="idle-hint"><span>🏭 <b>Shop Floor:</b> fixtures earn cash every second — even while you're away (50% offline, up to 8h). First Folding Table is just $15.</span><button id="btn-goto-floor">Build the floor ▸</button></div>
     <div class="news" id="news"></div>
     <div class="story" id="story"></div>
     <div class="packs" id="packs"></div>
@@ -497,9 +516,14 @@
   </section>
 
   <section id="screen-upgrades" class="screen">
-    <h2>Desk &amp; Shop Upgrades</h2>
-    <p class="sub">Reinvest your profits. Better gear finds flaws faster, better accounts cut fees.</p>
+    <h2>Upgrades &amp; Shop Floor</h2>
+    <p class="sub">Reinvest your profits. Shop Floor fixtures earn cash every second while you play — and at 50% while you're away, up to 8 hours. Each fixture type pays <b>×2 output at 10 / 25 / 50 owned</b>. Better desk gear finds flaws faster, better accounts cut fees.</p>
     <div class="shop-status" id="shop-status"></div>
+    <h3 class="floor-h">🏭 Shop Floor <span class="floor-rate" id="floor-rate"></span></h3>
+    <div class="upgrades" id="shop-floor"></div>
+    <div class="msg" id="floor-msg"></div>
+    <div class="prestige-panel" id="prestige-panel"></div>
+    <h3 class="floor-h">🛠️ Desk &amp; Shop Gear</h3>
     <div class="upgrades" id="upgrades"></div>
     <div class="msg" id="upgrades-msg"></div>
   </section>
@@ -2698,6 +2722,227 @@ function load() {
     return true;
   } catch (e) { return false; }
 }
+
+// ---------- Shop Floor: idle generators, offline earnings, Full Renovation ----------
+// Idle layer added 2026-12-21 (Arcade loop upgrade #3). Lives in its own
+// namespaced localStorage key; the main save (SAVE_KEY) is untouched in
+// format, so existing saves migrate by simply gaining a floor.
+// Tuning (playbook §1B): first fixture $15 (affordable at t=0 on the $500
+// start, first automation inside a minute), early payback 30-50s, cost
+// growth 1.12-1.15x per copy, x2 output milestones at 10/25/50 owned,
+// offline earnings at 50% rate capped at 8h, prestige currency from the
+// square root of run lifetime earnings.
+const IDLE_KEY = 'slab-house-tycoon-idle-v1';
+const IDLE_OFFLINE_RATE = 0.5;
+const IDLE_OFFLINE_CAP_S = 8 * 3600;
+const IDLE_MILESTONES = [10, 25, 50];
+const GENERATORS = [
+  { id: 'table',      name: 'Folding Table',      icon: '🪑', base: 15,     rate: 0.5,  growth: 1.12, desc: 'A borrowed table by the door. Walk-ins flip through the bargain box all day.' },
+  { id: 'case',       name: 'Glass Display Case', icon: '🗄️', base: 100,    rate: 3,    growth: 1.13, desc: 'Slabs under glass sell themselves to anyone who walks past.' },
+  { id: 'breaks',     name: 'Live Break Desk',    icon: '🎥', base: 600,    rate: 16,   growth: 1.14, desc: 'A camera, a ring light, and a chat that never sleeps. Breaks run themselves.' },
+  { id: 'bench',      name: 'In-House Prep Bench', icon: '🧰', base: 3500,  rate: 85,   growth: 1.14, desc: 'Staff pre-screen submissions and move the clean ones at a premium.' },
+  { id: 'studio',     name: 'Auction Studio',     icon: '🎙️', base: 20000,  rate: 450,  growth: 1.15, desc: 'A second stream with its own host. The gavel never really stops.' },
+  { id: 'storefront', name: 'Second Storefront',  icon: '🏬', base: 120000, rate: 2400, growth: 1.15, desc: 'Another shop across town with your name over the door.' },
+];
+const idle = { gens: {}, stars: 0, prestiges: 0, runLifetime: 0, totalLifetime: 0, bank: 0, lastSeen: 0, lastEarnedSeen: 0 };
+for (const g of GENERATORS) idle.gens[g.id] = 0;
+function prestigeMult() { return 1 + 0.3 * idle.stars; }
+function milestoneMult(n) { let m = 1; for (const t of IDLE_MILESTONES) if (n >= t) m *= 2; return m; }
+function nextMilestone(n) { for (const t of IDLE_MILESTONES) if (n < t) return t; return null; }
+function genOwned(g) { return idle.gens[g.id] || 0; }
+function genCost(g) { return Math.ceil(g.base * Math.pow(g.growth, genOwned(g))); }
+function genRate(g) { return genOwned(g) * g.rate * milestoneMult(genOwned(g)) * prestigeMult(); }
+function idleRate() { return GENERATORS.reduce((sum, g) => sum + genRate(g), 0); }
+// Renovation Stars from the square root of this run's lifetime earnings:
+// $2.5k -> 1, $25k -> 3, $100k -> 6 (x2.8 floor), $400k -> 12 (x4.6).
+function prestigeGain() { return Math.floor(Math.sqrt(Math.max(0, idle.runLifetime) / 2500)); }
+function fmtRate(r) { return '$' + (r >= 100 ? Math.round(r).toLocaleString('en-US') : r.toFixed(1)) + '/s'; }
+function saveIdle() {
+  try {
+    idle.lastSeen = Date.now();
+    localStorage.setItem(IDLE_KEY, JSON.stringify({
+      gens: idle.gens, stars: idle.stars, prestiges: idle.prestiges,
+      runLifetime: Math.floor(idle.runLifetime), totalLifetime: Math.floor(idle.totalLifetime),
+      bank: idle.bank, lastSeen: idle.lastSeen,
+    }));
+  } catch (e) { /* private mode / headless: ignore */ }
+}
+function loadIdle() {
+  try {
+    const raw = localStorage.getItem(IDLE_KEY);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (!d || typeof d !== 'object') return false;
+    for (const g of GENERATORS) idle.gens[g.id] = Math.max(0, Math.floor((d.gens && d.gens[g.id]) || 0));
+    idle.stars = Math.max(0, Math.floor(d.stars || 0));
+    idle.prestiges = Math.max(0, Math.floor(d.prestiges || 0));
+    idle.runLifetime = Math.max(0, d.runLifetime || 0);
+    idle.totalLifetime = Math.max(0, d.totalLifetime || 0);
+    idle.bank = Math.max(0, Math.min(1, d.bank || 0));
+    idle.lastSeen = typeof d.lastSeen === 'number' ? d.lastSeen : 0;
+    return true;
+  } catch (e) { return false; }
+}
+// Pure offline math: 50% of the floor rate, capped at 8 hours away.
+function offlineAward(now) {
+  const elapsed = Math.max(0, ((now == null ? Date.now() : now) - idle.lastSeen) / 1000);
+  const capped = Math.min(elapsed, IDLE_OFFLINE_CAP_S);
+  return { elapsed, capped, wasCapped: elapsed > IDLE_OFFLINE_CAP_S, amount: Math.floor(idleRate() * capped * IDLE_OFFLINE_RATE) };
+}
+function creditIdle(amount) {
+  if (amount > 0) { state.cash += amount; idle.runLifetime += amount; idle.totalLifetime += amount; }
+}
+function buyGenerator(id) {
+  const g = GENERATORS.find(x => x.id === id);
+  if (!g) return { ok: false, reason: 'Unknown fixture.' };
+  const cost = genCost(g);
+  if (state.cash < cost) return { ok: false, reason: 'Need ' + fmt$(cost) + ' for a ' + g.name + '.' };
+  state.cash -= cost;
+  idle.gens[g.id] = genOwned(g) + 1;
+  const owned = idle.gens[g.id];
+  save(); saveIdle();
+  return { ok: true, cost, owned, milestone: IDLE_MILESTONES.includes(owned) ? owned : null };
+}
+// Full Renovation prestige: reset cash + fixtures for permanent Renovation
+// Stars. Cards, desk gear, story and Legend count are kept — it is a
+// renovation, not a fire. Each star is +30% Shop Floor output forever.
+function doPrestige() {
+  const gain = prestigeGain();
+  if (gain < 1) return { ok: false, reason: 'Earn ' + fmt$(2500) + ' this run to bank your first Renovation Star.' };
+  idle.stars += gain;
+  idle.prestiges++;
+  for (const g of GENERATORS) idle.gens[g.id] = 0;
+  idle.runLifetime = 0;
+  idle.bank = 0;
+  state.cash = START_CASH;
+  idle.lastEarnedSeen = state.stats.earned || 0;
+  save(); saveIdle();
+  return { ok: true, gain, stars: idle.stars, mult: prestigeMult() };
+}
+function fmtAway(sec) {
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  if (h >= 24) return Math.floor(h / 24) + 'd ' + (h % 24) + 'h';
+  return h > 0 ? h + 'h ' + m + 'm' : m + 'm';
+}
+function showWelcomeBack(award) {
+  openOverlay(`
+    <div class="reveal-head">🏪 Welcome back</div>
+    <h2 style="margin:8px 0 2px">The shop kept selling</h2>
+    <p class="sub">You were away <b id="welcome-away">${fmtAway(award.elapsed)}</b>. The Shop Floor earned at 50% of its ${fmtRate(idleRate())} rate${award.wasCapped ? ' (capped at 8 hours — check in daily to keep it all)' : ''}.</p>
+    <div class="welcome-amount" id="welcome-amount">+${fmt$(award.amount)}</div>
+    <p class="sub">Already added to your cash.</p>
+    <button id="btn-welcome-collect">Collect</button>`, 'welcome');
+  $('btn-welcome-collect').addEventListener('click', closeOverlay);
+}
+function renderShopFloor() {
+  const el = $('shop-floor');
+  if (!el) return;
+  const rate = idleRate();
+  $('floor-rate').textContent = rate > 0 ? '· earning ' + fmtRate(rate) + (idle.stars ? ' (Renovation ×' + prestigeMult().toFixed(1) + ')' : '') : '· buy a fixture to start earning';
+  el.innerHTML = GENERATORS.map(g => {
+    const owned = genOwned(g), cost = genCost(g), next = nextMilestone(owned);
+    const pips = IDLE_MILESTONES.map(t => `<span class="mile-pip${owned >= t ? ' hit' : ''}">${owned >= t ? '✓' : ''} ${t} owned ×2</span>`).join('');
+    return `<div class="upg${owned ? ' owned' : ''}">
+      <div class="u-icon">${g.icon}</div>
+      <h3>${esc(g.name)} <span id="gen-owned-${g.id}">×${owned}</span></h3>
+      <p>${esc(g.desc)}</p>
+      <div class="gen-meta" id="gen-meta-${g.id}">${owned ? 'Earning <b>' + fmtRate(genRate(g)) + '</b>' : 'Earns <b>' + fmtRate(g.rate * prestigeMult()) + '</b> each'}${next ? ' · next ×2 at ' + next + ' owned' : ' · all milestones hit (×8)'}</div>
+      <div class="mile-pips">${pips}</div>
+      <button class="gen-buy" id="gen-buy-${g.id}" data-gen="${g.id}" ${state.cash < cost ? 'disabled' : ''}>Buy ${fmt$(cost)}</button>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('[data-gen]').forEach(b => b.addEventListener('click', () => {
+    const g = GENERATORS.find(x => x.id === b.getAttribute('data-gen'));
+    const r = buyGenerator(g.id);
+    $('floor-msg').innerHTML = r.ok
+      ? `✅ ${esc(g.name)} ×${r.owned} installed — floor now earns <b>${fmtRate(idleRate())}</b>.` + (r.milestone ? ` 🎉 <b>${r.milestone} owned: ${esc(g.name)} output ×2!</b>` : '')
+      : '❌ ' + esc(r.reason);
+    refreshStats(); renderShopFloor(); renderPrestige();
+  }));
+}
+let prestigeArmed = false;
+function renderPrestige() {
+  const el = $('prestige-panel');
+  if (!el) return;
+  const gain = prestigeGain();
+  const nextAt = 2500 * Math.pow(gain + 1, 2);
+  el.innerHTML = `
+    <h3>🏗️ Full Renovation ${idle.stars ? '· ⭐ ' + idle.stars + ' Renovation Stars (floor ×' + prestigeMult().toFixed(1) + ')' : ''}</h3>
+    <p>Gut the shop and rebuild: cash resets to ${fmt$(START_CASH)} and Shop Floor fixtures go back to zero, but you bank <b>Renovation Stars</b> from this run's lifetime earnings (square-root curve). Each star is a permanent <b>+30% Shop Floor output</b>. Your cards, desk gear and story stay.</p>
+    <p>This run: <b>${fmt$(Math.floor(idle.runLifetime))}</b> earned · renovating now banks <b>⭐ ${gain}</b>${gain >= 1 ? ' → floor ×' + (1 + 0.3 * (idle.stars + gain)).toFixed(1) : ''} · next star at ${fmt$(nextAt)} earned${idle.prestiges ? ' · renovations so far: ' + idle.prestiges : ''}</p>
+    <button id="btn-prestige" ${gain < 1 ? 'disabled' : ''}>${gain < 1 ? 'Earn ' + fmt$(2500) + ' this run to renovate' : prestigeArmed ? '⚠️ Tap again to confirm — cash & fixtures reset' : '🏗️ Full Renovation — bank ⭐ ' + gain}</button>`;
+  const btn = $('btn-prestige');
+  if (btn && gain >= 1) btn.addEventListener('click', () => {
+    if (!prestigeArmed) { prestigeArmed = true; renderPrestige(); setTimeout(() => { prestigeArmed = false; if (state.screen === 'upgrades') renderPrestige(); }, 4000); return; }
+    prestigeArmed = false;
+    const r = doPrestige();
+    $('floor-msg').innerHTML = r.ok ? `🏗️ <b>Renovation complete!</b> Banked ⭐ ${r.gain} — Shop Floor output is now <b>×${r.mult.toFixed(1)}</b> forever. Rebuild faster this time.` : '❌ ' + esc(r.reason);
+    refreshStats(); renderShopFloor(); renderPrestige(); renderUpgrades();
+  });
+}
+// Light per-tick refresh: rates + affordability without rebuilding the DOM
+// under the player's finger.
+function updateShopFloorLight() {
+  const rate = idleRate();
+  const fr = $('floor-rate');
+  if (fr) fr.textContent = rate > 0 ? '· earning ' + fmtRate(rate) + (idle.stars ? ' (Renovation ×' + prestigeMult().toFixed(1) + ')' : '') : '· buy a fixture to start earning';
+  for (const g of GENERATORS) {
+    const btn = $('gen-buy-' + g.id);
+    if (btn) { const cost = genCost(g); btn.disabled = state.cash < cost; btn.textContent = 'Buy ' + fmt$(cost); }
+  }
+}
+let idleLastTick = Date.now();
+let idleSaveAccum = 0;
+function idleTick() {
+  const now = Date.now();
+  const dt = Math.max(0, (now - idleLastTick) / 1000);
+  idleLastTick = now;
+  // Sales/auction income also counts toward this run's lifetime earnings.
+  const earnedSeen = state.stats.earned || 0;
+  if (earnedSeen > idle.lastEarnedSeen) {
+    const delta = earnedSeen - idle.lastEarnedSeen;
+    idle.runLifetime += delta; idle.totalLifetime += delta;
+  }
+  idle.lastEarnedSeen = earnedSeen;
+  // Full rate while the tab is alive; a long suspension (sleep/background)
+  // pays the excess at the 50% offline rate, capped like offline earnings.
+  const effDt = dt <= 300 ? dt : 300 + Math.min(dt - 300, IDLE_OFFLINE_CAP_S) * IDLE_OFFLINE_RATE;
+  const rate = idleRate();
+  if (rate > 0 && effDt > 0) {
+    idle.bank += rate * effDt;
+    const whole = Math.floor(idle.bank);
+    if (whole > 0) { idle.bank -= whole; creditIdle(whole); refreshStats(); }
+  }
+  if (state.screen === 'upgrades') updateShopFloorLight();
+  idleSaveAccum += dt;
+  if (idleSaveAccum >= 5) { idleSaveAccum = 0; saveIdle(); if (rate > 0) save(); }
+}
+function initIdle() {
+  const had = loadIdle();
+  if (!had) {
+    // Existing save, new floor: seed run lifetime from sales already earned
+    // so a veteran shop can renovate right away. Nothing is wiped.
+    idle.runLifetime = state.stats.earned || 0;
+    idle.totalLifetime = idle.runLifetime;
+  }
+  idle.lastEarnedSeen = state.stats.earned || 0;
+  let award = null;
+  if (had && idle.lastSeen > 0 && idleRate() > 0) {
+    award = offlineAward(Date.now());
+    if (award.elapsed >= 60 && award.amount >= 1) { creditIdle(award.amount); save(); }
+    else award = null;
+  }
+  saveIdle();
+  refreshStats();
+  if (award) showWelcomeBack(award);
+  const gotoBtn = $('btn-goto-floor');
+  if (gotoBtn) gotoBtn.addEventListener('click', () => showScreen('upgrades'));
+  idleLastTick = Date.now();
+  setInterval(idleTick, 250);
+  // No visibilitychange/beforeunload save: the 5s periodic save bounds
+  // lastSeen staleness, and a hide-save would clobber offline accrual.
+}
+
 function deskCard() { return state.inventory.find(c => c.uid === state.deskUid) || null; }
 function removeFromInventory(uid) {
   state.inventory = state.inventory.filter(c => c.uid !== uid);
@@ -3171,6 +3416,8 @@ function refreshStats() {
   $('stat-sold').textContent = state.stats.sold;
   $('stat-earned').textContent = fmt$(state.stats.earned);
   $('stat-day').textContent = state.day;
+  const idleChip = $('stat-idle');
+  if (idleChip) { const r = idleRate(); idleChip.hidden = !(r > 0 || idle.stars > 0); $('stat-idle-rate').textContent = fmtRate(r) + (idle.stars ? ' ⭐' + idle.stars : ''); }
   const lg = $('stat-legend');
   if (lg) { lg.hidden = !(state.story && state.story.legends > 0); $('stat-legends').textContent = state.story ? state.story.legends : 0; }
   const away = state.inventory.filter(atGrader).length;
@@ -4723,6 +4970,8 @@ $('btn-bulk-go').addEventListener('click', () => {
 
 // ---------- Upgrades ----------
 function renderUpgrades() {
+  renderShopFloor();
+  renderPrestige();
   const away = state.inventory.filter(atGrader).length;
   $('shop-status').innerHTML = `<span class="stat">📅 Day <b>${state.day}</b></span><span class="stat">🏛️ House fee <b>${Math.round(houseFeeRate() * 100)}%</b></span><span class="stat">🕒 At grader <b>${away}</b></span><span class="stat">🧾 Fees paid <b>${fmt$(state.stats.fees || 0)}</b></span>`;
   $('upgrades').innerHTML = UPGRADE_ORDER.map(key => {
@@ -4793,7 +5042,9 @@ function newGamePlus() {
   state.inspected = { centering: false, corners: false, edges: false, surface: false };
   state.light = 0; state.auction = null;
   state.story = defaultStory(); state.story.legends = legends;
-  save(); refreshStats(); renderShop(); renderCollection();
+  for (const g of GENERATORS) idle.gens[g.id] = 0;
+  idle.runLifetime = 0; idle.bank = 0; idle.lastEarnedSeen = 0;
+  save(); saveIdle(); refreshStats(); renderShop(); renderCollection();
   showToast(`🏆 New shop, same legend — <b>Legend ×${legends}</b>. The folding table is back, but everyone knows your name.`);
 }
 
@@ -5606,6 +5857,25 @@ function selfTest() {
       const kinds = { common: 'plain', uncommon: 'silver', rare: 'refractor', ultra: 'rainbow', secret: 'black-gold' };
       return slabSpec(c).parallelKind === kinds[r] && miniCardHTML(c, false).indexOf('data-parallel="' + kinds[r] + '"') !== -1;
     }));
+    // 10b. Shop Floor idle math: growth band, milestones, prestige, offline cap
+    const idleSnap = JSON.stringify({ gens: idle.gens, stars: idle.stars, runLifetime: idle.runLifetime, lastSeen: idle.lastSeen });
+    for (const g of GENERATORS) idle.gens[g.id] = 0;
+    ok('fixture cost growth in 1.07-1.15 band', GENERATORS.every(g => g.growth >= 1.07 && g.growth <= 1.15));
+    ok('first fixture affordable on fresh $500 start', genCost(GENERATORS[0]) <= START_CASH);
+    ok('milestone x2 at 10/25/50 owned', milestoneMult(9) === 1 && milestoneMult(10) === 2 && milestoneMult(25) === 4 && milestoneMult(50) === 8);
+    idle.gens.table = 10; idle.stars = 0;
+    ok('10 tables earn 10 x $0.5 x2 milestone = $10/s', genRate(GENERATORS[0]) === 10);
+    idle.runLifetime = 100000;
+    ok('prestige gain sqrt curve: $100k -> 6 stars', prestigeGain() === 6);
+    idle.stars = 6;
+    ok('6 stars = x2.8 floor multiplier', Math.abs(prestigeMult() - 2.8) < 1e-9);
+    idle.stars = 0; idle.lastSeen = 1000000000000;
+    const off2h = offlineAward(idle.lastSeen + 2 * 3600 * 1000);
+    const off20h = offlineAward(idle.lastSeen + 20 * 3600 * 1000);
+    ok('offline 2h at 50% of $10/s = $36,000', off2h.amount === 36000 && !off2h.wasCapped);
+    ok('offline 20h capped at 8h = $144,000', off20h.amount === 144000 && off20h.wasCapped);
+    const idleBack = JSON.parse(idleSnap);
+    idle.gens = idleBack.gens; idle.stars = idleBack.stars; idle.runLifetime = idleBack.runLifetime; idle.lastSeen = idleBack.lastSeen;
     // 11. Not enough cash blocks pack
     state.cash = 5; state.upgrades = defaultUpgrades();
     ok('insufficient cash blocks pack', buyPack('kaiju').ok === false);
@@ -5621,6 +5891,7 @@ function selfTest() {
 load();
 renderShop();
 refreshStats();
+if (!(typeof window !== 'undefined' && window.location && window.location.search.indexOf('autotest') !== -1)) initIdle();
 layoutDesk();
 resetInspection();
 drawDesk();
@@ -5647,6 +5918,9 @@ window.SHT = {
   GRADING_TIERS, UPGRADES, submitBatch, advanceDay, buyUpgrade, prepCard, tierFee, popCount, popMult, slabValue,
   labelTier, gradeSubs, overallFromSubs, applySave, flipDeskCard, layoutDesk, houseFeeRate, drawCardReverse,
   showRevealQueue, showTierPicker, renderCollection, renderUpgrades, showScreen,
+  idle, GENERATORS, IDLE_KEY, IDLE_MILESTONES, genCost, genRate, genOwned, idleRate,
+  milestoneMult, nextMilestone, prestigeMult, prestigeGain, buyGenerator, doPrestige,
+  offlineAward, saveIdle, loadIdle, renderShopFloor, renderPrestige, fmtRate,
 };
 </script>
 </body>

@@ -294,8 +294,8 @@
    "id": "slab-house-tycoon",
    "title": "Slab House Tycoon",
    "kind": "game",
-   "genre": "Godot",
-   "desc": "Fresh from the DowntownDiddlerrr workshop.",
+   "genre": "Idle Tycoon",
+   "desc": "Run a parody trading-card shop: rip packs from 16 original sets, loupe-inspect cards at the desk, grade and slab them, flip singles at the Card Show and hype live auctions. Build a Shop Floor that earns cash every second — even while you're away — hit ×2 fixture milestones at 10/25/50 owned, then Full Renovation prestige for permanent Renovation Stars.",
    "icon": "../arcade/brand-512.png",
    "art": "../arcade/art/slab-house-tycoon.jpg",
    "artPos": null,
@@ -303,7 +303,7 @@
    "apk": null,
    "repo": "https://github.com/workinmanstrokes/slab-house-tycoon",
    "added": "2026-11-21",
-   "updated": "2026-11-29",
+   "updated": "2026-12-21",
    "isNew": false
   },
   {
