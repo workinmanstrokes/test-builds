@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-20T17:16-05:00",
+ "generated": "2026-12-21T09:51-05:00",
  "count": 38,
  "games": [
   {
@@ -111,7 +111,7 @@
    "apk": null,
    "repo": null,
    "added": "2026-12-19",
-   "updated": "2026-12-19",
+   "updated": "2026-12-20",
    "isNew": true
   },
   {
@@ -255,7 +255,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/WingProtocol.apk?v=20261111",
    "repo": "https://github.com/workinmanstrokes/wing-protocol",
    "added": "2026-10-13",
-   "updated": "2026-11-29",
+   "updated": "2026-12-20",
    "isNew": false
   },
   {
