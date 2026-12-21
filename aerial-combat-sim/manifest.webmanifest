@@ -1,0 +1,27 @@
+{
+  "name": "Archipelago Flight Sandbox",
+  "short_name": "Flight Sandbox",
+  "description": "Fly a jet over the archipelago: landings, ring runs, challenges and ghost replays.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "theme_color": "#0b1118",
+  "background_color": "#0b1118",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,1419 @@
+:root {
+  --bg-deep: #0a0f14;
+  --panel-bg: rgba(13, 20, 28, 0.86);
+  --panel-elevated: rgba(20, 30, 41, 0.94);
+  --line-subtle: rgba(148, 179, 196, 0.18);
+  --line-strong: rgba(148, 179, 196, 0.36);
+  --text-primary: #eaf2f6;
+  --text-secondary: #9ab0be;
+  --text-muted: #677e8d;
+  --hud-green: #3bf28c;
+  --hud-amber: #f5a623;
+  --hud-red: #ff4d4d;
+  --accent-steel: #38bdf8;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Flying surfaces take raw touches; menus (hangar, Lab) keep vertical scrolling. */
+#gl-canvas,
+.touch-controls,
+.top-bar {
+  touch-action: none;
+}
+
+.overlay-screen,
+.sandbox-drawer {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+button {
+  touch-action: manipulation;
+}
+
+#viewport-container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+#gl-canvas,
+#hud-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#hud-canvas {
+  pointer-events: none;
+}
+
+/* Top Avionics Bar */
+.top-bar {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 25;
+  pointer-events: none;
+}
+
+.top-bar-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  pointer-events: auto;
+  flex-wrap: wrap;
+}
+
+.chip {
+  background: var(--panel-bg);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line-subtle);
+  padding: 6px 11px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.chip strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.icon-btn {
+  background: var(--panel-bg);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
+  padding: 6px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.icon-btn:hover {
+  background: var(--panel-elevated);
+  border-color: var(--line-strong);
+}
+
+.icon-btn:active {
+  transform: translateY(1px);
+}
+
+.icon-btn.active {
+  border-color: var(--hud-green);
+  color: var(--hud-green);
+}
+
+/* Live In-Flight Sandbox Lab Drawer */
+.sandbox-drawer {
+  position: absolute;
+  top: 56px;
+  right: 16px;
+  width: 274px;
+  max-height: calc(100vh - 74px);
+  overflow-y: auto;
+  background: var(--panel-bg);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 12px 13px;
+  z-index: 24;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+.sandbox-drawer.hidden {
+  display: none;
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line-subtle);
+  padding-bottom: 6px;
+}
+
+.drawer-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hud-green);
+}
+
+.drawer-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.drawer-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  display: flex;
+  justify-content: space-between;
+}
+
+.drawer-label span:last-child {
+  color: var(--text-primary);
+}
+
+.drawer-select {
+  width: 100%;
+  background: rgba(8, 13, 18, 0.85);
+  color: var(--text-primary);
+  border: 1px solid var(--line-subtle);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.drawer-select:focus {
+  outline: none;
+  border-color: var(--accent-steel);
+}
+
+.segmented-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.segmented-row.cols-5 {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.segmented-row.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.segmented-row.cols-2,
+.two-col-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.seg-btn {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line-subtle);
+  color: var(--text-secondary);
+  border-radius: 4px;
+  padding: 5px 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.seg-btn:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text-primary);
+}
+
+.challenge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.challenge-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px;
+  border: 1px solid var(--line-subtle);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.challenge-row.active {
+  border-color: var(--hud-green);
+}
+
+.challenge-name {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-primary);
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.challenge-stars {
+  color: #f5c542;
+  letter-spacing: 0.06em;
+}
+
+.challenge-brief {
+  grid-column: 1 / -1;
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.challenge-row .seg-btn {
+  grid-row: 1;
+  grid-column: 2;
+  padding: 3px 8px;
+}
+
+.pad-map summary {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.pad-map table {
+  width: 100%;
+  margin-top: 4px;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.pad-map td {
+  padding: 2px 0;
+}
+
+.pad-map td:first-child {
+  color: var(--text-primary);
+  width: 42%;
+}
+
+.seg-btn.active {
+  background: rgba(59, 242, 140, 0.14);
+  border-color: var(--hud-green);
+  color: var(--hud-green);
+}
+
+.seg-btn.accent-active.active {
+  background: rgba(56, 189, 248, 0.15);
+  border-color: var(--accent-steel);
+  color: var(--accent-steel);
+}
+
+.drawer-slider {
+  width: 100%;
+  accent-color: var(--hud-green);
+  cursor: pointer;
+  height: 4px;
+}
+
+/* Physics Telemetry Card */
+.telemetry-card {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  background: var(--panel-bg);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line-subtle);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  z-index: 15;
+  min-width: 224px;
+  pointer-events: none;
+}
+
+.telemetry-card.hidden {
+  display: none;
+}
+
+.telemetry-title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line-subtle);
+  padding-bottom: 3px;
+}
+
+.telemetry-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.telemetry-row span:last-child {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hangar / Briefing Overlay */
+.overlay-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: radial-gradient(circle at 50% 35%, rgba(12, 22, 32, 0.56), rgba(7, 11, 16, 0.88));
+  backdrop-filter: blur(6px);
+  overflow-y: auto;
+}
+
+.overlay-screen.hidden {
+  display: none;
+}
+
+.hangar-modal {
+  width: 100%;
+  max-width: 960px;
+  background: linear-gradient(180deg, rgba(16, 25, 34, 0.96) 0%, rgba(11, 17, 24, 0.98) 100%);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 24px 28px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+}
+
+.hangar-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line-subtle);
+  margin-bottom: 18px;
+}
+
+.hangar-kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--hud-green);
+  margin-bottom: 5px;
+}
+
+.hangar-header h1 {
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.hangar-subtitle {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  margin-bottom: 9px;
+}
+
+/* 5-Aircraft Responsive Grid */
+.aircraft-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.aircraft-card {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--line-subtle);
+  border-radius: 6px;
+  padding: 11px 12px;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  transition: background 0.16s ease, border-color 0.16s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.aircraft-card:hover {
+  background: rgba(255, 255, 255, 0.055);
+  border-color: var(--line-strong);
+}
+
+.aircraft-card.selected {
+  background: rgba(59, 242, 140, 0.08);
+  border-color: var(--hud-green);
+}
+
+.aircraft-era {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hud-amber);
+}
+
+.aircraft-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 3px 0 5px;
+}
+
+.aircraft-desc {
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: var(--text-secondary);
+}
+
+.spec-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-secondary);
+}
+
+.spec-bar-row {
+  display: grid;
+  grid-template-columns: 44px 1fr 38px;
+  align-items: center;
+  gap: 5px;
+}
+
+.bar-track {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  background: var(--hud-green);
+  border-radius: 2px;
+}
+
+/* Spawn Location & Controls Row */
+.config-row {
+  display: grid;
+  grid-template-columns: 1.05fr 1.2fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.spawn-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mode-btn {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--line-subtle);
+  border-radius: 6px;
+  padding: 9px 11px;
+  text-align: left;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.mode-btn:hover {
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.mode-btn.selected {
+  border-color: var(--accent-steel);
+  background: rgba(56, 189, 248, 0.09);
+}
+
+.mode-btn-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.mode-btn-sub {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.controls-guide {
+  background: rgba(0, 0, 0, 0.26);
+  border: 1px solid var(--line-subtle);
+  border-radius: 6px;
+  padding: 11px 13px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 14px;
+  align-content: center;
+}
+
+.key-pair {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid var(--line-subtle);
+  border-radius: 3px;
+  padding: 2px 5px;
+  white-space: nowrap;
+}
+
+.action-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-subtle);
+}
+
+.primary-launch-btn {
+  background: var(--hud-green);
+  color: #06140c;
+  border: none;
+  border-radius: 5px;
+  padding: 11px 24px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.1s ease;
+}
+
+.primary-launch-btn:hover {
+  filter: brightness(1.1);
+}
+
+.primary-launch-btn:active {
+  transform: translateY(1px);
+}
+
+.secondary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.secondary-btn {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  padding: 9px 14px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.secondary-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--text-primary);
+}
+
+/* Mobile / Touch Flight Controls */
+.touch-controls {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 22;
+}
+
+.touch-controls.hidden {
+  display: none;
+}
+
+.touch-btn {
+  border-radius: 8px;
+  background: rgba(14, 22, 31, 0.72);
+  border: 1.5px solid var(--line-strong);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.touch-btn.active {
+  border-color: var(--hud-green);
+  color: var(--hud-green);
+}
+
+.touch-btn:active,
+.touch-btn.pressed {
+  background: rgba(59, 242, 140, 0.24);
+  transform: scale(0.96);
+}
+
+/* Status Banner Toast */
+.center-banner {
+  position: absolute;
+  top: 94px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10, 16, 22, 0.84);
+  border: 1px solid var(--line-strong);
+  padding: 7px 16px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hud-green);
+  z-index: 22;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  white-space: nowrap;
+}
+
+.center-banner.visible {
+  opacity: 1;
+}
+
+/* Timed Sky Ring run clock (under the compass tape) */
+.run-timer {
+  position: absolute;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10, 16, 22, 0.84);
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  padding: 3px 12px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--text-primary);
+  z-index: 22;
+  pointer-events: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.run-timer strong {
+  color: var(--hud-green);
+  font-weight: 600;
+}
+
+.run-timer.hidden,
+.score-card.hidden {
+  display: none;
+}
+
+/* Landing score / ring run result card */
+.score-card {
+  position: absolute;
+  top: 136px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(360px, calc(100vw - 32px));
+  background: var(--panel-elevated);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 12px 14px 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+  z-index: 23;
+  pointer-events: none;
+  animation: score-card-in 0.25s ease;
+}
+
+@keyframes score-card-in {
+  from { opacity: 0; transform: translate(-50%, -6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.score-card .sc-title {
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.score-card .sc-headline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 4px 0 8px;
+  color: var(--text-primary);
+}
+
+.score-card .sc-value {
+  font-size: 26px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-card .sc-tag {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--hud-green);
+}
+
+.score-card .sc-tag.warn { color: var(--hud-amber); }
+.score-card .sc-tag.bad { color: var(--hud-red); }
+
+.score-card table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-card td {
+  padding: 2px 0;
+  border-top: 1px solid var(--line-subtle);
+}
+
+.score-card td.sc-detail { color: var(--text-primary); }
+.score-card td.sc-pts { text-align: right; white-space: nowrap; }
+
+.score-card .sc-footer {
+  margin-top: 7px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--accent-steel);
+}
+
+@media (max-width: 920px) {
+  .aircraft-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .config-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .hangar-modal {
+    padding: 16px;
+  }
+  .aircraft-grid {
+    grid-template-columns: 1fr;
+  }
+  .spawn-grid,
+  .controls-guide {
+    grid-template-columns: 1fr;
+  }
+  .telemetry-card,
+  .chip.hide-mobile {
+    display: none;
+  }
+  .sandbox-drawer {
+    width: calc(100vw - 24px);
+    right: 12px;
+    max-height: 62vh;
+  }
+}
+
+#gamepad-status {
+  margin-left: 12px;
+  text-align: right;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+#toggle-ghost {
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* ===== Touch flight controls (phones & tablets) ======================================== */
+.touch-controls {
+  --tc-pad: max(12px, env(safe-area-inset-bottom));
+  --tc-side: max(14px, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+
+/* Stick: lives in one half of the screen and appears under the thumb */
+.tc-stick-area {
+  position: absolute;
+  top: 56px;
+  bottom: 0;
+  right: 0;
+  width: 46%;
+  pointer-events: auto;
+}
+
+.touch-controls.stick-left .tc-stick-area {
+  right: auto;
+  left: 0;
+}
+
+.tc-stick-base {
+  position: absolute;
+  left: calc(100% - var(--tc-side) - 66px);
+  top: calc(100% - var(--tc-pad) - 66px);
+  width: 132px;
+  height: 132px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0.55;
+  transition: opacity 0.18s ease, left 0.22s ease, top 0.22s ease;
+}
+
+.touch-controls.stick-left .tc-stick-base {
+  left: calc(var(--tc-side) + 66px);
+}
+
+.tc-stick-base.live {
+  opacity: 1;
+  transition: opacity 0.1s ease;
+}
+
+.tc-stick-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(59, 242, 140, 0.08) 0%, rgba(10, 16, 22, 0.42) 70%);
+  border: 1.5px solid rgba(59, 242, 140, 0.4);
+  box-shadow: inset 0 0 18px rgba(59, 242, 140, 0.12);
+}
+
+.tc-stick-ring::before,
+.tc-stick-ring::after {
+  content: '';
+  position: absolute;
+  background: rgba(59, 242, 140, 0.22);
+}
+
+.tc-stick-ring::before { left: 50%; top: 14px; bottom: 14px; width: 1px; }
+.tc-stick-ring::after { top: 50%; left: 14px; right: 14px; height: 1px; }
+
+.tc-stick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, rgba(120, 255, 180, 0.55), rgba(59, 242, 140, 0.18) 70%);
+  border: 2px solid var(--hud-green);
+  box-shadow: 0 0 16px rgba(59, 242, 140, 0.35);
+}
+
+.tc-stick-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -18px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  color: rgba(234, 242, 246, 0.6);
+}
+
+.tc-stick-base.live .tc-stick-hint { opacity: 0; }
+
+/* Throttle + switches under the other thumb */
+.tc-panel {
+  position: absolute;
+  left: var(--tc-side);
+  bottom: var(--tc-pad);
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.touch-controls.stick-left .tc-panel {
+  left: auto;
+  right: var(--tc-side);
+  flex-direction: row-reverse;
+}
+
+.tc-throttle {
+  position: relative;
+  width: 64px;
+  height: clamp(150px, 50vh, 250px);
+  border-radius: 16px;
+  background: rgba(10, 16, 22, 0.58);
+  border: 1.5px solid var(--line-strong);
+  overflow: hidden;
+  pointer-events: auto;
+  backdrop-filter: blur(6px);
+}
+
+.tc-throttle.pressed {
+  border-color: var(--hud-green);
+}
+
+.touch-throttle-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0%;
+  background: linear-gradient(0deg, rgba(59, 242, 140, 0.55) 0%, rgba(59, 242, 140, 0.35) 70%, rgba(245, 166, 35, 0.75) 100%);
+  pointer-events: none;
+}
+
+.tc-throttle-ticks {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  pointer-events: none;
+}
+
+.tc-throttle-ticks i {
+  display: block;
+  height: 1px;
+  margin: 0 10px;
+  background: rgba(234, 242, 246, 0.28);
+}
+
+.tc-throttle-label,
+.tc-throttle-value {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  pointer-events: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.tc-throttle-label {
+  top: 8px;
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: var(--text-secondary);
+}
+
+.tc-throttle-value {
+  bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tc-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, 62px);
+  grid-auto-rows: 52px;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.touch-btn {
+  border-radius: 12px;
+  background: rgba(12, 19, 27, 0.66);
+  border: 1.5px solid var(--line-strong);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+
+.touch-btn.tc-small {
+  height: 40px;
+  align-self: end;
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.touch-btn.tc-retry {
+  color: var(--hud-amber);
+  border-color: rgba(245, 166, 35, 0.55);
+}
+
+.touch-btn.hidden {
+  visibility: hidden;
+}
+
+.touch-btn.active {
+  border-color: var(--hud-green);
+  color: var(--hud-green);
+  box-shadow: inset 0 0 12px rgba(59, 242, 140, 0.12);
+}
+
+.touch-btn:active,
+.touch-btn.pressed {
+  background: rgba(59, 242, 140, 0.26);
+  transform: scale(0.94);
+}
+
+/* Score card: tappable Retry / Go again */
+.sc-action {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  margin-top: 9px;
+  border: none;
+  border-radius: 6px;
+  background: var(--hud-green);
+  color: #06140c;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.sc-action:active {
+  filter: brightness(0.9);
+}
+
+/* Touch-only settings and guide */
+.touch-settings,
+.touch-guide {
+  display: none;
+}
+
+body.touch .touch-settings {
+  display: block;
+  margin-top: 10px;
+}
+
+body.touch .touch-guide {
+  display: grid;
+}
+
+body.touch .controls-guide {
+  display: none;
+}
+
+.touch-guide {
+  grid-template-columns: 1fr;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.touch-guide b {
+  color: var(--hud-green);
+  font-weight: 600;
+}
+
+/* Rotate-to-landscape screen (phones, while flying) */
+.rotate-overlay {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 11, 16, 0.92);
+  backdrop-filter: blur(8px);
+}
+
+body.portrait-hold .rotate-overlay {
+  display: flex;
+}
+
+.rotate-card {
+  text-align: center;
+  padding: 24px;
+}
+
+.rotate-icon {
+  width: 84px;
+  height: 84px;
+  color: var(--hud-green);
+  animation: rotate-hint 2.4s ease-in-out infinite;
+}
+
+@keyframes rotate-hint {
+  0%, 25% { transform: rotate(0deg); }
+  55%, 85% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.rotate-title {
+  margin-top: 14px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.rotate-sub {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* ===== Phone layout ===================================================================== */
+body.phone .top-bar {
+  top: max(8px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
+  gap: 6px;
+}
+
+body.phone .top-bar-group {
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+
+body.phone .chip {
+  padding: 5px 8px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+body.phone .icon-btn {
+  min-height: 38px;
+  min-width: 44px;
+  padding: 0 10px;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+body.phone #chip-status,
+body.phone #btn-telemetry,
+body.phone #btn-touch-toggle,
+body.phone .telemetry-card {
+  display: none;
+}
+
+body.phone .center-banner {
+  top: 84px;
+  max-width: min(64vw, 540px);
+  white-space: normal;
+  text-align: center;
+  font-size: 10.5px;
+  line-height: 1.4;
+  padding: 5px 12px;
+}
+
+body.phone .run-timer {
+  top: 66px;
+}
+
+body.phone .score-card {
+  top: 52px;
+  width: min(330px, 42vw);
+  max-height: calc(100dvh - 64px);
+  overflow: hidden;
+  padding: 9px 11px 9px;
+  font-size: 11px;
+}
+
+body.phone .score-card .sc-value { font-size: 20px; }
+body.phone .score-card .sc-headline { margin: 2px 0 5px; }
+body.phone .score-card td { padding: 1px 0; }
+
+/* Lab as a full-height sheet; flight holds while it is open */
+body.phone .sandbox-drawer {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(400px, 64vw);
+  max-height: none;
+  height: 100dvh;
+  border-radius: 0;
+  border-width: 0 0 0 1px;
+  padding-top: max(10px, env(safe-area-inset-top));
+  padding-right: max(14px, env(safe-area-inset-right));
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 30;
+  box-shadow: -18px 0 40px rgba(0, 0, 0, 0.5);
+}
+
+body.phone .drawer-header {
+  position: sticky;
+  top: -10px;
+  z-index: 1;
+  background: var(--panel-elevated);
+  margin: -10px -14px 10px;
+  padding: 10px 14px;
+}
+
+body.phone #drawer-close-btn {
+  min-height: 38px;
+  padding: 0 14px !important;
+}
+
+body.phone .seg-btn {
+  min-height: 38px;
+}
+
+body.phone .challenge-row .seg-btn {
+  min-height: 34px;
+}
+
+/* Hangar: compact, with Take Flight always in reach */
+body.phone .overlay-screen {
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+  align-items: flex-start;
+}
+
+body.phone .hangar-modal {
+  padding: 14px 16px 0;
+  border-radius: 10px 10px 0 0;
+}
+
+body.phone .hangar-header {
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+}
+
+body.phone .hangar-subtitle,
+body.phone .aircraft-desc,
+body.phone .mode-btn-sub {
+  display: none;
+}
+
+body.phone #hangar-title {
+  font-size: 20px;
+}
+
+body.phone .aircraft-grid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+body.phone .aircraft-card {
+  padding: 10px;
+  gap: 8px;
+}
+
+body.phone .spawn-grid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+body.phone .mode-btn {
+  padding: 10px;
+  min-height: 48px;
+}
+
+body.phone .config-row {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+body.phone .action-footer {
+  position: sticky;
+  bottom: 0;
+  margin: 12px -16px 0;
+  padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(11, 17, 24, 0.9), rgba(11, 17, 24, 0.99) 30%);
+  border-top: 1px solid var(--line-subtle);
+  flex-wrap: nowrap;
+}
+
+body.phone #github-releases-link,
+body.phone #download-offline-btn {
+  display: none;
+}
+
+body.phone .primary-launch-btn {
+  min-height: 48px;
+  padding: 0 30px;
+  font-size: 15px;
+}
+
+.phone-only { display: none; }
+body.phone .phone-only { display: inline; color: var(--hud-amber); }
+
+/* On a phone the score card and a banner would stack in the same strip: the card wins. */
+body.phone:has(#score-card:not(.hidden)) .center-banner { visibility: hidden; }
+
+/* Portrait phones: full flight, no rotate prompt, everything fits without zooming */
+@media (max-width: 640px) and (orientation: portrait) {
+  body.phone .top-bar { flex-wrap: nowrap; overflow: hidden; }
+  body.phone #chip-airframe { display: none; }
+  body.phone .icon-btn { min-width: 0; padding: 0 8px; font-size: 10px; }
+  body.phone .sandbox-drawer { width: min(400px, 92vw); }
+  body.phone .score-card { width: min(330px, 86vw); }
+  body.phone .center-banner { max-width: 88vw; }
+  .hangar-modal { max-height: calc(100dvh - 24px); overflow-y: auto; }
+  .tc-stick-area { width: 52%; }
+}
