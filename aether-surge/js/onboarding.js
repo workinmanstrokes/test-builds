@@ -14,7 +14,7 @@ OB.STEPS={
   move:{t:"👆 Move — drag the joystick, or WASD / arrow keys",s:"Tap to skip the tour"},
   shards:{t:"✦ Grab the glowing XP shards — they level you up",s:"Tap to skip the tour"},
   levelup:{t:"⬆ Level up! Pick 1 of 3 upgrades — each one shapes your build",s:"Tap to skip the tour"},
-  boss:{t:"⚠ A boss arrives at 5:00 — keep moving, watch for the warning",s:"Tap to dismiss"}
+  boss:{t:"⚠ The Rift Sentinel arrives at 7:00; survive to 8:00 to win — keep moving, watch for the warning",s:"Tap to dismiss"}
 };
 OB.blank=function(){return {step:null,done:false,pendingBoss:false,started:false};};
 /* Pure step machine: next(state, event) -> new state. Events: start, moved,

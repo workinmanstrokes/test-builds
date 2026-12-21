@@ -34,7 +34,7 @@ function render(){
 
 /* ---------- Play ---------- */
 var MODE_DESC={
-  surge:"Classic: survive 5:00 in the Rift, then destroy the Rift Sentinel.",
+  surge:"8:00 run: survive the Rift. The Rift Sentinel arrives at 7:00 — destroy it or outlast it to 8:00.",
   tower:"Roguelike climb: short floors, pick a path between them, a boss every 5th floor. How high can you go?",
   boss:"Elite Boss Fights: build up, then take on bosses with modifiers for gems.",
   dungeon:"Crypt: descend three acts of sealed chambers. Clear a room to open its doors; an act boss guards every depth."

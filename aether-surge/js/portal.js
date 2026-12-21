@@ -31,10 +31,18 @@ N.rewardAvailable=function(){return P.ready&&!P.adOpen;};
 N.showReward=function(){
   if(!P.ready||P.adOpen)return Promise.reject(new Error("no ad"));
   var S=sdk();ev("rewardedRequest");
-  return new Promise(function(res,rej){
+  return new Promise(function(res0,rej0){
+    // Backstop: an ad that never starts (10 s) or never ends (90 s) counts as failed, so the game is never left waiting.
+    var done=false,started=false,t1=0,t2=0;
+    function settle(){done=true;clearTimeout(t1);clearTimeout(t2);}
+    function res(v){if(done)return;settle();res0(v);}
+    function rej(e){if(done)return;settle();rej0(e);}
+    function begin(){started=true;adStart();}
+    t1=setTimeout(function(){if(!started){adEnd();ev("rewardedTimeout");rej(new Error("ad never started"));}},10000);
+    t2=setTimeout(function(){adEnd();ev("rewardedTimeout");rej(new Error("ad never ended"));},90000);
     try{
-      if(kind==="poki"){adStart();S.rewardedBreak(function(){adStart();}).then(function(ok){adEnd();ev(ok?"rewardedDone":"rewardedFail");ok?res({}):rej(new Error("not watched"));},function(e){adEnd();ev("rewardedFail");rej(e||new Error("ad error"));});}
-      else S.ad.requestAd("rewarded",{adStarted:adStart,adFinished:function(){adEnd();ev("rewardedDone");res({});},adError:function(e){adEnd();ev("rewardedFail");rej(e||new Error("ad error"));}});
+      if(kind==="poki"){adStart();S.rewardedBreak(begin).then(function(ok){adEnd();ev(ok?"rewardedDone":"rewardedFail");ok?res({}):rej(new Error("not watched"));},function(e){adEnd();ev("rewardedFail");rej(e||new Error("ad error"));});}
+      else S.ad.requestAd("rewarded",{adStarted:begin,adFinished:function(){adEnd();ev("rewardedDone");res({});},adError:function(e){adEnd();ev("rewardedFail");rej(e||new Error("ad error"));}});
     }catch(e){adEnd();rej(e);}
   });
 };

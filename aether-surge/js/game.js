@@ -397,6 +397,7 @@ function update(dt){
   if(G.echoCd>0)G.echoCd-=dt;
   if(ef.regen&&P.hp<P.maxHp)P.hp=Math.min(P.maxHp,P.hp+ef.regen*dt);
   if(G.hurtFx>0)G.hurtFx=Math.max(0,G.hurtFx-dt*3);
+  if(G.mode==="surge"&&G.runT>=AS.RUN_LEN&&!(G.winT>0)){G.winT=1.6;P.inv=99;banner("You outlasted the Rift Sentinel!",false);S.clear();}
   if(G.winT>0){G.winT-=dt;if(G.winT<=0){winRun();return;}}
   if(P.chargeT>0){P.chargeT-=dt;if(Math.random()<0.5)addP(P.x+(Math.random()-0.5)*14,P.y+6,(Math.random()-0.5)*60,-150-Math.random()*180,0.4,2,"#ffe080");if(P.chargeT<=0)finishAsc();}
   if(P.form===1){P.formT-=dt;if(P.formT<=0){P.form=0;P.dmgM/=1.45;P.spdM/=1.2;}}
@@ -624,15 +625,49 @@ function comboHTML(cb){var need=AS.ROMAN[AS.EVO_RANK];
     '</span><span class="cbn">Evolves when both reach rank '+need+'</span></div>';}
 function evoReady(){for(var k=0;k<AS.EVOS.length;k++){var ev=AS.EVOS[k];if(!G.evos[ev.id]&&rankOf(ev.a)>=AS.EVO_RANK&&rankOf(ev.b)>=AS.EVO_RANK)return ev;}return null;}
 function applyEvo(ev){
-  G.evos[ev.id]=true;P.evo[ev.id]=true;P.pl=Math.floor(P.pl*1.25);
+  G.evos[ev.id]=true;P.evo[ev.id]=true;P.pl=Math.floor(P.pl*1.25);discover("evo",ev.id);
   if(ev.id==="starstorm"){P.orbit.on=true;P.orbit.cnt+=2;P.orbit.rad=66;}
   banner("EVOLUTION: "+ev.n+"!",false);S.transform();shake(0.35);N.haptic("HEAVY");
   for(var k=0;k<26;k++){var a=k/26*TAU;addP(P.x,P.y,Math.cos(a)*300,Math.sin(a)*300,0.6,3,k%2?"#fff":"#ffd040");}
 }
 function evoOffer(ev){return {icon:ev.i,name:ev.n,desc:ev.d,evoParts:comboParts(ev),cls:"evo",tag:"EVOLUTION",tagColor:"#ffd040",tg:[ev.tg],apply:function(){applyEvo(ev);}};}
-function upgradeOffer(u){var r=G.ranks[u.id]||0;return {icon:u.i,name:u.n,desc:u.d(r),rank:r,max:u.max,tg:u.tg,combo:comboFor(u.id),apply:function(){var nr=(G.ranks[u.id]||0)+1;G.ranks[u.id]=nr;u.f(P,nr);P.pl=Math.floor(P.pl*u.pl);}};}
-function sigilOffer(s){var r=P.sig[s.id]?P.sig[s.id].r:0;return {icon:s.i,name:s.n,desc:s.d(r),rank:r,max:5,cls:"sig",tag:"SIGIL",tg:s.tg,combo:comboFor(s.id),apply:function(){AS.sigils.grant(s.id);P.pl=Math.floor(P.pl*1.1);}};}
+function upgradeOffer(u){var r=G.ranks[u.id]||0;return {icon:u.i,name:u.n,desc:u.d(r),rank:r,max:u.max,tg:u.tg,combo:comboFor(u.id),apply:function(){var nr=(G.ranks[u.id]||0)+1;G.ranks[u.id]=nr;u.f(P,nr);P.pl=Math.floor(P.pl*u.pl);discover("up",u.id);}};}
+function sigilOffer(s){var r=P.sig[s.id]?P.sig[s.id].r:0;return {icon:s.i,name:s.n,desc:s.d(r),rank:r,max:5,cls:"sig",tag:"SIGIL",tg:s.tg,combo:comboFor(s.id),apply:function(){AS.sigils.grant(s.id);P.pl=Math.floor(P.pl*1.1);discover("up",s.id);}};}
 function fillerOffers(out){var fi=0;while(out.length<3){var f=AS.FILLERS[fi++%AS.FILLERS.length];out.push({icon:f.i,name:f.n,desc:f.d(),filler:f.id,apply:(function(id){return function(){if(id==="mend")P.hp=Math.min(P.maxHp,P.hp+P.maxHp*0.28);else P.pl=Math.floor(P.pl*1.08);};})(f.id)});}return out;}
+/* ---------------- unlock journal (persisted, separate key; existing saves untouched) ---------------- */
+var JKEY="aether-surge-journal-v1",journal=null;
+function journalLoad(){if(journal)return journal;try{journal=JSON.parse(localStorage.getItem(JKEY)||"null");}catch(e){journal=null;}
+  if(!journal||typeof journal!=="object")journal={up:{},evo:{}};if(!journal.up)journal.up={};if(!journal.evo)journal.evo={};return journal;}
+function journalSave(){try{localStorage.setItem(JKEY,JSON.stringify(journalLoad()));}catch(e){}}
+function discover(kind,id){var j=journalLoad();if(!j[kind][id]){j[kind][id]=1;journalSave();}}
+function journalCounts(){var j=journalLoad(),up=AS.UPGRADES.concat(AS.SIGILS),ev=AS.EVOS.concat(AS.APEX);
+  return {upFound:up.filter(function(u){return j.up[u.id];}).length,upTotal:up.length,
+          evoFound:ev.filter(function(e){return j.evo[e.id];}).length,evoTotal:ev.length};}
+function renderJournal(){
+  var j=journalLoad(),c=journalCounts(),h="";
+  h+='<h2 style="margin:4px 0">📖 UNLOCK JOURNAL</h2><p style="margin-bottom:8px">Weapons & passives '+c.upFound+'/'+c.upTotal+' • Evolutions '+c.evoFound+'/'+c.evoTotal+'</p>';
+  h+='<div class="jgrid">'+AS.UPGRADES.concat(AS.SIGILS).map(function(u){var f=j.up[u.id];
+    return '<div class="jcell'+(f?"":" locked")+'"><span>'+(f?u.i:"?")+'</span><b>'+(f?u.n:"???")+'</b></div>';}).join("")+'</div>';
+  h+='<h3 style="margin:10px 0 4px">EVOLUTIONS</h3><div class="jgrid">'+AS.EVOS.concat(AS.APEX).map(function(e){var f=j.evo[e.id];
+    return '<div class="jcell evo'+(f?"":" locked")+'"><span>'+(f?e.i:"?")+'</span><b>'+(f?e.n:"???")+'</b><i>'+(f?nameOf(e.a)+" + "+nameOf(e.b):"Undiscovered")+'</i></div>';}).join("")+'</div>';
+  h+='<p style="margin-top:8px;font-size:12px">Rank-II pairs evolve early. Apex evolutions need a maxed weapon + maxed passive (rank V + V).</p>';
+  $("journalBody").innerHTML=h;
+}
+$("journalBtn").addEventListener("click",function(){renderJournal();$("start").style.display="none";$("journal").style.display="flex";});
+$("journalBack").addEventListener("click",function(){$("journal").style.display="none";$("start").style.display="flex";});
+/* ---------------- apex evolutions: maxed weapon + maxed passive ---------------- */
+function apexReady(){for(var k=0;k<AS.APEX.length;k++){var ev=AS.APEX[k];
+  if(!G.evos[ev.id]&&rankOf(ev.a)>=AS.APEX_RANK&&rankOf(ev.b)>=AS.APEX_RANK)return ev;}return null;}
+function applyApex(ev){
+  G.evos[ev.id]=true;P.evo[ev.id]=true;P.pl=Math.floor(P.pl*1.35);discover("evo",ev.id);
+  if(ev.id==="gyrecrown"){P.orbit.on=true;P.orbit.cnt+=3;P.orbit.dmg*=2;P.orbit.rad=78;P.pick*=1.5;}
+  else if(ev.id==="bulwarkpulse"){P.wave.on=true;P.wave.dmg*=2.2;P.wave.rate*=0.7;P.baseMaxHp+=40;P.maxHp+=40;P.hp=Math.min(P.maxHp,P.hp+40);}
+  else if(ev.id==="prismbarrage"){P.blast.cnt+=2;P.critChance=Math.min(0.9,P.critChance+0.15);P.critMult+=0.5;}
+  else if(ev.id==="tempeststride"){P.blast.rate*=0.75;P.spdM*=1.15;P.dashM=Math.max(0.35,(P.dashM||1)*0.7);}
+  banner("APEX EVOLUTION: "+ev.n+"!",false);S.transform();shake(0.45);N.haptic("HEAVY");
+  for(var k=0;k<36;k++){var a=k/36*TAU;addP(P.x,P.y,Math.cos(a)*340,Math.sin(a)*340,0.7,3,k%2?"#fff":"#ffd040");}
+}
+function apexOffer(ev){return {icon:ev.i,name:ev.n,desc:ev.d,evoParts:comboParts(ev),cls:"evo",tag:"APEX EVOLUTION",tagColor:"#ffd040",tg:[ev.tg],apply:function(){applyApex(ev);}};}
 function rollLevel(){
   var pool=[],w=[];
   AS.UPGRADES.forEach(function(u){var r=G.ranks[u.id]||0;if(r>=u.max)return;pool.push(upgradeOffer(u));w.push(u.weapon&&r===0&&P.lv<=8?3:1);});
@@ -642,7 +677,8 @@ function rollLevel(){
     G.lastAscOffer=P.lv;var A=AS.ASCENSION,asc={icon:A.i,name:A.n,desc:A.d(),cls:"asc",apply:startAsc};
     if(picks.length>=3)picks[2]=asc;else picks.push(asc);
   }
-  var ev=evoReady();if(ev){picks.unshift(evoOffer(ev));if(picks.length>3)picks.length=3;}
+  var ap=apexReady();if(ap){picks.unshift(apexOffer(ap));if(picks.length>3)picks.length=3;}
+  else{var ev=evoReady();if(ev){picks.unshift(evoOffer(ev));if(picks.length>3)picks.length=3;}}
   return fillerOffers(picks);
 }
 function rollCache(){
@@ -751,7 +787,7 @@ function hud(){
   setT("kc",G.kills+" kills");
   var left=G.runLen-G.runT;
   setT("tm",G.mode==="dungeon"&&AS.rift?AS.rift.hudText():G.mode==="boss"?"BOSS "+Math.min(G.bossIdx+1,G.bossList.length)+"/"+G.bossList.length:left>0?fmt(left):(G.mode==="tower"&&!G.bosses.length?"CLEAR":"BOSS"));
-  var isB=left<=0;if(hc.tmB!==isB){hc.tmB=isB;$("tm").classList.toggle("boss",isB);}
+  var isB=left<=0||!!G.finalSpawned;if(hc.tmB!==isB){hc.tmB=isB;$("tm").classList.toggle("boss",isB);}
   var bf=G.bossFocus&&!G.bossFocus.dead?G.bossFocus:null;
   var bv=!!bf;if(hc.bossV!==bv){hc.bossV=bv;$("bossBar").style.display=bv?"block":"none";$("st").style.display=bv?"none":"block";}
   if(bf){setT("bossName",bf.boss.n.toUpperCase()+" — PHASE "+AS.ROMAN[(bf.phase||0)+1]+(bf.bInv>0?" (SHIELDED)":""));setW("bossF",Math.max(0,bf.hp/bf.max*100));setW("bossG",Math.max(0,bf.hp/bf.max*100));}
@@ -915,7 +951,7 @@ function startGame(cfg){
     var need=0;for(var lv=1;lv<G.fight.lv;lv++)need+=AS.xpNeed(lv);gainXp(need/(P.eff.xp||1));G.xpTotal=0;G.queue.push({k:"cache"});
     banner(G.fight.n.toUpperCase()+" — build up, then fight!",true);
   }else if(G.mode==="dungeon"&&AS.rift)AS.rift.startCrypt();
-  else banner("Survive 5:00. Then destroy the Rift Sentinel.",false);
+  else banner("Survive to 8:00. The Rift Sentinel comes at 7:00 — destroy it or outlast it.",false);
 }
 function runStats(won){return {pl:P.pl,time:Math.floor(G.runT),won:!!won,lv:P.lv,kills:G.kills,elites:G.eliteKills,minis:G.miniKills,combo:G.bestCombo};}
 function showResults(won){
@@ -926,7 +962,14 @@ function showResults(won){
   payMeta(won);var rr=AS.rift?AS.rift.endRun(won):null;
   var nb=function(x){return x?'<span class="nb">★ BEST</span>':"";};
   $("endT").textContent=G.mode==="dungeon"?(won?"CRYPT CLEANSED":"FALLEN IN THE CRYPT"):G.mode==="tower"?"TOWER — FLOOR "+G.floor:G.mode==="boss"?(won?"VICTORY":"DEFEATED"):(won?"SURGE CLEARED":"DEFEATED");
-  var evn=AS.EVOS.filter(function(ev){return G.evos[ev.id];}).map(function(ev){return ev.n;});
+  var evn=AS.EVOS.concat(AS.APEX).filter(function(ev){return G.evos[ev.id];}).map(function(ev){return ev.n;});
+  var near="";
+  if(G.mode==="surge"){
+    if(won)near=st.time>=AS.RUN_LEN?"🏆 Survived the full 8:00 — the Rift is yours.":"🏆 Cleared at "+fmt(st.time)+" — "+fmt(AS.RUN_LEN-st.time)+" before the 8:00 limit.";
+    else if(st.time<AS.BOSS_AT)near="Survived "+fmt(st.time)+" of 8:00 — "+fmt(AS.RUN_LEN-st.time)+" short. The Rift Sentinel arrives at 7:00 ("+fmt(AS.BOSS_AT-st.time)+" away).";
+    else near="Survived "+fmt(st.time)+" of 8:00 — "+fmt(AS.RUN_LEN-st.time)+" short, in the final boss minute.";
+  }
+  $("endNear").textContent=near;$("endNear").style.display=near?"block":"none";
   var rec=f.pl||f.time||f.kills||f.lv||f.fast||f.combo;
   $("endRec").style.display=rec?"block":"none";
   var nf=function(n){return Math.round(n).toLocaleString();};
@@ -1142,5 +1185,5 @@ if(AS.art&&AS.art.onReady)AS.art.onReady(function(){N.loadingDone();});else N.lo
 AS.game={G:G,_armXp:armXp,dropLoot:dropLoot,start:startGame,chooseRoom:chooseRoom,floorClear:floorClear,menuInit:menuInit,step:function(dt){update(dt);if(G.state==="playing"&&G.queue.length&&!(G.winT>0))openPick();},togglePause:togglePause,pause:pauseGame,resume:resumeGame,choose:choose,spawnBoss:spawnBoss,fireEvent:fireEvent,
   update:update,hud:hud,recalc:recalc,dropLoot:dropLoot,offers:function(){return offers;},dash:tryDash,melee:doMelee,charge:doCharge,applyEvo:applyEvo,buildInfo:buildInfo,spawnElite:spawnElite,spawnType:function(key,x,y){return spawnE(AS.ETYPES[key],key,x,y);},
   _spawnRegular:function(n){var row=AS.SCHEDULE[G.schIdx||0];for(var k=0;k<n;k++)spawnRegular(row,G.schIdx||0);},
-  _gameOver:gameOver,_revive:revivePlayer,_win:winRun,_backToStart:backToStart};
+  _gameOver:gameOver,_revive:revivePlayer,_win:winRun,_backToStart:backToStart,apexReady:apexReady,applyApex:applyApex,journalCounts:journalCounts,renderJournal:renderJournal,_discover:discover};
 })(window.AS);

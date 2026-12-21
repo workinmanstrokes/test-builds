@@ -466,7 +466,7 @@ function drawPlayerAnim(P,x,footY,mv,invF,isCharge,gT,key){
   ctx.save();ctx.translate(x,footY);var PS=1.15;ctx.scale((P.fx<0?-1:1)*PS,PS); // Michael sprite drawn 15% larger (visual only; hitbox unchanged)
   ctx.drawImage(im,f*fw,0,fw,fh,m[0],m[1]-m[4],m[2],m[3]);
   var fl=invF?0.6:(isCharge?0.25+0.25*Math.sin(gT*30):0);
-  if(fl>0){var w=whiteOf(k);if(w){ctx.globalAlpha=fl;ctx.drawImage(w,f*fw,0,fw,fh,m[0],dy,m[2],dh);}}
+  if(fl>0){var w=whiteOf(k);if(w){ctx.globalAlpha=fl;ctx.drawImage(w,f*fw,0,fw,fh,m[0],m[1]-m[4],m[2],m[3]);}}
   ctx.restore();return true;
 }
 // sprite facing with hysteresis (set in game.js); falls back to the facing vector

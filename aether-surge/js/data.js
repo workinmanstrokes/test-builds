@@ -2,7 +2,8 @@
 (function(AS){
 "use strict";
 
-AS.RUN_LEN=300;          // seconds until the final boss arrives (M2: 5:00 run)
+AS.RUN_LEN=480;          // 8:00 run clock: survive to 8:00 (or kill the boss) to win
+AS.BOSS_AT=420;          // final boss (Rift Sentinel) arrives at 7:00 elapsed
 AS.CAP=300;              // live cap for regular (director-spawned) enemies
 AS.MAX_E=360;            // enemy pool size: cap + headroom for swarm surges, splits and bosses
 AS.MAX_PROJ=220;         // player projectiles
@@ -56,14 +57,14 @@ AS.ELITE_MODS=[
 // M5: denser + steeper scaling (M4 was too easy for a skilled player)
 AS.SCHEDULE=[
   {t:0,   rate:2.1, hp:1.00, spd:1.00, dmg:1.00, mix:{swarmer:6,scout:5}},
-  {t:25,  rate:2.9, hp:1.05, spd:1.01, dmg:1.04, mix:{swarmer:6,scout:4,raider:3}},
-  {t:50,  rate:3.9, hp:1.15, spd:1.03, dmg:1.08, mix:{swarmer:5,scout:3,raider:4,caster:3}},
-  {t:85,  rate:5.0, hp:1.32, spd:1.05, dmg:1.15, mix:{swarmer:5,scout:2,raider:5,caster:3,splitter:2,brute:1}},
-  {t:120, rate:6.4, hp:1.55, spd:1.09, dmg:1.28, mix:{swarmer:6,raider:5,caster:4,splitter:3,brute:2,shielder:1}},
-  {t:160, rate:8.6, hp:2.02, spd:1.12, dmg:1.40, mix:{swarmer:6,raider:5,caster:4,splitter:3,brute:3,shielder:1.5,bulwark:0.8}},
-  {t:210, rate:11.4,hp:2.50, spd:1.16, dmg:1.58, mix:{swarmer:6,raider:6,caster:4,splitter:3,brute:3,shielder:2,bulwark:1.5,warlord:0.6}},
-  {t:250, rate:15,  hp:2.95, spd:1.22, dmg:1.70, mix:{swarmer:7,raider:6,caster:5,splitter:3,brute:4,shielder:2.5,bulwark:2,warlord:1}},
-  {t:300, rate:8,   hp:3.80, spd:1.24, dmg:2.00, mix:{swarmer:6,raider:5,caster:4,brute:3,shielder:2,warlord:0.6}}
+  {t:35,  rate:2.9, hp:1.05, spd:1.01, dmg:1.04, mix:{swarmer:6,scout:4,raider:3}},
+  {t:70,  rate:3.9, hp:1.15, spd:1.03, dmg:1.08, mix:{swarmer:5,scout:3,raider:4,caster:3}},
+  {t:120, rate:5.0, hp:1.32, spd:1.05, dmg:1.15, mix:{swarmer:5,scout:2,raider:5,caster:3,splitter:2,brute:1}},
+  {t:170, rate:6.4, hp:1.55, spd:1.09, dmg:1.28, mix:{swarmer:6,raider:5,caster:4,splitter:3,brute:2,shielder:1}},
+  {t:225, rate:8.6, hp:2.02, spd:1.12, dmg:1.40, mix:{swarmer:6,raider:5,caster:4,splitter:3,brute:3,shielder:1.5,bulwark:0.8}},
+  {t:295, rate:11.4,hp:2.50, spd:1.16, dmg:1.58, mix:{swarmer:6,raider:6,caster:4,splitter:3,brute:3,shielder:2,bulwark:1.5,warlord:0.6}},
+  {t:355, rate:15,  hp:2.95, spd:1.22, dmg:1.70, mix:{swarmer:7,raider:6,caster:5,splitter:3,brute:4,shielder:2.5,bulwark:2,warlord:1}},
+  {t:420, rate:8,   hp:3.80, spd:1.24, dmg:2.00, mix:{swarmer:6,raider:5,caster:4,brute:3,shielder:2,warlord:0.6}}
 ];
 
 // Timeline events (elapsed seconds). Timer shows time LEFT, e.g. t:45 = 4:15 left.
@@ -79,38 +80,39 @@ AS.RIFT_TEAR={pull:150,dmg:16,radius:92,shardPull:260,warn:"🌀 RIFT TEAR — i
 // window (s), hp/dmg = multipliers vs base enemy stats, rate = spawns/sec,
 // xp = mix-weighted average XP per kill (before XP multipliers).
 AS.WAVE_TABLE=[
-  {w:1,from:0,  to:25, hp:1.00,dmg:1.00,rate:2.1, xp:1.5},
-  {w:2,from:25, to:50, hp:1.05,dmg:1.04,rate:2.9, xp:1.8},
-  {w:3,from:50, to:85, hp:1.15,dmg:1.08,rate:3.9, xp:2.3},
-  {w:4,from:85, to:120,hp:1.32,dmg:1.15,rate:5.0, xp:3.0},
-  {w:5,from:120,to:160,hp:1.55,dmg:1.28,rate:6.4, xp:3.6},
-  {w:6,from:160,to:210,hp:2.02,dmg:1.40,rate:8.6, xp:4.3},
-  {w:7,from:210,to:250,hp:2.50,dmg:1.58,rate:11.4,xp:4.8},
-  {w:8,from:250,to:300,hp:2.95,dmg:1.70,rate:15,  xp:5.2},
-  {w:9,from:300,to:300,hp:3.80,dmg:2.00,rate:8,   xp:4.5}
+  {w:1,from:0,  to:35, hp:1.00,dmg:1.00,rate:2.1, xp:1.5},
+  {w:2,from:35, to:70, hp:1.05,dmg:1.04,rate:2.9, xp:1.8},
+  {w:3,from:70, to:120,hp:1.15,dmg:1.08,rate:3.9, xp:2.3},
+  {w:4,from:120,to:170,hp:1.32,dmg:1.15,rate:5.0, xp:3.0},
+  {w:5,from:170,to:225,hp:1.55,dmg:1.28,rate:6.4, xp:3.6},
+  {w:6,from:225,to:295,hp:2.02,dmg:1.40,rate:8.6, xp:4.3},
+  {w:7,from:295,to:355,hp:2.50,dmg:1.58,rate:11.4,xp:4.8},
+  {w:8,from:355,to:420,hp:2.95,dmg:1.70,rate:15,  xp:5.2},
+  {w:9,from:420,to:480,hp:3.80,dmg:2.00,rate:8,   xp:4.5}
 ];
 AS.EVENTS=[
-  {t:18,  kind:"cache"},                       // floor Sigil Cache near the player
-  {t:35,  kind:"swarm", pattern:"ring"},
-  {t:55,  kind:"elite"},
-  {t:75,  kind:"swarm", pattern:"spiral"},
-  {t:92,  kind:"elite"},
-  {t:110, kind:"boss",  boss:"warden"},
-  {t:128, kind:"elite"},
-  {t:130, kind:"swarm", pattern:"ring"},
-  {t:148, kind:"elite"},
-  {t:165, kind:"swarm", pattern:"spiral"},
-  {t:185, kind:"boss",  boss:"tyrant"},
-  {t:198, kind:"elite"},
-  {t:215, kind:"elite"},
-  {t:220, kind:"swarm", pattern:"ring"},
-  {t:234, kind:"elite"},
-  {t:240, kind:"swarm", pattern:"spiral"},
-  {t:256, kind:"elite", count:2},
-  {t:268, kind:"swarm", pattern:"ring"},
-  {t:276, kind:"elite"},
-  {t:285, kind:"swarm", pattern:"spiral"},
-  {t:300, kind:"boss",  boss:"sentinel"}
+  {t:18,  kind:"cache"},
+  {t:45,  kind:"swarm", pattern:"ring"},
+  {t:70,  kind:"elite"},
+  {t:100, kind:"swarm", pattern:"spiral"},
+  {t:125, kind:"elite"},
+  {t:155, kind:"boss",  boss:"warden"},
+  {t:180, kind:"elite"},
+  {t:185, kind:"swarm", pattern:"ring"},
+  {t:205, kind:"elite"},
+  {t:230, kind:"swarm", pattern:"spiral"},
+  {t:250, kind:"elite"},
+  {t:265, kind:"boss",  boss:"tyrant"},
+  {t:280, kind:"elite"},
+  {t:300, kind:"elite"},
+  {t:310, kind:"swarm", pattern:"ring"},
+  {t:325, kind:"elite"},
+  {t:340, kind:"swarm", pattern:"spiral"},
+  {t:360, kind:"elite", count:2},
+  {t:375, kind:"swarm", pattern:"ring"},
+  {t:390, kind:"elite"},
+  {t:400, kind:"swarm", pattern:"spiral"},
+  {t:420, kind:"boss",  boss:"sentinel"}
 ];
 AS.ELITE={hpX:4.8,xpX:4,dmgX:1.4,scale:1.45};
 
@@ -128,8 +130,9 @@ AS.BOSSES={
             {at:0.33,moves:["spiral","cross","slam3","volley","dash","rain","burst"],cd:0.9,summon:3}]}
 };
 
-// XP needed for next level (tuned so a good 5:00 run ends around Lv 25-30)
-AS.xpNeed=function(lv){return Math.floor(5+lv*4+lv*lv*1.05);};
+// XP needed for next level. 8:00 arc tuning (2026-12-21): early levels cost more so the first
+// 1-of-3 choices land ~20-40s apart instead of bursting in the first minute; late curve ~+15%.
+AS.xpNeed=function(lv){return Math.floor(8+lv*6+lv*lv*1.15);};
 
 // Ranked upgrades. f(P, newRank) applies one rank.
 var ROMAN=["","I","II","III","IV","V"];
@@ -229,6 +232,15 @@ AS.EVOS=[
   {id:"meteor",   n:"Meteor Rain",    i:"☄",a:"star", b:"amp",  tg:"Astral",   d:"+2 falling stars, 30% bigger, they ignite"}
 ];
 AS.EVO_RANK=2;
+// Apex evolutions (2026-12-21): a MAXED weapon (rank V) + a MAXED passive (rank V) evolves into a
+// stronger form. Guaranteed card on the next level-up, like the rank-II evolutions above.
+AS.APEX=[
+  {id:"gyrecrown",n:"Aether Gyre Crown",i:"♛",a:"orbit",b:"magnet",tg:"Orbs",  d:"+3 orbs, orb damage x2, wider orbit, +50% pickup radius"},
+  {id:"bulwarkpulse",n:"Bulwark Pulse",i:"⛨",a:"wave", b:"core",  tg:"Pulse", d:"Shock Wave damage x2.2, -30% interval, +40 max HP and heal 40"},
+  {id:"prismbarrage",n:"Prism Barrage",i:"✦",a:"split",b:"crit",  tg:"Blast", d:"+2 projectiles, +15% crit chance, +50% crit damage"},
+  {id:"tempeststride",n:"Tempest Stride",i:"»",a:"rapid",b:"swift",tg:"Speed", d:"-25% fire interval, +15% move speed, dash recharges 30% faster"}
+];
+AS.APEX_RANK=5;
 AS.COMBAT={
   dash:{cd:2.2,dur:0.17,spd:980,dmg:12},
   melee:{cd:0.75,rng:74,dmg:20,kb:420},          // auto energy slash at close range (or tap the attack button)
@@ -240,10 +252,10 @@ AS.LV_TIERS=[1,5,10,15];   // visible player evolution (aura + trails)
 // Arena shifts over the 5:00 run (elapsed seconds); each phase spawns its hazard near the player every ~"every" s
 AS.ARENA=[
   {t:0,  id:"calm",    n:"",                          tint:null},
-  {t:70, id:"ember",   n:"🔥 Ember Vents erupt",      tint:"rgba(255,90,30,.06)",  every:4.6},
-  {t:150,id:"frost",   n:"❄ A Frost Storm rolls in",  tint:"rgba(120,200,255,.07)",every:3.7},
-  {t:225,id:"void",    n:"🌀 RIFT TEAR — it pulls you and your shards!", tint:"rgba(170,80,255,.08)", every:4.3},
-  {t:300,id:"collapse",n:"☄ The Rift is collapsing",  tint:"rgba(255,40,60,.07)",  every:3.0}
+  {t:100,id:"ember",   n:"🔥 Ember Vents erupt",      tint:"rgba(255,90,30,.06)",  every:4.6},
+  {t:210,id:"frost",   n:"❄ A Frost Storm rolls in",  tint:"rgba(120,200,255,.07)",every:3.7},
+  {t:320,id:"void",    n:"🌀 RIFT TEAR — it pulls you and your shards!", tint:"rgba(170,80,255,.08)", every:4.3},
+  {t:420,id:"collapse",n:"☄ The Rift is collapsing",  tint:"rgba(255,40,60,.07)",  every:3.0}
 ];
 AS.WORLD={chunk:520};
 // pickup roles (from destructibles, elites, missions); w = drop weight from destructibles
@@ -263,7 +275,7 @@ AS.CORES=[
   {id:"phoenix",n:"Phoenix Core",      i:"♨",d:"+30 max HP and one extra Second Wind"}
 ];
 AS.MAX_CORES=1;
-AS.MISSION_TIMES=[25,105,185];   // one mission at a time; rewards scale with order
+AS.MISSION_TIMES=[30,150,270];   // one mission at a time; rewards scale with order
 // M5 healing / pickup generosity (lower = harder)
 AS.HEAL={heart:0.18,elite:0.12,mini:0.25,lsPerSec:12,dropChance:0.33,killHeart:0.0012,secondWind:0.3};
 

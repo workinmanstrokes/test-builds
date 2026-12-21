@@ -325,6 +325,10 @@ body.ad-banner #mTabs{padding-bottom:0}
 .rcr.dn.fx .rco{color:#ff9a8a;text-decoration:line-through;text-decoration-color:rgba(255,112,112,.6)}
 .rcr.fx .rco,.rcr.fx .rcn{font-weight:600;font-size:10px;line-height:1.25}
 .pick-relic .ug{max-width:360px}
+.jgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.jcell{background:rgba(20,26,52,.85);border:1px solid #3a4a7a;border-radius:8px;padding:7px 4px;text-align:center;font-size:11px;color:#dfe8ff}
+.jcell span{display:block;font-size:18px}.jcell b{display:block;font-size:11px}.jcell i{display:block;font-style:normal;font-size:9px;color:#9ab}
+.jcell.locked{opacity:.45}.jcell.evo{border-color:#8a6a20}
 </style>
 <style id="darkRift">
 /* Dark Rift art direction: blood-red iron frames, torchlit parchment text, gothic serif headings. Original styling. */
@@ -400,7 +404,7 @@ body.ad-banner #mTabs{padding-bottom:0}
   </div>
   <div id="pl">PL 1,200</div>
   <div id="kc">0 kills</div>
-  <div id="tm">5:00</div>
+  <div id="tm">8:00</div>
   <div id="sigs"></div>
   <div id="st">Training Rift</div>
   <div id="bossBar"><div id="bossName"></div><div id="bossBg"><div class="bar-fill ghost" id="bossG"></div><div id="bossF"></div></div></div>
@@ -426,14 +430,14 @@ body.ad-banner #mTabs{padding-bottom:0}
       <div class="grow"></div>
       <div id="heroTag"></div>
       <div id="modeRow">
-        <button class="mode" data-m="surge"><b>⚡</b><span>Surge</span><i>5:00 run</i></button>
+        <button class="mode" data-m="surge"><b>⚡</b><span>Surge</span><i>8:00 run</i></button>
         <button class="mode" data-m="tower"><b>🗼</b><span>Tower</span><i id="towerBest">Best —</i></button>
         <button class="mode" data-m="dungeon"><b>🕯</b><span>Crypt</span><i id="cryptInfo">3 acts</i></button>
         <button class="mode" data-m="boss"><b>☠</b><span>Bosses</span><i id="bossInfo">Elite fights</i></button>
         <button class="mode" data-m="missions"><b>🎯</b><span>Missions</span><i id="missInfo">Daily</i><em class="badge" id="missBadge"></em></button>
       </div>
       <p id="modeDesc"></p>
-      <div id="riftRow"><div id="diffRow"></div><button class="btn alt" id="riftBtn">⚔ ARMORY · SKILLS <em class="badge" id="spBadge"></em></button></div>
+      <div id="riftRow"><div id="diffRow"></div><button class="btn alt" id="riftBtn">⚔ ARMORY · SKILLS <em class="badge" id="spBadge"></em></button><button class="btn alt" id="journalBtn" style="min-height:44px">📖 JOURNAL</button></div>
       <p id="kbdHint">⌨ WASD / arrows move • J hold to strike • Space dash • Esc pause</p>
       </div>
       <div id="playFoot"><button class="btn" id="go">▶ PLAY</button></div>
@@ -473,7 +477,8 @@ body.ad-banner #mTabs{padding-bottom:0}
   <button class="btn alt" id="towerLeave">LEAVE TOWER (keep rewards)</button></div>
 <div class="ov" id="lvlUp"><h1 id="lvlTitle" style="font-size:22px;margin-bottom:4px">POWER UP</h1><p id="lvlSub" style="font-size:12px;margin-bottom:10px"></p><div class="ug" id="ug"></div><button class="btn alt" id="reroll">↻ REROLL</button></div>
 <div id="xpOffer" style="display:none"><div class="xpt">🎁 2× XP CHEST <small>Wave bonus • optional • double XP for 60s</small></div><div class="xpb"><button class="sbtn" id="xpAd">▶ Watch ad</button><button class="sbtn" id="xpGold">🪙 150</button></div></div>
-<div class="ov" id="end"><h1 id="endT">DEFEATED</h1><div id="endRec">★ NEW RECORD ★</div><div class="stats" id="endS"></div><div id="endM"></div><button class="btn" id="doubleBtn" style="display:none;background:linear-gradient(135deg,#1a8a8a,#0f5a6a);border-color:#9affe0">✦ DOUBLE MOTES (Watch Ad)</button><button class="btn" id="reviveBtn" style="display:none;background:linear-gradient(135deg,#22a05a,#157a3f);border-color:#8affc0">▶ REVIVE (Watch Ad)</button><button class="btn" id="nx">PLAY AGAIN</button><button class="btn alt" id="menuBtn">MENU</button></div>
+<div class="ov" id="journal"><div id="journalBody" style="overflow-y:auto;max-height:78vh;width:min(94vw,430px)"></div><button class="btn" id="journalBack" style="min-height:44px">BACK</button></div>
+<div class="ov" id="end"><h1 id="endT">DEFEATED</h1><div id="endNear" style="display:none;font-size:15px;font-weight:800;color:#ffe9a8;max-width:340px;text-align:center;margin:4px 0"></div><div id="endRec">★ NEW RECORD ★</div><div class="stats" id="endS"></div><div id="endM"></div><button class="btn" id="doubleBtn" style="display:none;background:linear-gradient(135deg,#1a8a8a,#0f5a6a);border-color:#9affe0">✦ DOUBLE MOTES (Watch Ad)</button><button class="btn" id="reviveBtn" style="display:none;background:linear-gradient(135deg,#22a05a,#157a3f);border-color:#8affc0">▶ REVIVE (Watch Ad)</button><button class="btn" id="nx">PLAY AGAIN</button><button class="btn alt" id="menuBtn">MENU</button></div>
 <div class="ov" id="pause"><h1 style="font-size:26px">PAUSED</h1><div id="pauseInv"></div><button class="btn" id="resumeBtn">RESUME</button><button class="btn alt" id="armoryBtn">⚔ ARMORY</button><button class="btn alt setrow" id="shakeBtn">Screen shake</button><button class="btn alt setrow" id="gfxBtn">Graphics</button><button class="btn" id="quitBtn" style="background:linear-gradient(135deg,#7a2a2a,#4a1a1a);border-color:#ff8a8a">QUIT RUN</button></div>
 <div class="ov" id="altar"><h1 style="font-size:24px">RESONANCE ALTAR</h1><p style="margin-bottom:6px">Permanent upgrades. Refund any time.</p><div id="altarMotes"></div><div id="altarList"></div><button class="btn alt" id="refundBtn">REFUND ALL</button><button class="btn" id="altarBack">BACK</button></div>
 <div id="dbg"></div>
