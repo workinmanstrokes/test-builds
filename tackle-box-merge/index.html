@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Tackle Box Merge — Michigan Fishing Merge</title>
+<meta name="description" content="Tap the tackle box, merge lures, bait and gear up 8 tiers, fill daily fish orders, restore a Great Lakes dock and fill a 24-species Michigan album. No energy timer.">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{padding-bottom:4px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(180deg,#0b2e3f 0%,#0e4258 55%,#0a3548 100%);color:#eaf6fb;max-width:430px;margin:0 auto;padding:4px 8px 4px;overflow-x:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  button{font-family:inherit;cursor:pointer}
+  header{display:flex;align-items:center;gap:6px}
+  h1{font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;margin:2px 0;flex:1;white-space:nowrap}
+  .pill{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 9px;font-weight:700;font-size:13px;white-space:nowrap}
+  .iconbtn{min-width:44px;min-height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font-size:18px}
+  #loopkit-line{font-size:12px;color:#ffe9a8;text-align:center;margin:3px 0 5px;font-weight:600}
+  /* Dock scene */
+  #dock{position:relative;height:46px;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#8fd3f4 0%,#cdeffd 42%,#2e7fa8 43%,#1d5f83 100%);border:1px solid rgba(255,255,255,.35)}
+  #dock .sun{position:absolute;top:4px;right:12px;font-size:20px}
+  #dock .shore{position:absolute;left:0;right:0;top:34px;height:6px;background:#7a5a35}
+  #dock .waterline{position:absolute;left:0;right:0;bottom:0;height:22px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 14px,transparent 14px 28px)}
+  .dock-piece{position:absolute;font-size:22px;transform:translate(-50%,-50%);filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+  .dock-piece.locked{opacity:.22;filter:grayscale(1)}
+  #dock-label{position:absolute;left:8px;top:4px;background:rgba(6,40,56,.72);border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700}
+  #dock-bar{height:8px;background:rgba(255,255,255,.18);border-radius:99px;margin:5px 0 2px;overflow:hidden}
+  #dock-fill{height:100%;width:0%;background:linear-gradient(90deg,#ffd23f,#ff9f1c);transition:width .5s}
+  /* Orders */
+  #orders-head{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin:4px 2px 3px}
+  #orders{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+  .order{background:rgba(255,251,235,.96);color:#243b47;border-radius:12px;padding:4px 5px 5px;text-align:center;border:2px solid transparent;min-height:74px;display:flex;flex-direction:column;gap:1px}
+  .order.ready{border-color:#ffd23f;box-shadow:0 0 0 2px rgba(255,210,63,.45)}
+  .order .fish{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .order .req{font-size:12px;font-weight:700}
+  .order .rew{font-size:11px;color:#7a5a00;font-weight:700}
+  .order button{margin-top:auto;min-height:32px;border:0;border-radius:9px;background:#1d8a4e;color:#fff;font-weight:800;font-size:13px}
+  .order button:disabled{background:#b9c6cc;color:#5b6d75}
+  #goal{font-size:12px;text-align:center;color:#cdeffd;margin:5px 2px;min-height:17px;font-weight:600}
+  /* Board */
+  #board{max-width:362px;margin:0 auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;touch-action:none}
+  .cell{min-width:0;overflow:hidden;aspect-ratio:1;border-radius:12px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);position:relative;display:flex;align-items:center;justify-content:center}
+  .item{overflow:hidden;width:100%;height:100%;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;cursor:grab}
+  .item .emo{font-size:26px;line-height:1;pointer-events:none}
+  .item .nm{font-size:8.5px;font-weight:800;color:rgba(10,35,48,.85);max-width:96%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+  .item .tier{position:absolute;top:2px;right:3px;background:rgba(8,38,54,.82);color:#ffd23f;font-size:10px;font-weight:900;border-radius:6px;padding:1px 4px;pointer-events:none}
+  .cell.selected{outline:3px solid #ffd23f;outline-offset:-1px}
+  .cell.hint{animation:pulse 1s infinite}
+  .cell.mergeable{outline:2px dashed #7bf1a8;outline-offset:-2px}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,210,63,.0)}50%{box-shadow:0 0 0 4px rgba(255,210,63,.75)}}
+  .pop{animation:pop .35s}
+  @keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+  #ghost{position:fixed;z-index:50;pointer-events:none;font-size:34px;transform:translate(-50%,-60%);filter:drop-shadow(0 4px 6px rgba(0,0,0,.5));display:none}
+  /* Controls */
+  #controls{display:flex;gap:6px;margin-top:5px}
+  #spawn{flex:1.6;min-height:52px;border:0;border-radius:16px;background:linear-gradient(180deg,#ffb703,#fb8500);color:#3a2400;font-size:17px;font-weight:900;box-shadow:0 3px 0 #b25f00}
+  #spawn:active{transform:translateY(2px);box-shadow:0 1px 0 #b25f00}
+  #spawn:disabled{filter:grayscale(.7);opacity:.65}
+  .chainbtn{flex:1;min-height:52px;border-radius:16px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.13);color:#fff;font-weight:800;font-size:12px;line-height:1.25}
+  .chainbtn .big{font-size:20px;display:block}
+  #selbar{display:flex;align-items:center;gap:6px;margin-top:5px;min-height:44px}
+  #selinfo{flex:1;font-size:13px;color:#d8f1fb}
+  #sell{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#2a9d8f;color:#fff;font-weight:800;font-size:14px}
+  #sell:disabled{background:#54707c;opacity:.6}
+  #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:rgba(6,40,56,.95);color:#ffe9a8;border:1px solid rgba(255,210,63,.6);padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  /* Album overlay */
+  #overlay{position:fixed;inset:0;background:rgba(4,26,38,.88);z-index:70;display:none;overflow-y:auto}
+  #overlay.open{display:block}
+  .sheet{max-width:430px;margin:0 auto;padding:14px 12px 30px}
+  .sheet h2{margin:4px 0;font-size:20px}
+  .sheet .sub{color:#bfe6f5;font-size:13px;margin-bottom:10px}
+  #album-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+  .species{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:8px 3px;text-align:center;min-height:76px}
+  .species .emo{font-size:26px}
+  .species .nm{font-size:11px;font-weight:700;line-height:1.2}
+  .species.locked{opacity:.55}
+  .species.locked .emo{filter:grayscale(1)}
+  .ladder{font-size:13px;line-height:1.9;background:rgba(255,255,255,.08);border-radius:12px;padding:8px 12px;margin-top:12px}
+  .sheet .row{display:flex;gap:8px;margin-top:14px}
+  .sheet .row button{flex:1;min-height:48px;border-radius:12px;border:0;font-weight:800;font-size:15px}
+  #close-album{background:#ffd23f;color:#3a2400}
+  #reset{background:rgba(255,255,255,.14);color:#ffb3b3;border:1px solid rgba(255,179,179,.5)}
+  @media (max-height:980px){footer{display:none}}
+  footer{font-size:11px;color:#9fc9da;text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎣 Tackle Box Merge</h1>
+  <span class="pill" id="coins" title="Coins">🪙 30</span>
+  <span class="pill" id="stars" title="Stars">⭐ 0</span>
+  <button class="iconbtn" id="album-btn" aria-label="Species album">🐟</button>
+</header>
+<div id="loopkit-line" role="status"></div>
+
+<div id="dock" aria-label="Great Lakes dock restoration scene">
+  <div class="sun">☀️</div><div class="shore"></div><div class="waterline"></div>
+  <div id="dock-label">🏖️ Dock 0%</div>
+</div>
+<div id="dock-bar"><div id="dock-fill"></div></div>
+
+<div id="orders-head"><span id="orders-title">📋 Today's fish orders</span><span id="orders-count"></span></div>
+<div id="orders"></div>
+<div id="goal" role="status"></div>
+
+<div id="board" aria-label="Merge board, 7 by 9"></div>
+<div id="ghost"></div>
+
+<div id="controls">
+  <button id="spawn">🧰 TAP TACKLE BOX<br><small style="font-size:11px;font-weight:700">free spawn · no timer</small></button>
+  <button class="chainbtn" data-chain="lure"><span class="big">🪝</span>Lure<br>🪙4</button>
+  <button class="chainbtn" data-chain="bait"><span class="big">🪱</span>Bait<br>🪙4</button>
+  <button class="chainbtn" data-chain="gear"><span class="big">🔴</span>Gear<br>🪙4</button>
+</div>
+<div id="selbar">
+  <div id="selinfo">Drag two matching items together — or tap one, then its twin.</div>
+  <button id="sell" disabled>♻️ Sell</button>
+</div>
+<footer>Michigan fishing merge · 3 chains × 8 tiers · daily orders · 24-species album · progress saves on this phone</footer>
+<div id="toast" role="status"></div>
+
+<div id="overlay" role="dialog" aria-label="Species album">
+  <div class="sheet">
+    <h2>🐟 Michigan Species Album</h2>
+    <div class="sub" id="album-sub"></div>
+    <div id="album-grid"></div>
+    <div class="ladder" id="ladder"></div>
+    <div class="row">
+      <button id="close-album">Back to the dock</button>
+      <button id="reset">↺ Reset save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Arcade Loop Kit v1 (embedded; canonical ~/workspace/loop-kit/loop-kit.js).
+   Storage key adapted to this game's namespace: tackle-box-merge.loopkit.v1 */
+(function(global){'use strict';
+function dateKey(d){var t=d?new Date(d):new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');}
+function shiftKey(key,days){var p=key.split('-');return dateKey(new Date(+p[0],+p[1]-1,+p[2]+days));}
+function hashSeed(str){var h=0x811c9dc5;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,0x01000193);}return h>>>0;}
+function mulberry32(seed){var t=seed>>>0;return function(){t+=0x6D2B79F5;var r=Math.imul(t^(t>>>15),1|t);r^=r+Math.imul(r^(r>>>7),61|r);return((r^(r>>>14))>>>0)/4294967296;};}
+function create(slug,opts){opts=opts||{};var unit=opts.unit||'points';var key=slug+'.loopkit.v1';var store=null;try{store=global.localStorage;}catch(e){}
+var mem=null;
+function load(){if(mem)return mem;var s=null;try{var raw=store&&store.getItem(key);if(raw)s=JSON.parse(raw);}catch(e){}
+if(!s||typeof s!=='object')s={best:0,streak:0,bestStreak:0,lastDay:'',plays:0,dailyBest:{}};
+if(!s.dailyBest)s.dailyBest={};mem=s;return s;}
+function save(){try{if(store)store.setItem(key,JSON.stringify(mem));}catch(e){}}
+function today(){return dateKey(opts.now?opts.now():null);}
+function liveStreak(s){var t=today();return(s.lastDay===t||s.lastDay===shiftKey(t,-1))?s.streak:0;}
+var api={slug:slug,dateKey:dateKey,today:today,
+dailySeed:function(d){return hashSeed(slug+':'+(d?dateKey(d):today()));},
+dailyRng:function(d){return mulberry32(api.dailySeed(d));},rng:mulberry32,hashSeed:hashSeed,
+getState:function(){var s=load();return{best:s.best,streak:liveStreak(s),bestStreak:s.bestStreak,lastDay:s.lastDay,plays:s.plays,playedToday:s.lastDay===today(),dailyBest:s.dailyBest[today()]||0};},
+recordResult:function(score,ropts){ropts=ropts||{};score=Math.max(0,Math.floor(+score||0));var s=load(),t=today(),prevBest=s.best,firstToday=s.lastDay!==t;
+if(firstToday){s.streak=(s.lastDay===shiftKey(t,-1))?s.streak+1:1;s.lastDay=t;if(s.streak>s.bestStreak)s.bestStreak=s.streak;}
+s.plays++;var isBest=score>prevBest;if(isBest)s.best=score;
+if(ropts.daily&&score>(s.dailyBest[t]||0))s.dailyBest[t]=score;
+var days=Object.keys(s.dailyBest).sort();while(days.length>14)delete s.dailyBest[days.shift()];save();
+return{score:score,prevBest:prevBest,best:s.best,isBest:isBest,gap:prevBest-score,streak:s.streak,firstToday:firstToday,nearMiss:api.nearMissText(score,prevBest)};},
+nearMissText:function(score,prevBest){score=Math.floor(+score||0);prevBest=Math.floor(+prevBest||0);
+if(prevBest<=0)return score>0?'First score on the board: '+score+' '+unit+'.':'No score yet — the board is wide open.';
+if(score>prevBest)return'New personal best — beat your old '+prevBest+' by '+(score-prevBest)+' '+unit+'!';
+if(score===prevBest)return'Dead even with your best of '+prevBest+' '+unit+'.';
+return(prevBest-score)+' '+unit+' short of your best ('+prevBest+').';},
+statusText:function(){var st=api.getState();return'📅 Daily '+today().slice(5)+' · 🔥 '+st.streak+'-day streak · Best: '+st.best+' '+unit+(st.playedToday?' · daily played ✓':'');}};
+return api;}
+global.LoopKit={create:create,dateKey:dateKey,hashSeed:hashSeed,mulberry32:mulberry32};
+})(typeof window!=='undefined'?window:globalThis);
+</script>
+
+<script>
+'use strict';
+/* ===== Tackle Box Merge — original Michigan fishing merge ===== */
+const COLS=7, ROWS=9, N=COLS*ROWS;
+const CHAINS={
+  lure:{label:'Lure',hue:18,tiers:[
+    ['Bent Hook','🪝'],['Feather Jig','🪶'],['Spinner','🌀'],['Casting Spoon','🥄'],
+    ['Crankbait','🐟'],['Topwater Frog','🐸'],['Musky Bucktail','🦌'],['Golden Lunker','🏆']]},
+  bait:{label:'Bait',hue:130,tiers:[
+    ['Nightcrawler','🪱'],['Wax Worm','🐛'],['Minnow','🐠'],['Leech','🐌'],
+    ['Crayfish','🦞'],['Shad','🐟'],['Alewife School','🐡'],['Golden Shiner','✨']]},
+  gear:{label:'Gear',hue:210,tiers:[
+    ['Bobber','🔴'],['Split Shot','⚫'],['Steel Leader','⛓️'],['Landing Net','🥅'],
+    ['Tackle Tray','🧰'],['Spinning Rod','🎣'],['Baitcaster','⚙️'],['Pro Combo','🚤']]}
+};
+const CHAIN_KEYS=Object.keys(CHAINS);
+const SPECIES=['Bluegill','Yellow Perch','Pumpkinseed','Rock Bass','Black Crappie','Largemouth Bass',
+ 'Smallmouth Bass','Northern Pike','Channel Catfish','Freshwater Drum','Bowfin','Longnose Gar',
+ 'Walleye','Rainbow Trout','Brown Trout','Steelhead','Coho Salmon','Chinook Salmon',
+ 'Lake Trout','Burbot','Lake Whitefish','Cisco','Muskellunge','Lake Sturgeon'];
+const SPECIES_EMO=['🐟','🐠','🐡','🐟','🐠','🐟','🐠','🦈','🐟','🐡','🐠','🐟','🐠','🐟','🐡','🐠','🐟','🦈','🐠','🐟','🐡','🐠','🦈','🐋'];
+const DOCK_PIECES=[['Dock planks','🪵',18,52],['Support posts','🛖',34,55],['Bench','🪑',50,40],
+ ['Lantern','🏮',66,34],['Cooler','🧊',80,48],['Rod rack','🎣',28,36],['Rowboat','🛶',88,68],
+ ['Welcome sign','🪧',8,38],['String lights','💡',50,18],['Flag','🚩',72,16],
+ ['Bait shack','🏠',14,24],['Trophy mount','🏆',58,26]];
+const SAVE_KEY='tackle-box-merge.save.v1';
+const loopKit=window.LoopKit.create('tackle-box-merge',{unit:'orders'});
+
+function freshState(){
+  const board=new Array(N).fill(null);
+  // Pre-seeded first-60s board: two matching T1 lures highlighted, easy pairs nearby.
+  board[16]={c:'lure',t:1}; board[17]={c:'lure',t:1};
+  board[23]={c:'bait',t:1}; board[24]={c:'bait',t:1};
+  board[30]={c:'gear',t:1}; board[31]={c:'lure',t:1}; board[38]={c:'bait',t:1};
+  return {board,coins:30,stars:0,totalOrders:0,merges:0,highestTier:1,spawns:0,
+    species:[],dock:0,completedDaily:{},bonusDone:0,tierMilestones:[],startedAt:Date.now()};
+}
+let S=load();
+function load(){
+  try{const raw=localStorage.getItem(SAVE_KEY);if(raw){const s=JSON.parse(raw);
+    if(s&&Array.isArray(s.board)&&s.board.length===N)return Object.assign(freshState(),s);}}catch(e){}
+  return freshState();
+}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){}}
+
+/* ===== Daily orders: deterministic from the date ===== */
+function dailyOrders(dateStr){
+  const rng=window.LoopKit.mulberry32(window.LoopKit.hashSeed('tackle-box-merge:orders:'+dateStr));
+  const orders=[{id:'d0',chain:'lure',tier:2,qty:1,coins:20,stars:1}]; // first order = first merge
+  for(let i=1;i<6;i++){
+    const chain=CHAIN_KEYS[Math.floor(rng()*3)];
+    const tier=Math.min(2+Math.floor(i/2)+Math.floor(rng()*2),6);
+    const qty=(i>=3&&rng()<0.5)?2:1;
+    orders.push({id:'d'+i,chain,tier,qty,coins:12+tier*8*qty,stars:tier>=4?2:1});
+  }
+  return orders;
+}
+function bonusOrder(n){
+  const rng=window.LoopKit.mulberry32(window.LoopKit.hashSeed('tackle-box-merge:bonus:'+loopKit.today()+':'+n));
+  const chain=CHAIN_KEYS[Math.floor(rng()*3)];
+  const tier=3+Math.floor(rng()*4), qty=rng()<0.4?2:1;
+  return {id:'b'+n,chain,tier,qty,coins:16+tier*9*qty,stars:tier>=5?2:1,bonus:true};
+}
+function activeOrders(){
+  const today=loopKit.today();
+  const done=S.completedDaily[today]||[];
+  const open=dailyOrders(today).filter(o=>!done.includes(o.id));
+  if(open.length)return open.slice(0,3);
+  return [bonusOrder(S.bonusDone),bonusOrder(S.bonusDone+1),bonusOrder(S.bonusDone+2)];
+}
+function qualifying(order){ // board indexes that satisfy req (tier >= required), lowest first
+  return S.board.map((it,i)=>({it,i})).filter(x=>x.it&&x.it.c===order.chain&&x.it.t>=order.tier)
+    .sort((a,b)=>a.it.t-b.it.t).map(x=>x.i);
+}
+function orderReady(order){return qualifying(order).length>=order.qty;}
+
+/* ===== Core actions ===== */
+let selected=-1,lastSpawn=0;
+const $=id=>document.getElementById(id);
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600);}
+function emptyCells(){const a=[];S.board.forEach((it,i)=>{if(!it)a.push(i);});return a;}
+function sellValue(it){return Math.pow(2,it.t-1)*3;}
+
+function spawn(chain){
+  const now=Date.now(); if(now-lastSpawn<300)return false;
+  const empty=emptyCells();
+  if(!empty.length){toast('Board full! Merge a pair or tap an item → ♻️ Sell.');render();return false;}
+  if(chain){ if(S.coins<4){toast('Need 🪙4 for a chosen chain — the tackle box is free!');return false;} S.coins-=4; }
+  lastSpawn=now;
+  const c=chain||CHAIN_KEYS[Math.floor(Math.random()*3)];
+  const t=(S.highestTier>=3&&Math.random()<0.10)?2:1;
+  const idx=empty[Math.floor(Math.random()*empty.length)];
+  S.board[idx]={c,t};S.spawns++;save();render(idx);return true;
+}
+function unlockNextSpecies(why){
+  const next=SPECIES.find(s=>!S.species.includes(s));
+  if(!next)return null;
+  S.species.push(next);
+  toast('🐟 New species: '+next+'! Album '+S.species.length+'/24'+(why?' ('+why+')':''));
+  return next;
+}
+function mergeCells(a,b){ // merge a onto b; returns true if merged
+  const A=S.board[a],B=S.board[b];
+  if(!A||!B||a===b)return false;
+  if(A.c!==B.c||A.t!==B.t)return false;
+  if(A.t>=8){toast('🏆 Max tier! Sell it or fill an order.');return false;}
+  const nt=A.t+1;
+  S.board[b]={c:A.c,t:nt};S.board[a]=null;S.merges++;selected=-1;
+  S.coins+=nt*2; if(nt>=5)S.stars+=1;
+  if(nt>S.highestTier)S.highestTier=nt;
+  save();render(b);
+  const name=CHAINS[A.c].tiers[nt-1][0];
+  if(nt>=3&&!S.tierMilestones.includes(nt)){S.tierMilestones.push(nt);save();
+    setTimeout(()=>unlockNextSpecies('first Tier '+nt),350);render();}
+  else toast('✨ '+name+' (Tier '+nt+')! +🪙'+(nt*2));
+  return true;
+}
+function moveOrSwap(a,b){
+  if(a===b)return;
+  if(mergeCells(a,b))return;
+  const tmp=S.board[b];S.board[b]=S.board[a];S.board[a]=tmp;selected=-1;save();render(b);
+}
+function sellSelected(){
+  if(selected<0||!S.board[selected])return false;
+  const it=S.board[selected],v=sellValue(it);
+  S.board[selected]=null;S.coins+=v;selected=-1;save();render();
+  toast('♻️ Sold '+CHAINS[it.c].tiers[it.t-1][0]+' for 🪙'+v);return true;
+}
+function claimOrder(order){
+  if(!orderReady(order))return false;
+  qualifying(order).slice(0,order.qty).forEach(i=>{S.board[i]=null;});
+  S.coins+=order.coins;S.stars+=order.stars;S.totalOrders++;selected=-1;
+  if(order.bonus){S.bonusDone++;}
+  else{const today=loopKit.today();(S.completedDaily[today]=S.completedDaily[today]||[]).push(order.id);
+    const r=loopKit.recordResult(S.totalOrders,{daily:true});
+    if(r.firstToday)setTimeout(()=>toast('🔥 '+r.streak+'-day daily streak!'),900);}
+  let dockMsg='';
+  if(S.dock<DOCK_PIECES.length){S.dock++;dockMsg=' Dock: '+DOCK_PIECES[S.dock-1][0]+' added ('+Math.round(S.dock/12*100)+'%)!';}
+  save();render();
+  toast('⭐ Order filled! +🪙'+order.coins+' +⭐'+order.stars+'.'+dockMsg);
+  setTimeout(()=>{unlockNextSpecies('order filled');render();},450);
+  return true;
+}
+
+/* ===== Rendering ===== */
+function itemHTML(it){
+  const ch=CHAINS[it.c],[name,emo]=ch.tiers[it.t-1];
+  const light=88-it.t*6;
+  return '<div class="item" style="background:linear-gradient(160deg,hsl('+ch.hue+',75%,'+light+'%),hsl('+ch.hue+',70%,'+(light-16)+'%))">'+
+    '<span class="tier">T'+it.t+'</span><span class="emo">'+emo+'</span><span class="nm">'+name+'</span></div>';
+}
+function mergeableSet(){
+  const seen={},out=new Set();
+  S.board.forEach((it,i)=>{if(!it||it.t>=8)return;const k=it.c+it.t;
+    if(seen[k]!==undefined){out.add(seen[k]);out.add(i);}else seen[k]=i;});
+  return out;
+}
+function nextGoalText(){
+  const orders=activeOrders();
+  const ready=orders.find(orderReady);
+  if(ready)return '✅ An order is ready — tap Fill it for ⭐'+ready.stars+' + 🪙'+ready.coins+'!';
+  if(S.merges===0)return '👆 Drag one glowing lure onto its twin — first merge in seconds!';
+  const o=orders[0],have=qualifying(o).length;
+  const need=o.qty-have;
+  const ch=CHAINS[o.chain];
+  // closest pair toward the needed chain
+  const counts={};S.board.forEach(it=>{if(it&&it.c===o.chain)counts[it.t]=(counts[it.t]||0)+1;});
+  let pairTier=0;for(let t=1;t<8;t++)if((counts[t]||0)>=2)pairTier=t;
+  let s='🎯 Next: '+need+' more '+ch.tiers[o.tier-1][1]+' '+ch.label+' T'+o.tier+'+ fills the next order';
+  if(pairTier)s+=' — you have a T'+pairTier+' pair ready to merge!';
+  else s+=' — tap the tackle box to spawn.';
+  const lk=loopKit.getState();
+  if(lk.best>0&&S.totalOrders<lk.best)s+=' ('+(lk.best-S.totalOrders)+' orders short of your best pace)';
+  return s;
+}
+function render(popIdx){
+  $('coins').textContent='🪙 '+S.coins;
+  $('stars').textContent='⭐ '+S.stars;
+  const lk=loopKit.getState();
+  $('loopkit-line').textContent='📅 Daily '+loopKit.today().slice(5)+' · 🔥 '+lk.streak+'-day streak · Best: '+lk.best+' orders · Highest tier T'+S.highestTier;
+  // dock
+  const dock=$('dock');
+  dock.querySelectorAll('.dock-piece').forEach(e=>e.remove());
+  DOCK_PIECES.forEach((p,i)=>{
+    const el=document.createElement('div');
+    el.className='dock-piece'+(i<S.dock?'':' locked');el.textContent=p[1];el.title=p[0];
+    el.style.left=p[2]+'%';el.style.top=p[3]+'%';dock.appendChild(el);
+  });
+  const pct=Math.round(S.dock/DOCK_PIECES.length*100);
+  $('dock-label').textContent='🏖️ Dock '+pct+'%'+(S.dock<12?' · next: '+DOCK_PIECES[S.dock][0]:' · restored! 🎉');
+  $('dock-fill').style.width=pct+'%';
+  // orders
+  const today=loopKit.today(),done=(S.completedDaily[today]||[]).length;
+  $('orders-title').textContent=done>=6?'📋 Bonus orders (daily done ✓)':"📋 Today's fish orders";
+  $('orders-count').textContent=done+'/6 today · '+S.totalOrders+' total';
+  const orders=activeOrders();
+  $('orders').innerHTML=orders.map((o,i)=>{
+    const spIdx=Math.min(S.species.length+i,23);
+    const ready=orderReady(o),have=Math.min(qualifying(o).length,o.qty);
+    const ch=CHAINS[o.chain];
+    return '<div class="order'+(ready?' ready':'')+'">'+
+      '<div class="fish">'+SPECIES_EMO[spIdx]+' '+SPECIES[spIdx]+'</div>'+
+      '<div class="req">'+ch.tiers[o.tier-1][1]+' '+ch.label+' T'+o.tier+'+ ×'+o.qty+' ('+have+'/'+o.qty+')</div>'+
+      '<div class="rew">⭐'+o.stars+' · 🪙'+o.coins+' · dock</div>'+
+      '<button data-order="'+i+'" '+(ready?'':'disabled')+'>'+(ready?'Fill it! 🎣':'Need items')+'</button></div>';
+  }).join('');
+  $('orders').querySelectorAll('button[data-order]').forEach(btn=>{
+    btn.addEventListener('click',()=>claimOrder(activeOrders()[+btn.dataset.order]));
+  });
+  $('goal').textContent=nextGoalText();
+  // board
+  const full=emptyCells().length===0;
+  const mergeable=full?mergeableSet():new Set();
+  const board=$('board');
+  board.innerHTML=S.board.map((it,i)=>{
+    let cls='cell';
+    if(i===selected)cls+=' selected';
+    if(S.merges===0&&(i===16||i===17)&&it)cls+=' hint';
+    if(mergeable.has(i))cls+=' mergeable';
+    return '<div class="'+cls+'" data-i="'+i+'">'+(it?itemHTML(it):'')+'</div>';
+  }).join('');
+  if(popIdx!==undefined&&popIdx>=0){const c=board.children[popIdx];
+    if(c&&c.firstChild)c.firstChild.classList.add('pop');}
+  $('spawn').disabled=full;
+  $('spawn').innerHTML=full?'🧰 BOARD FULL<br><small style="font-size:11px">merge or sell to make room</small>'
+    :'🧰 TAP TACKLE BOX<br><small style="font-size:11px;font-weight:700">free spawn · no timer · '+emptyCells().length+' spaces</small>';
+  // selected bar
+  const sel=selected>=0?S.board[selected]:null;
+  $('selinfo').textContent=sel
+    ?CHAINS[sel.c].tiers[sel.t-1][1]+' '+CHAINS[sel.c].tiers[sel.t-1][0]+' · '+CHAINS[sel.c].label+' Tier '+sel.t+' — tap its twin to merge, or sell.'
+    :'Drag two matching items together — or tap one, then its twin.';
+  $('sell').disabled=!sel;
+  $('sell').textContent=sel?'♻️ Sell 🪙'+sellValue(sel):'♻️ Sell';
+  renderAlbum();
+}
+function renderAlbum(){
+  const n=S.species.length,pct=Math.round(n/24*100);
+  $('album-sub').textContent=n+'/24 species discovered ('+pct+'%) · fill orders & reach new tiers to discover more · dock '+Math.round(S.dock/12*100)+'% restored';
+  $('album-grid').innerHTML=SPECIES.map((sp,i)=>{
+    const got=S.species.includes(sp);
+    return '<div class="species'+(got?'':' locked')+'"><div class="emo">'+(got?SPECIES_EMO[i]:'❓')+'</div>'+
+      '<div class="nm">'+(got?sp:'???')+'</div></div>';
+  }).join('');
+  $('ladder').innerHTML=CHAIN_KEYS.map(k=>{
+    const ch=CHAINS[k];
+    return '<div>'+ch.tiers.map((t,i)=>t[1]+' <b>T'+(i+1)+'</b> '+t[0]).join(' → ')+'</div>';
+  }).join('')+'<div style="margin-top:6px">How: tap 🧰 to spawn free · merge twins up to T8 · fill daily orders for ⭐🪙, dock pieces & new species · sell clogged items ♻️ · no energy timer, ever.</div>';
+}
+
+/* ===== Input: drag + tap-tap ===== */
+const boardEl=$('board'),ghost=$('ghost');
+let dragFrom=-1,dragMoved=false,startX=0,startY=0;
+function cellAt(x,y){
+  const r=boardEl.getBoundingClientRect();
+  const col=Math.floor((x-r.left)/r.width*COLS),row=Math.floor((y-r.top)/r.height*ROWS);
+  if(col<0||col>=COLS||row<0||row>=ROWS)return -1;
+  return row*COLS+col;
+}
+boardEl.addEventListener('pointerdown',e=>{
+  const i=cellAt(e.clientX,e.clientY);
+  if(i<0||!S.board[i])return;
+  dragFrom=i;dragMoved=false;startX=e.clientX;startY=e.clientY;
+  ghost.textContent=CHAINS[S.board[i].c].tiers[S.board[i].t-1][1];
+});
+boardEl.addEventListener('pointermove',e=>{
+  if(dragFrom<0)return;
+  if(Math.hypot(e.clientX-startX,e.clientY-startY)>10){
+    dragMoved=true;ghost.style.display='block';
+    ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';
+  }
+});
+function endPointer(e){
+  if(dragFrom<0)return;
+  const from=dragFrom;dragFrom=-1;ghost.style.display='none';
+  const to=cellAt(e.clientX,e.clientY);
+  if(dragMoved){ if(to>=0&&to!==from)moveOrSwap(from,to); else render(); return; }
+  // tap
+  if(selected>=0&&selected!==from){moveOrSwap(selected,from);return;}
+  selected=(selected===from)?-1:from;render();
+}
+boardEl.addEventListener('pointerup',endPointer);
+boardEl.addEventListener('pointercancel',()=>{dragFrom=-1;ghost.style.display='none';});
+
+$('spawn').addEventListener('click',()=>spawn());
+document.querySelectorAll('.chainbtn').forEach(b=>b.addEventListener('click',()=>spawn(b.dataset.chain)));
+$('sell').addEventListener('click',sellSelected);
+$('album-btn').addEventListener('click',()=>{renderAlbum();$('overlay').classList.add('open');});
+$('close-album').addEventListener('click',()=>$('overlay').classList.remove('open'));
+$('reset').addEventListener('click',()=>{
+  if(!confirm('Reset Tackle Box Merge? Board, dock, album and streak will start over.'))return;
+  try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem('tackle-box-merge.loopkit.v1');}catch(e){}
+  S=freshState();selected=-1;save();$('overlay').classList.remove('open');render();
+  toast('↺ Fresh tackle box. Drag the glowing lures together!');
+});
+
+render();
+if(S.merges===0)setTimeout(()=>toast('👆 Drag one glowing lure onto its twin!'),400);
+
+/* Test hooks */
+window.TBM={get state(){return S;},loopKit,spawn,mergeCells,moveOrSwap,sellSelected,claimOrder,
+  activeOrders,dailyOrders,bonusOrder,orderReady,emptyCells,render,
+  select(i){selected=i;render();},
+  resetForTest(){try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem('tackle-box-merge.loopkit.v1');}catch(e){}
+    S=freshState();selected=-1;save();render();}};
+</script>
+</body>
+</html>
