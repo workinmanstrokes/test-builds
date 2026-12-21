@@ -1,0 +1,1 @@
+import{n as e}from"./routes-CV-R8HK0.js";export{e as Capacitor};
