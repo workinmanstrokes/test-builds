@@ -25,7 +25,26 @@ const $ = s => document.querySelector(s);
 const save = G.loadSave(localStorage); const persist = () => G.writeSave(localStorage, save);
 const LK = globalThis.LoopKit ? globalThis.LoopKit.create('period-8', { unit: 'loops in a row', migrate: () => ({ best: save.best || 0 }) }) : null;
 let lkBar = null;
-function lkRefresh() { const host = $('#loopkitBar'); if (!LK || !host) return; if (!lkBar) lkBar = LK.mountBar(host); else LK.refreshBar(lkBar); }
+function lkText() {
+  if (!LK) return '';
+  const st = LK.getState();
+  if (!st.streak && !st.best) return '📅 Start your streak — tap for today\'s daily hallway';
+  const cyc = G.cycleInfo(save, seasonOn() ? 'winter' : null);
+  return LK.statusText() + (cyc.exhausted ? ' · ♻️ New cycle: repeats remix toward what you miss' : ` · notebook ${cyc.seen}/${cyc.total}`) + ' · tap for daily';
+}
+function lkRefresh() {
+  const host = $('#loopkitBar'); if (!LK || !host) return;
+  if (!lkBar) {
+    lkBar = LK.mountBar(host);
+    lkBar.setAttribute('role', 'button'); lkBar.tabIndex = 0;
+    lkBar.setAttribute('aria-label', 'Play today\'s daily hallway');
+    lkBar.style.cursor = 'pointer';
+    const go = () => { sfx.unlockAudio(); sfx.ui(); startDaily(); };
+    lkBar.onclick = go;
+    lkBar.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+  }
+  lkBar.textContent = lkText();
+}
 
 // Device date, with local-only overrides (?asof=YYYY-MM-DD, ?pack=winter|classic) so the window can be tested.
 function bootPack() {
@@ -128,7 +147,7 @@ const CO_LINES = ['8:00. The last bell never rang.', 'The hallway outside Room 8
 const CO_WINTER = ['December. The last bell never rang.', 'The hallway is dressed for Winter Break.', 'If anything is different, turn back.', 'Eight normal loops in a row, and you can go home.'];
 let coTimers = [], coActive = false, coBellRung = false;
 function coldOpen() {
-  coActive = true; coBellRung = false; $('#hud').classList.add('cold'); $('#coldopen').hidden = false; const line = $('#coLine'); const coLoop = $('#coLoop'); if (coLoop) coLoop.textContent = LK ? LK.statusText() : '';
+  coActive = true; coBellRung = false; $('#hud').classList.add('cold'); $('#coldopen').hidden = false; const line = $('#coLine'); const coLoop = $('#coLoop'); if (coLoop) coLoop.textContent = lkText();
   if (sfx.audioReady()) { sfx.bell(1.6); coBellRung = true; }
   (run?.pack === 'winter' ? CO_WINTER : CO_LINES).forEach((txt, i) => { coTimers.push(setTimeout(() => { line.classList.remove('on'); coTimers.push(setTimeout(() => { line.textContent = txt; line.classList.add('on'); }, 180)); }, i * 1500)); });
   coTimers.push(setTimeout(() => endColdOpen(), 6200));
@@ -262,8 +281,11 @@ function endingsModal() {
   const n = notebookCount(save), nx = nextUnlock(save);
   const whereOf = a => a.pack === 'winter' ? 'winter hallway' : (a.scene === 'class' ? 'classroom' : 'hallway');
   const items = Object.values(byId).map(a => save.seen[a.id] ? `<li>${a.name}</li>` : `<li class="unseen">??? · ${whereOf(a)}</li>`).join('');
+  const hardest = Object.entries(save.stats || {}).filter(([, s]) => s.missed > 0).sort((x, y) => y[1].missed - x[1].missed).slice(0, 3)
+    .map(([id, s]) => `${byId[id]?.name || id} (missed ${s.missed}/${s.seen})`).join(' · ');
+  const statsLine = hardest ? `<p class="dim">Hardest for you: ${hardest}. False alarms: ${save.falseAlarms || 0}. Repeats now remix toward these.</p>` : '';
   modal(`<h2>Endings</h2><div class="ends">${Object.values(G.ENDINGS).map(e => save.endings[e.id] ? `<div class="end on"><b>${e.title}</b><small>${e.blurb}</small></div>` : `<div class="end"><b>???</b><small>${hints[e.id]}</small></div>`).join('')}</div>
-    <h3>Anomaly notebook · ${n}/${NOTEBOOK_TOTAL}</h3><ul class="notebook journal">${items}</ul>
+    <h3>Anomaly notebook · ${n}/${NOTEBOOK_TOTAL}</h3>${statsLine}<ul class="notebook journal">${items}</ul>
     <p class="dim">${nx ? `${nx.left} more ${nx.left === 1 ? 'entry unlocks' : 'entries unlock'} a new flashlight colour.` : 'Every flashlight colour unlocked.'} Best streak ${save.best}/8 · Clip mode best ${save.clipBest}/10</p><div class="row"><button class="btn" id="mLocker">Locker</button><button class="btn primary" id="mClose">Close</button></div>`);
   $('#mClose').onclick = closeModal; $('#mLocker').onclick = lockerModal;
 }

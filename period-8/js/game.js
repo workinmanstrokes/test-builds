@@ -15,7 +15,7 @@ export const ENDINGS = {
 export const SAVE_KEY = 'period8.save.v1';
 
 export function defaultSave() {
-  return { v: 1, seen: {}, endings: {}, best: 0, runs: 0, loopsTotal: 0, clipBest: 0, noAds: false,
+  return { v: 1, seen: {}, stats: {}, falseAlarms: 0, endings: {}, best: 0, runs: 0, loopsTotal: 0, clipBest: 0, noAds: false,
     settings: { sound: true, scares: 'full', haptics: true, analytics: false, statsOptIn: false, music: 0.8, sfx: 1, reduceFlash: false }, cosmetics: { light: 'warm' }, unlocks: [], warnedOver: false, ads: { day: '', count: 0, lastReward: 0, earned: 0 } };
 }
 export function loadSave(storage) {
@@ -57,13 +57,28 @@ export function pickKind(rng, loops, mix = MIX) {
   for (const k of ['easy', 'hard', 'over']) { r -= m[k]; if (r < 0) return k; }
   return 'easy';
 }
-function poolOf(run) { return run.pack === 'winter' ? WINTER : COMMON; }
+// Winter Break is hallway-only, but drawing from just the 15 winter anomalies burns out in a few
+// daily runs. The winter pool is the 15 seasonal tells plus every classic hallway anomaly (47 total),
+// with seasonal tells weighted double in pick() so the season still leads.
+function poolOf(run) { return run.pack === 'winter' ? [...WINTER, ...COMMON.filter(a => a.scene === 'hall')] : COMMON; }
+export function cycleInfo(save, pack) {
+  const pool = poolOf({ pack: pack === 'winter' ? 'winter' : null });
+  const seen = pool.filter(a => save.seen[a.id]).length;
+  return { seen, total: pool.length, exhausted: seen >= pool.length };
+}
 function pick(run, save, scene) {
   const D = diffOf(run), rng = run.rng, kind = pickKind(rng, run.loops, D.mix || MIX), all = poolOf(run), fresh = a => a.scene === scene && !run.recent.includes(a.id) && (a.kind === 'over' || a.tier <= D.maxTier);
   let pool = all.filter(a => fresh(a) && a.kind === kind);
   if (!pool.length) pool = all.filter(a => fresh(a) && (a.kind !== 'over' || run.loops >= SHOWCASE_FROM));
   if (!pool.length) pool = all.filter(a => a.scene === scene && a.kind !== 'over');
-  const w = pool.map(a => (save.seen[a.id] ? 1 : 2.5)); // prefer anomalies this player hasn't seen yet
+  // Prefer unseen anomalies; once seen, weight by how often this player misses that anomaly, so
+  // post-exhaustion repeats remix toward the tells they actually fail instead of flat repeats.
+  const w = pool.map(a => {
+    const st = save.stats?.[a.id];
+    let base = !save.seen[a.id] ? 2.5 : 1 + (st && st.seen ? 2 * (st.missed / st.seen) : 0);
+    if (run.pack === 'winter' && a.pack === 'winter') base *= 2;
+    return base;
+  });
   let r = rng() * w.reduce((x, y) => x + y, 0);
   for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) return pool[i]; }
   return pool[pool.length - 1];
@@ -96,7 +111,12 @@ export function stateFor(cur) {
 export function decide(run, save, choice) {
   const cur = run.current, a = cur.anomaly ? byId[cur.anomaly] : null;
   const correct = a ? choice === 'back' : choice === 'forward';
-  if (a) save.seen[a.id] = (save.seen[a.id] || 0) + 1;
+  if (a) {
+    save.seen[a.id] = (save.seen[a.id] || 0) + 1;
+    save.stats = save.stats || {};
+    const st = save.stats[a.id] = save.stats[a.id] || { seen: 0, caught: 0, missed: 0 };
+    st.seen++; if (correct) st.caught++; else st.missed++;
+  } else if (!correct) save.falseAlarms = (save.falseAlarms || 0) + 1;
   run.loops++; save.loopsTotal++;
   const res = { correct, kind: correct ? 'ok' : a ? 'missed' : 'false_alarm', anomaly: a, ending: null, streak: 0 };
   if (correct) {
