@@ -1,7 +1,23 @@
 {
- "generated": "2026-12-21T20:45-05:00",
- "count": 40,
+ "generated": "2026-12-21T21:20-05:00",
+ "count": 41,
  "games": [
+  {
+   "id": "dust-and-lead",
+   "title": "Dust & Lead",
+   "kind": "game",
+   "genre": "Shooter",
+   "desc": "Western tap shooter: six-shooter rhythm, 30-second wanted-poster showdowns with a new rule each round, 5 bounties and 5 undead bosses up to the Pale Rider, quick-draw duels, Gunsmith upgrades, Standoff and Daily Bounty. Portrait, one thumb, works offline.",
+   "icon": "../dust-and-lead/icons/icon-192.png",
+   "art": null,
+   "artPos": null,
+   "play": "../dust-and-lead/",
+   "apk": null,
+   "repo": null,
+   "added": "2026-12-21",
+   "updated": "2026-12-21",
+   "isNew": true
+  },
   {
    "id": "void-dominion",
    "title": "Void Dominion",
