@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Void Dominion</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#05060f;color:#e8ecff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{background:radial-gradient(600px 400px at 20% 0%,#2a1450 0%,transparent 60%),radial-gradient(500px 380px at 90% 30%,#0b2a4a 0%,transparent 60%),#05060f}
+#app{max-width:430px;margin:0 auto;height:100dvh;display:flex;flex-direction:column}
+header{padding:8px 10px 4px;display:flex;align-items:center;gap:8px}
+h1{font-size:19px;margin:0;letter-spacing:2px;background:linear-gradient(90deg,#7dd3fc,#c084fc,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.iconbtn{margin-left:auto;background:#171b33;border:1px solid #39406e;color:#e8ecff;border-radius:10px;min-width:40px;height:38px;font-size:17px}
+.iconbtn+.iconbtn{margin-left:0}
+#resbar{display:flex;gap:5px;padding:4px 8px;flex-wrap:wrap}
+.res{background:rgba(23,27,51,.85);border:1px solid #2e3560;border-radius:9px;padding:3px 8px;font-size:12.5px;font-weight:600}
+#dombar{margin:2px 8px;height:16px;background:#141833;border:1px solid #2e3560;border-radius:8px;position:relative;overflow:hidden;font-size:10.5px}
+#domfill{height:100%;background:linear-gradient(90deg,#2563eb,#38bdf8);width:0%;transition:width .5s}
+#domtxt{position:absolute;inset:0;text-align:center;line-height:15px;font-weight:700;text-shadow:0 1px 2px #000}
+#hint{margin:4px 8px;background:rgba(56,189,248,.12);border:1px solid #155e75;border-radius:10px;padding:6px 9px;font-size:13px;min-height:32px}
+#stage{flex:1;position:relative;min-height:0;margin:2px 8px}
+canvas#map,canvas#battle,canvas#land{position:absolute;inset:0;width:100%;height:100%;border-radius:14px;border:1px solid #2e3560;background:#070918;touch-action:none}
+.hidden{display:none!important}
+#panel{height:38%;min-height:190px;overflow-y:auto;margin:4px 8px;background:rgba(15,18,38,.92);border:1px solid #2e3560;border-radius:14px;padding:10px}
+#panel h2{margin:0 0 4px;font-size:16px}
+#panel p{margin:3px 0;font-size:13px;color:#b9c2e8}
+.row{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+button.act{background:linear-gradient(180deg,#2563eb,#1d4ed8);color:#fff;border:0;border-radius:11px;padding:11px 13px;font-size:14px;font-weight:700;min-height:44px;flex:1}
+button.act:disabled{opacity:.38}
+button.alt{background:#232852}
+button.danger{background:linear-gradient(180deg,#dc2626,#991b1b)}
+button.gold{background:linear-gradient(180deg,#d97706,#b45309)}
+.card{background:#171b33;border:1px solid #2e3560;border-radius:11px;padding:8px 10px;margin-top:7px;font-size:13px}
+.card b{font-size:14px}
+nav{display:flex;gap:5px;padding:5px 8px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:#171b33;border:1px solid #39406e;color:#c7cdf5;border-radius:11px;padding:10px 2px;font-size:12.5px;font-weight:700;min-height:46px}
+nav button.on{background:#2563eb;color:#fff}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#11162e;border:1px solid #38bdf8;color:#e0f2fe;padding:9px 14px;border-radius:12px;font-size:13.5px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s;max-width:92vw;text-align:center;z-index:50}
+#overlay{position:fixed;inset:0;background:rgba(3,4,12,.82);display:flex;align-items:center;justify-content:center;z-index:60}
+#overlay .box{background:#12162e;border:1px solid #39406e;border-radius:16px;padding:20px;width:min(88vw,340px);text-align:center}
+#overlay h2{margin:0 0 8px}
+#overlay button{width:100%;margin-top:9px}
+.small{font-size:11.5px;color:#8b93bd}
+</style></head>
+<body><div id="app">
+<header><h1>VOID DOMINION</h1>
+<button class="iconbtn" id="muteBtn" aria-label="Mute">🔊</button>
+<button class="iconbtn" id="pauseBtn" aria-label="Pause">⏸</button></header>
+<div id="resbar"></div>
+<div id="dombar"><div id="domfill"></div><div id="domtxt"></div></div>
+<div id="hint"></div>
+<div id="stage">
+<canvas id="map"></canvas>
+<canvas id="battle" class="hidden"></canvas>
+<canvas id="land" class="hidden"></canvas>
+</div>
+<div id="panel"></div>
+<nav>
+<button data-tab="galaxy" class="on">🌌 Galaxy</button>
+<button data-tab="fleet">🚀 Fleet</button>
+<button data-tab="tech">🔬 Tech</button>
+<button data-tab="missions">🎯 Missions</button>
+</nav>
+</div>
+<div id="toast"></div>
+<div id="overlay" class="hidden"><div class="box" id="overlayBox"></div></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const RES=[["ore","⛏️"],["crystal","💎"],["fuel","⛽"],["food","🌾"],["tech","🔬"]];
+const OWNERS={player:{name:"You",color:"#38bdf8"},vark:{name:"Vark Dominion",color:"#f87171",pers:"aggressive"},syl:{name:"Syl Concord",color:"#4ade80",pers:"defensive"},orr:{name:"Orr Syndicate",color:"#fbbf24",pers:"expansionist"},neutral:{name:"Unclaimed",color:"#94a3b8"}};
+const NAMES=["Aurelia","Kepler-9","Vostok","Nyx","Tiber","Osiris","Lyra","Cinder","Haven","Drift","Erebus","Solace","Vega","Ruin","Atlas","Mira","Onyx","Zephyr","Halcyon","Pyre","Umbra","Seren","Kite","Vesper"];
+const SHIPS={fighter:{name:"Fighter",icon:"✈️",hp:30,dmg:6,cost:{ore:20,fuel:5},beats:"bomber"},bomber:{name:"Bomber",icon:"🛩️",hp:55,dmg:11,cost:{ore:45,crystal:10},beats:"capital"},capital:{name:"Capital",icon:"🛸",hp:160,dmg:16,cost:{ore:110,crystal:35,tech:10},beats:"fighter"}};
+const TECHS=[["guns","⚔️ Weapons","+20% ship damage / level",15],["armor","🛡️ Armor","+20% ship HP / level",15],["harvest","⛏️ Harvesters","+30% income / level",12],["engines","🚀 Engines","-25% travel fuel / level",10],["shields","🔰 Shields","Stronger shield ability",12],["slots","👥 Fleet Slots","+6 fleet cap / level",14]];
+let S=null, tab="galaxy", sel=0, paused=false, battle=null, land=null, shake=0;
+let AC=null;
+function beep(f,d,type){if(S&&S.muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.value=f;g.gain.setValueAtTime(.08,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.12));o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.12));}catch(e){}}
+function rnd(a,b){return a+Math.random()*(b-a)} function ri(a,b){return Math.floor(rnd(a,b+1))}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function newGame(){
+  const systems=NAMES.map((n,i)=>{const np=ri(1,3),planets=[];
+    for(let j=0;j<np;j++)planets.push({name:n+" "+["I","II","III"][j],res:pick(RES)[0],rich:ri(1,3),harv:0,garrison:ri(2,6)});
+    return{id:i,name:n,x:.08+(i%6)*.168+rnd(-.03,.03),y:.08+Math.floor(i/6)*.255+rnd(-.04,.04),owner:"neutral",planets,def:ri(1,3),home:null};});
+  systems[0].owner="player";systems[0].home="player";systems[0].planets.forEach(p=>p.harv=1);
+  [["vark",23],["syl",5],["orr",18]].forEach(([k,id])=>{systems[id].owner=k;systems[id].home=k;systems[id].def=5;});
+  return{res:{ore:140,crystal:50,fuel:90,food:80,tech:25},systems,at:0,fleet:{fighter:6,bomber:2,capital:1},
+    tech:{guns:0,armor:0,harvest:0,engines:0,shields:0,slots:0},stats:{collected:0,battles:0,claims:0,land:0},
+    missions:[{id:"c",txt:"Collect 300 resources",goal:300,key:"collected",reward:{crystal:40},done:false},
+              {id:"b",txt:"Win 3 space battles",goal:3,key:"battles",reward:{ore:120},done:false},
+              {id:"s",txt:"Claim 5 systems",goal:5,key:"claims",reward:{fuel:80,tech:20},done:false}],
+    last:Date.now(),lastDaily:"",streak:0,muted:false,tut:0,over:null,aiT:0};
+}
+function save(){S.last=Date.now();try{localStorage.setItem("void-dominion",JSON.stringify(S))}catch(e){}}
+function load(){try{const d=localStorage.getItem("void-dominion");if(d){S=JSON.parse(d);return true}}catch(e){}return false}
+function incomePerMin(){let inc={ore:0,crystal:0,fuel:0,food:0,tech:0};
+  S.systems.filter(s=>s.owner==="player").forEach(s=>s.planets.forEach(p=>{inc[p.res]+=(2+p.rich*2)*(1+p.harv)*(1+.3*S.tech.harvest)}));
+  return inc;}
+function fleetCount(){return S.fleet.fighter+S.fleet.bomber+S.fleet.capital}
+function fleetCap(){return 14+6*S.tech.slots}
+function canPay(c){return Object.entries(c).every(([k,v])=>S.res[k]>=v)}
+function pay(c){Object.entries(c).forEach(([k,v])=>S.res[k]-=v)}
+function costTxt(c){return Object.entries(c).map(([k,v])=>v+" "+RES.find(r=>r[0]===k)[1]).join(" ")}
+function toast(m){const t=$("#toast");t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,2600)}
+function domination(){return S.systems.filter(s=>s.owner==="player").length/S.systems.length}
+function checkEnd(){if(S.over)return;
+  if(domination()>=.6)S.over="🏆 VICTORY! You control "+Math.round(domination()*100)+"% of the galaxy.";
+  else if(!S.systems.some(s=>s.home&&s.home!=="player"&&s.owner===s.home))S.over="🏆 VICTORY! Every rival homeworld has fallen.";
+  else if(S.systems[0].owner!=="player")S.over="💀 DEFEAT — your homeworld Aurelia has fallen.";
+  if(S.over)showOverlay("<h2>"+S.over+"</h2><p class='small'>Systems held: "+S.systems.filter(s=>s.owner==="player").length+"/"+S.systems.length+"</p>",[["🌌 New Galaxy",()=>{S=newGame();sel=0;save();hideOverlay();render()}]]);}
+function showOverlay(html,btns){const b=$("#overlayBox");b.innerHTML=html;btns.forEach(([t,fn])=>{const btn=document.createElement("button");btn.className="act";btn.textContent=t;btn.onclick=fn;b.appendChild(btn)});$("#overlay").classList.remove("hidden")}
+function hideOverlay(){$("#overlay").classList.add("hidden")}
+const map=$("#map"),mx=map.getContext("2d");
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;c.getContext("2d").setTransform(d,0,0,d,0,0);return{w:r.width,h:r.height}}
+let stars=Array.from({length:140},()=>({x:Math.random(),y:Math.random(),r:rnd(.4,1.6),a:rnd(.3,1)}));
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function drawMap(){const{w,h}=fit(map);mx.clearRect(0,0,w,h);
+  const g=mx.createRadialGradient(w*.25,h*.2,10,w*.25,h*.2,w*.8);g.addColorStop(0,"rgba(124,58,237,.35)");g.addColorStop(1,"transparent");mx.fillStyle=g;mx.fillRect(0,0,w,h);
+  const g2=mx.createRadialGradient(w*.85,h*.75,10,w*.85,h*.75,w*.7);g2.addColorStop(0,"rgba(14,116,233,.3)");g2.addColorStop(1,"transparent");mx.fillStyle=g2;mx.fillRect(0,0,w,h);
+  stars.forEach(s=>{mx.globalAlpha=s.a;mx.fillStyle="#fff";mx.beginPath();mx.arc(s.x*w,s.y*h,s.r,0,7);mx.fill()});mx.globalAlpha=1;
+  mx.strokeStyle="rgba(100,116,200,.25)";mx.lineWidth=1;
+  S.systems.forEach(a=>S.systems.forEach(b=>{if(b.id>a.id&&dist(a,b)<.3){mx.beginPath();mx.moveTo(a.x*w,a.y*h);mx.lineTo(b.x*w,b.y*h);mx.stroke()}}));
+  S.systems.forEach(s=>{const x=s.x*w,y=s.y*h,c=OWNERS[s.owner].color;
+    mx.beginPath();mx.arc(x,y,s.home?13:10,0,7);mx.fillStyle=c+"33";mx.fill();
+    mx.beginPath();mx.arc(x,y,s.home?7:5.5,0,7);mx.fillStyle=c;mx.shadowColor=c;mx.shadowBlur=12;mx.fill();mx.shadowBlur=0;
+    if(s.id===sel){mx.beginPath();mx.arc(x,y,15,0,7);mx.strokeStyle="#fff";mx.lineWidth=2;mx.stroke()}
+    if(s.id===S.at){mx.font="14px system-ui";mx.fillText("🚀",x-7,y-14)}
+    mx.fillStyle="#c7cdf5";mx.font="9.5px system-ui";mx.textAlign="center";mx.fillText(s.name,x,y+22);mx.textAlign="left";});
+}
+map.addEventListener("pointerdown",e=>{if(battle||land)return;const r=map.getBoundingClientRect();
+  const px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;let best=null,bd=9;
+  S.systems.forEach(s=>{const d=Math.hypot(s.x-px,(s.y-py)*1.4);if(d<bd){bd=d;best=s}});
+  if(best&&bd<.14){sel=best.id;beep(660,.06);if(S.tut===0)S.tut=1;render()}});
+function travelCost(s){return Math.max(2,Math.round(dist(S.systems[S.at],s)*90*Math.pow(.75,S.tech.engines)))}
+function travel(){const s=S.systems[sel],c=travelCost(s);
+  if(S.res.fuel<c)return toast("⛽ Not enough fuel ("+c+" needed)");
+  S.res.fuel-=c;S.at=sel;beep(440,.2,"triangle");toast("🚀 Arrived at "+s.name);if(S.tut===1)S.tut=2;save();render()}
+function colonize(){const s=S.systems[sel],c={ore:60,food:30};
+  if(!canPay(c))return toast("Need "+costTxt(c));
+  pay(c);s.owner="player";s.planets.forEach(p=>p.harv=Math.max(p.harv,1));S.stats.claims++;
+  beep(880,.25,"triangle");toast("🏳️ "+s.name+" colonized! Income flowing.");if(S.tut===2)S.tut=3;save();checkEnd();render()}
+function upgradeHarv(pi){const p=S.systems[sel].planets[pi],c={ore:30*(p.harv+1)};
+  if(!canPay(c))return toast("Need "+costTxt(c));pay(c);p.harv++;beep(740,.12);save();render()}
+function buildShip(k){const c=SHIPS[k].cost;
+  if(fleetCount()>=fleetCap())return toast("Fleet full ("+fleetCap()+") — research Fleet Slots");
+  if(!canPay(c))return toast("Need "+costTxt(c));
+  pay(c);S.fleet[k]++;beep(520,.15,"square");toast(SHIPS[k].icon+" "+SHIPS[k].name+" built");save();render()}
+function buyTech(k,base){const lvl=S.tech[k],c={tech:base*(lvl+1)};
+  if(!canPay(c))return toast("Need "+costTxt(c));pay(c);S.tech[k]++;beep(980,.2);toast("🔬 Researched! Level "+S.tech[k]);save();render()}
+function claimMission(i){const m=S.missions[i];if(m.done||S.stats[m.key]<m.goal)return;
+  m.done=true;Object.entries(m.reward).forEach(([k,v])=>S.res[k]+=v);beep(1046,.3);toast("🎯 Reward: "+costTxt(m.reward));save();render()}
+function daily(){const today=new Date().toDateString();
+  if(S.lastDaily===today)return toast("Daily reward already claimed today");
+  const yest=new Date(Date.now()-864e5).toDateString();
+  S.streak=(S.lastDaily===yest)?S.streak+1:1;S.lastDaily=today;
+  const r={ore:40+10*S.streak,crystal:15+5*S.streak,fuel:30};
+  Object.entries(r).forEach(([k,v])=>S.res[k]+=v);beep(1174,.35);toast("🎁 Day "+S.streak+" streak: "+costTxt(r));save();render()}
+const bc=$("#battle"),bx=bc.getContext("2d");
+function startBattle(){const s=S.systems[sel];
+  if(fleetCount()===0)return toast("Build ships first (Fleet tab)");
+  const def=s.owner==="neutral"?s.def:s.def+3;
+  const ef={fighter:def+ri(0,2),bomber:Math.floor(def/2),capital:def>=5?1:0};
+  battle={sys:sel,units:[],fx:[],t:0,shield:0,cds:{missile:0,shield:0},over:false};
+  const mk=(side,type,i,n)=>{const sh=SHIPS[type];const hp=sh.hp*(side==="p"?(1+.2*S.tech.armor):1);
+    return{side,type,x:side==="p"?.14:.86,y:.15+.7*(n>1?i/(n-1):.5),hp,maxhp:hp,cd:rnd(.2,1)}};
+  ["fighter","bomber","capital"].forEach(t=>{for(let i=0;i<S.fleet[t];i++)battle.units.push(mk("p",t,i,S.fleet[t]));
+    for(let i=0;i<ef[t];i++)battle.units.push(mk("e",t,i,ef[t]))});
+  map.classList.add("hidden");landC.classList.add("hidden");bc.classList.remove("hidden");
+  beep(196,.4,"sawtooth");render()}
+function endBattle(won,retreated){
+  const s=S.systems[battle.sys];
+  ["fighter","bomber","capital"].forEach(t=>{S.fleet[t]=battle.units.filter(u=>u.side==="p"&&u.type===t&&u.hp>0).length});
+  battle=null;bc.classList.add("hidden");
+  if(retreated){map.classList.remove("hidden");toast("🏳️ Retreated — fleet preserved");save();render();return}
+  if(won){S.stats.battles++;toast("💥 Space battle won at "+s.name+"!");
+    if(s.owner!=="neutral"&&s.owner!=="player"){save();startLand(s);return}
+    s.owner="player";s.planets.forEach(p=>p.harv=Math.max(p.harv,1));S.stats.claims++;
+    map.classList.remove("hidden");save();checkEnd();render();
+  }else{map.classList.remove("hidden");toast("💀 Fleet destroyed… rebuild in the Fleet tab");save();render()}}
+function stepBattle(dt){if(!battle||battle.over)return;battle.t+=dt;
+  battle.cds.missile=Math.max(0,battle.cds.missile-dt);battle.cds.shield=Math.max(0,battle.cds.shield-dt);
+  battle.shield=Math.max(0,battle.shield-dt);
+  const alive=battle.units.filter(u=>u.hp>0);
+  alive.forEach(u=>{u.cd-=dt;
+    const foes=alive.filter(v=>v.side!==u.side);if(!foes.length)return;
+    const tgt=foes.reduce((a,b)=>Math.abs(b.y-u.y)<Math.abs(a.y-u.y)?b:a);
+    const want=u.side==="p"?.34:.66;u.x+=(want-u.x)*dt*.7;u.y+=(tgt.y-u.y)*dt*.5;
+    if(u.cd<=0){u.cd=rnd(.7,1.3);let dmg=SHIPS[u.type].dmg*rnd(.7,1.3);
+      if(SHIPS[u.type].beats===tgt.type)dmg*=1.8;
+      if(u.side==="p")dmg*=1+.2*S.tech.guns;
+      if(tgt.side==="p"&&battle.shield>0)dmg*=.35;
+      tgt.hp-=dmg;battle.fx.push({k:"laser",x1:u.x,y1:u.y,x2:tgt.x,y2:tgt.y,t:.12,c:u.side==="p"?"#38bdf8":"#f87171"});
+      battle.fx.push({k:"dmg",x:tgt.x,y:tgt.y-.04,t:.7,txt:Math.round(dmg)});
+      if(tgt.hp<=0){battle.fx.push({k:"boom",x:tgt.x,y:tgt.y,t:.5});shake=6;beep(90,.25,"sawtooth")}}
+  });
+  battle.fx.forEach(f=>f.t-=dt);battle.fx=battle.fx.filter(f=>f.t>0);
+  const p=alive.some(u=>u.side==="p"),e=alive.some(u=>u.side==="e");
+  if(!e||!p){battle.over=true;const _b=battle;(location.search.includes("test=1")?endBattle(!e&&p,false):setTimeout(()=>endBattle(!e&&p,false),700))}
+  if(battle)drawBattle()}
+function drawBattle(){const{w,h}=fit(bc);bx.save();
+  if(shake>0){bx.translate(rnd(-shake,shake),rnd(-shake,shake));shake*=.85;if(shake<.4)shake=0}
+  bx.clearRect(-10,-10,w+20,h+20);
+  stars.forEach(s=>{bx.globalAlpha=s.a;bx.fillStyle="#fff";bx.fillRect(s.x*w,s.y*h,1.6,1.6)});bx.globalAlpha=1;
+  if(battle.shield>0){bx.strokeStyle="rgba(56,189,248,.7)";bx.lineWidth=3;bx.beginPath();bx.ellipse(w*.2,h/2,w*.16,h*.42,0,0,7);bx.stroke()}
+  battle.fx.forEach(f=>{if(f.k==="laser"){bx.strokeStyle=f.c;bx.lineWidth=2;bx.beginPath();bx.moveTo(f.x1*w,f.y1*h);bx.lineTo(f.x2*w,f.y2*h);bx.stroke()}
+    else if(f.k==="boom"){bx.fillStyle="rgba(251,146,60,"+(f.t*1.6)+")";bx.beginPath();bx.arc(f.x*w,f.y*h,(0.5-f.t)*70+8,0,7);bx.fill()}
+    else{bx.fillStyle="#fde68a";bx.font="bold 12px system-ui";bx.fillText("-"+f.txt,f.x*w,f.y*h-(0.7-f.t)*24)}});
+  battle.units.filter(u=>u.hp>0).forEach(u=>{const x=u.x*w,y=u.y*h;
+    bx.font=(u.type==="capital"?30:u.type==="bomber"?23:18)+"px system-ui";bx.textAlign="center";
+    bx.save();bx.translate(x,y);if(u.side==="e")bx.scale(-1,1);bx.fillText(SHIPS[u.type].icon,0,8);bx.restore();
+    bx.fillStyle="#1e293b";bx.fillRect(x-16,y+13,32,4);
+    bx.fillStyle=u.side==="p"?"#38bdf8":"#f87171";bx.fillRect(x-16,y+13,32*Math.max(0,u.hp/u.maxhp),4);bx.textAlign="left"});
+  bx.restore()}
+function ability(k){if(!battle)return;
+  if(k==="missile"){if(battle.cds.missile>0)return;battle.cds.missile=8;
+    battle.units.filter(u=>u.side==="e"&&u.hp>0).forEach(u=>{u.hp-=26;battle.fx.push({k:"boom",x:u.x,y:u.y,t:.5});battle.fx.push({k:"dmg",x:u.x,y:u.y-.04,t:.7,txt:26})});
+    shake=8;beep(70,.4,"sawtooth");toast("🚀 Missile barrage!")}
+  if(k==="shield"){if(battle.cds.shield>0)return;battle.cds.shield=12;battle.shield=3+1.5*S.tech.shields;beep(880,.3);toast("🔰 Shields up!")}
+  if(k==="retreat"){battle.over=true;endBattle(false,true)}
+  render()}
+const landC=$("#land"),lx=landC.getContext("2d");
+const GROUND={troop:{name:"Troops",icon:"🪖",hp:26,dmg:5,cost:8},tank:{name:"Tank",icon:"🚜",hp:70,dmg:10,cost:18},mech:{name:"Mech",icon:"🤖",hp:120,dmg:16,cost:32}};
+function startLand(s){land={sys:s.id,units:[],points:70,t:0,over:false,fx:[]};
+  const g=s.planets.reduce((a,p)=>a+p.garrison,0);
+  for(let i=0;i<g;i++){const t=i%4===3?"tank":"troop";land.units.push({side:"e",type:t,col:ri(4,5),row:i%6,hp:GROUND[t].hp,cd:rnd(.3,1)})}
+  map.classList.add("hidden");bc.classList.add("hidden");landC.classList.remove("hidden");
+  toast("🪂 Invading "+s.name+" — deploy your forces!");render()}
+function deploy(k){if(!land||land.over)return;const g=GROUND[k];
+  if(land.points<g.cost)return toast("Not enough deployment points");
+  land.points-=g.cost;
+  land.units.push({side:"p",type:k,col:0,row:ri(0,5),hp:g.hp,cd:.4});beep(600,.1,"square");render()}
+function stepLand(dt){if(!land||land.over)return;land.t+=dt;land.points=Math.min(99,land.points+dt*2);
+  const alive=land.units.filter(u=>u.hp>0);
+  alive.forEach(u=>{u.cd-=dt;const foes=alive.filter(v=>v.side!==u.side);if(!foes.length)return;
+    const tgt=foes.reduce((a,b)=>(Math.abs(b.col-u.col)+Math.abs(b.row-u.row))<(Math.abs(a.col-u.col)+Math.abs(a.row-u.row))?b:a);
+    const d=Math.abs(tgt.col-u.col)+Math.abs(tgt.row-u.row);
+    if(d<=1){if(u.cd<=0){u.cd=1;tgt.hp-=GROUND[u.type].dmg*rnd(.7,1.3);
+      land.fx.push({x:tgt.col,y:tgt.row,t:.3});if(tgt.hp<=0)beep(120,.2,"sawtooth")}}
+    else if(u.cd<=0){u.cd=.55;if(tgt.col!==u.col)u.col+=Math.sign(tgt.col-u.col);else u.row+=Math.sign(tgt.row-u.row)}});
+  land.fx.forEach(f=>f.t-=dt);land.fx=land.fx.filter(f=>f.t>0);
+  const p=alive.some(u=>u.side==="p"),e=alive.some(u=>u.side==="e");
+  if(!e){land.over=true;(location.search.includes("test=1")?endLand(true):setTimeout(()=>endLand(true),600))}
+  else if(!p&&land.points<8){land.over=true;(location.search.includes("test=1")?endLand(false):setTimeout(()=>endLand(false),600))}
+  if(land)drawLand()}
+function endLand(won){const s=S.systems[land.sys];land=null;landC.classList.add("hidden");map.classList.remove("hidden");
+  if(won){s.owner="player";s.planets.forEach(p=>{p.harv=Math.max(p.harv,1);p.garrison=4});S.stats.claims++;S.stats.land++;
+    toast("🏆 "+s.name+" captured!");beep(1046,.4)}
+  else toast("💀 Invasion repelled at "+s.name);
+  save();checkEnd();render()}
+function drawLand(){const{w,h}=fit(landC);lx.clearRect(0,0,w,h);
+  const cw=w/6,ch=h/6;
+  for(let c=0;c<6;c++)for(let r=0;r<6;r++){lx.fillStyle=(c+r)%2?"#101736":"#0c1128";lx.fillRect(c*cw,r*ch,cw,ch);
+    if(c<3){lx.fillStyle="rgba(56,189,248,.06)";lx.fillRect(c*cw,r*ch,cw,ch)}}
+  land.fx.forEach(f=>{lx.fillStyle="rgba(251,146,60,.8)";lx.beginPath();lx.arc((f.x+.5)*cw,(f.y+.5)*ch,14,0,7);lx.fill()});
+  land.units.filter(u=>u.hp>0).forEach(u=>{const x=(u.col+.5)*cw,y=(u.row+.5)*ch;
+    lx.font="24px system-ui";lx.textAlign="center";lx.fillText(GROUND[u.type].icon,x,y+8);
+    lx.fillStyle="#1e293b";lx.fillRect(x-15,y+13,30,4);
+    lx.fillStyle=u.side==="p"?"#38bdf8":"#f87171";lx.fillRect(x-15,y+13,30*Math.max(0,u.hp/GROUND[u.type].hp),4);lx.textAlign="left"})}
+function aiTick(){["vark","syl","orr"].forEach(k=>{const mine=S.systems.filter(s=>s.owner===k);if(!mine.length)return;
+  const pers=OWNERS[k].pers;
+  const near=S.systems.filter(s=>s.owner!==k&&mine.some(m=>dist(m,s)<.34));
+  if(!near.length)return;
+  let target=null;
+  if(pers==="aggressive")target=near.find(s=>s.owner==="player")||pick(near);
+  else if(pers==="expansionist")target=near.find(s=>s.owner==="neutral")||pick(near);
+  else target=Math.random()<.45?(near.find(s=>s.owner==="neutral")||null):null;
+  if(!target)return;
+  if(target.owner==="player"){if(target.home==="player"&&Math.random()<.5){toast("⚠️ "+OWNERS[k].name+" attacks your homeworld! Defend Aurelia!");return}
+    target.owner=k;toast("⚔️ "+OWNERS[k].name+" seized "+target.name+" from you!");beep(220,.3,"sawtooth")}
+  else{target.owner=k;target.planets.forEach(p=>p.harv=Math.max(p.harv,1))}
+  save();checkEnd();render()})}
+const HINTS=["👆 Tap a star system to inspect it.","🚀 Tap TRAVEL to fly there (costs fuel).","🏳️ Colonize unclaimed systems, or ⚔️ attack defended ones.","💡 Build ships, research tech, and claim 60% of the galaxy to win!"];
+function render(){
+  $("#resbar").innerHTML=RES.map(([k,i])=>'<span class="res">'+i+" "+Math.floor(S.res[k])+"</span>").join("");
+  const d=Math.round(domination()*100);
+  $("#domfill").style.width=d+"%";$("#domtxt").textContent="👑 Domination "+d+"% / 60%  ·  Fleet "+fleetCount()+"/"+fleetCap();
+  $("#hint").textContent=battle?"⚔️ Space battle! Fighters›Bombers›Capitals›Fighters. Use abilities!":
+    land?"🪂 Land invasion — deploy troops, tanks, mechs. They advance on their own!":HINTS[Math.min(S.tut,3)];
+  $("#muteBtn").textContent=S.muted?"🔇":"🔊";
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
+  const P=$("#panel");
+  if(battle){P.innerHTML="<h2>⚔️ Battle for "+S.systems[battle.sys].name+"</h2><p>Your ships: "+battle.units.filter(u=>u.side==="p"&&u.hp>0).length+" · Enemy: "+battle.units.filter(u=>u.side==="e"&&u.hp>0).length+"</p>"+
+    '<div class="row"><button class="act danger" id="abM" '+(battle.cds.missile>0?"disabled":"")+">🚀 Missiles"+(battle.cds.missile>0?" ("+Math.ceil(battle.cds.missile)+"s)":"")+"</button>"+
+    '<button class="act" id="abS" '+(battle.cds.shield>0?"disabled":"")+">🔰 Shield"+(battle.cds.shield>0?" ("+Math.ceil(battle.cds.shield)+"s)":"")+"</button>"+
+    '<button class="act alt" id="abR">🏳️ Retreat</button></div>';
+    $("#abM").onclick=()=>ability("missile");$("#abS").onclick=()=>ability("shield");$("#abR").onclick=()=>ability("retreat");return}
+  if(land){P.innerHTML="<h2>🪂 Invasion of "+S.systems[land.sys].name+"</h2><p>Deployment points: <b>"+Math.floor(land.points)+"</b> · Enemy garrison: "+land.units.filter(u=>u.side==="e"&&u.hp>0).length+"</p>"+
+    '<div class="row">'+Object.entries(GROUND).map(([k,g])=>'<button class="act" data-dep="'+k+'" '+(land.points<g.cost?"disabled":"")+">"+g.icon+" "+g.name+" ("+g.cost+")</button>").join("")+"</div>"+
+    '<div class="row"><button class="act alt" id="landRetreat">🏳️ Abandon invasion</button></div>';
+    P.querySelectorAll("[data-dep]").forEach(b=>b.onclick=()=>deploy(b.dataset.dep));
+    $("#landRetreat").onclick=()=>{land.over=true;endLand(false)};return}
+  if(tab==="galaxy"){const s=S.systems[sel],here=S.at===sel;
+    let html="<h2>"+(s.home?"⭐ ":"")+s.name+' <span style="color:'+OWNERS[s.owner].color+'">● '+OWNERS[s.owner].name+"</span></h2>";
+    html+="<p>"+(here?"📍 Your fleet is here.":"Distance fuel cost: ⛽ "+travelCost(s))+" · Defense level "+s.def+"</p>";
+    html+=s.planets.map((p,i)=>'<div class="card"><b>'+p.name+"</b> "+RES.find(r=>r[0]===p.res)[1]+" "+p.res+" · richness "+"★".repeat(p.rich)+
+      (s.owner==="player"?" · harvester Lv"+p.harv+' <button class="act alt" style="flex:none;padding:6px 10px;min-height:34px" data-harv="'+i+'">⬆️ '+costTxt({ore:30*(p.harv+1)})+"</button>":"")+"</div>").join("");
+    html+='<div class="row">';
+    if(!here)html+='<button class="act" id="btnTravel">🚀 Travel (⛽'+travelCost(s)+")</button>";
+    else if(s.owner==="neutral")html+='<button class="act gold" id="btnCol">🏳️ Colonize ('+costTxt({ore:60,food:30})+')</button><button class="act danger" id="btnAtk">⚔️ Attack defenders</button>';
+    else if(s.owner!=="player")html+='<button class="act danger" id="btnAtk">⚔️ Attack '+OWNERS[s.owner].name+"</button>";
+    else html+='<button class="act alt" disabled>✅ Your territory — income flowing</button>';
+    html+="</div>";
+    const inc=incomePerMin();
+    html+='<p class="small">Income/min: '+RES.map(([k,i])=>i+" "+inc[k].toFixed(0)).join("  ")+" · Rivals expand over time — don't sit still!</p>";
+    P.innerHTML=html;
+    const bt=$("#btnTravel");if(bt)bt.onclick=travel;
+    const bc2=$("#btnCol");if(bc2)bc2.onclick=colonize;
+    const ba=$("#btnAtk");if(ba)ba.onclick=startBattle;
+    P.querySelectorAll("[data-harv]").forEach(b=>b.onclick=()=>upgradeHarv(+b.dataset.harv));
+  }
+  else if(tab==="fleet"){P.innerHTML="<h2>🚀 Fleet "+fleetCount()+"/"+fleetCap()+"</h2><p>Counters: ✈️ Fighters beat 🛩️ Bombers beat 🛸 Capitals beat ✈️ Fighters (1.8× damage).</p>"+
+    Object.entries(SHIPS).map(([k,sh])=>'<div class="card"><b>'+sh.icon+" "+sh.name+" ×"+S.fleet[k]+"</b> · HP "+sh.hp+" · DMG "+sh.dmg+
+    '<div class="row"><button class="act" data-build="'+k+'">Build — '+costTxt(sh.cost)+"</button></div></div>").join("");
+    P.querySelectorAll("[data-build]").forEach(b=>b.onclick=()=>buildShip(b.dataset.build));}
+  else if(tab==="tech"){P.innerHTML="<h2>🔬 Tech Tree</h2><p>Spend 🔬 tech from tech planets & missions.</p>"+
+    TECHS.map(([k,name,desc,base])=>'<div class="card"><b>'+name+" Lv"+S.tech[k]+"</b> — "+desc+
+    '<div class="row"><button class="act" data-tech="'+k+'" data-base="'+base+'">Research — '+costTxt({tech:base*(S.tech[k]+1)})+"</button></div></div>").join("");
+    P.querySelectorAll("[data-tech]").forEach(b=>b.onclick=()=>buyTech(b.dataset.tech,+b.dataset.base));}
+  else{P.innerHTML="<h2>🎯 Missions & Rewards</h2>"+
+    '<div class="card"><b>🎁 Daily reward</b> — streak day '+S.streak+'<div class="row"><button class="act gold" id="btnDaily">Claim daily reward</button></div></div>'+
+    S.missions.map((m,i)=>'<div class="card"><b>'+(m.done?"✅ ":"🎯 ")+m.txt+"</b> — "+Math.min(S.stats[m.key],m.goal)+"/"+m.goal+" · reward "+costTxt(m.reward)+
+      (m.done?"":'<div class="row"><button class="act" data-mis="'+i+'" '+(S.stats[m.key]>=m.goal?"":"disabled")+">Claim</button></div>")+"</div>").join("")+
+    '<div class="card"><b>📊 Stats</b> — collected '+Math.floor(S.stats.collected)+" · battles won "+S.stats.battles+" · systems claimed "+S.stats.claims+" · invasions won "+S.stats.land+"</div>"+
+    '<div class="row"><button class="act danger" id="btnRestart">↻ Restart galaxy</button></div>';
+    $("#btnDaily").onclick=daily;
+    P.querySelectorAll("[data-mis]").forEach(b=>b.onclick=()=>claimMission(+b.dataset.mis));
+    $("#btnRestart").onclick=()=>showOverlay("<h2>↻ Restart galaxy?</h2><p class='small'>Your empire, fleet and tech will be wiped.</p>",
+      [["Yes, restart",()=>{S=newGame();sel=0;save();hideOverlay();render()}],["Cancel",hideOverlay]]);}
+  if(!battle&&!land)drawMap();
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{if(battle||land)return toast("Finish the battle first!");tab=b.dataset.tab;beep(700,.05);render()});
+$("#muteBtn").onclick=()=>{S.muted=!S.muted;save();render()};
+$("#pauseBtn").onclick=()=>{paused=true;showOverlay("<h2>⏸ Paused</h2><p class='small'>Empire autosaved. Income keeps flowing while you're away (up to 8h).</p>",
+  [["▶️ Resume",()=>{paused=false;hideOverlay()}],
+   ["↻ Restart galaxy",()=>showOverlay("<h2>↻ Restart galaxy?</h2><p class='small'>Everything will be wiped.</p>",[["Yes, restart",()=>{S=newGame();sel=0;paused=false;save();hideOverlay();render()}],["Cancel",()=>{paused=false;hideOverlay()}]])]]);};
+if(!load()){S=newGame();save()}
+else{const mins=Math.min(480,(Date.now()-S.last)/60000);
+  if(mins>2){const inc=incomePerMin();let got={};
+    RES.forEach(([k])=>{got[k]=Math.floor(inc[k]*mins);S.res[k]+=got[k];S.stats.collected+=got[k]});
+    setTimeout(()=>toast("🌙 While away ("+Math.round(mins)+"m): "+costTxt(Object.fromEntries(Object.entries(got).filter(([,v])=>v>0)))),600)}}
+sel=S.at;render();
+let lastT=performance.now(),acc=0,uiT=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+  if(paused||S.over)return;
+  if(battle){stepBattle(dt);uiT+=dt;if(uiT>.5){uiT=0;render()}return}
+  if(land){stepLand(dt);uiT+=dt;if(uiT>.5){uiT=0;render()}return}
+  acc+=dt;
+  if(acc>=1){const inc=incomePerMin();RES.forEach(([k])=>{const g=inc[k]/60*acc;S.res[k]+=g;S.stats.collected+=g});
+    S.aiT+=acc;if(S.aiT>=24){S.aiT=0;aiTick()}acc=0;save();render()}}
+requestAnimationFrame(loop);
+addEventListener("resize",()=>render());
+if(location.search.includes("test=1")){const out=[];const ok=(n,c)=>out.push((c?"PASS ":"FAIL ")+n);
+  try{
+    S=newGame();sel=0;render();ok("boot+render",!!$("#panel").innerHTML);
+    ok("no-overflow",document.documentElement.scrollWidth<=innerWidth+1);
+    sel=1;S.res.fuel=99;travel();ok("travel",S.at===1);
+    S.res.ore=500;S.res.food=200;colonize();ok("colonize",S.systems[1].owner==="player");
+    const before=fleetCount();S.res.crystal=200;buildShip("fighter");ok("build-ship",fleetCount()===before+1);
+    S.res.tech=99;buyTech("guns",15);ok("tech",S.tech.guns===1);
+    sel=2;S.at=2;S.fleet={fighter:10,bomber:4,capital:2};startBattle();ok("battle-start",!!battle);
+    ability("missile");ability("shield");ok("abilities",!battle||(battle.cds.missile>0&&battle.shield>0));
+    for(let i=0;i<4000&&battle;i++)stepBattle(.1);
+    ok("space-battle-resolves",!battle);
+    const enemy=S.systems.find(s=>s.owner==="vark");sel=enemy.id;S.at=enemy.id;
+    S.fleet={fighter:12,bomber:5,capital:2};startBattle();
+    for(let i=0;i<6000&&battle;i++)stepBattle(.1);
+    ok("enemy-battle-to-land",!!land||S.systems[enemy.id].owner==="player");
+    if(land){land.points=99;deploy("mech");deploy("tank");deploy("troop");
+      for(let i=0;i<8000&&land;i++){land.points=99;if(i%40===0)deploy("mech");stepLand(.1)}
+      ok("land-battle-resolves",!land)}
+    daily();ok("daily",S.streak>=1);
+    save();const raw=localStorage.getItem("void-dominion");ok("autosave",!!raw&&raw.length>100);
+    aiTick();ok("ai-tick",true);
+    tab="missions";render();ok("missions-tab",$("#panel").innerHTML.includes("Daily"));
+    tab="galaxy";S.at=0;sel=0;render();
+  }catch(e){out.push("FAIL exception "+e.message)}
+  document.title="TEST "+out.filter(x=>x.startsWith("PASS")).length+"/"+out.length;
+  const d=document.createElement("div");d.id="testout";d.textContent=out.join(" | ");document.body.appendChild(d);
+}
+</script></body></html>

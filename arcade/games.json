@@ -1,7 +1,23 @@
 {
- "generated": "2026-12-21T21:23+00:00",
- "count": 39,
+ "generated": "2026-12-21T20:45-05:00",
+ "count": 40,
  "games": [
+  {
+   "id": "void-dominion",
+   "title": "Void Dominion",
+   "kind": "game",
+   "genre": "Strategy",
+   "desc": "Universe explorer: travel 24 star systems, harvest ore/crystals/fuel/food/tech, colonize territory, out-expand 3 rival AI empires, and win space fleet battles + land invasions. Claim 60% of the galaxy. Portrait, autosaves, offline income.",
+   "icon": null,
+   "art": null,
+   "artPos": null,
+   "play": "../void-dominion/",
+   "apk": null,
+   "repo": null,
+   "added": "2026-12-21",
+   "updated": "2026-12-21",
+   "isNew": true
+  },
   {
    "id": "aerial-combat-sim",
    "title": "Aerial Combat Sim",
