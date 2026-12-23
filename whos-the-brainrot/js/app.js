@@ -12,7 +12,7 @@ import { initAds, adAvailable, showRewarded, adsInfo, showPrivacyOptions } from 
 import { initBilling, billingAvailable, buyRemoveAds, restoreRemoveAds, removeAdsPrice } from './billing.js';
 import { initPortal, isPortal, gameplayStart, gameplayStop } from './portal.js';
 import { track } from './track.js';
-import { loadLog, saveLog, logRound, addLaugh, markBored, summary as ptSummary, exportLog, emptyLog } from './playtest.js';
+import { loadLog, saveLog, logRound, addLaugh, markBored, summary as ptSummary, partyNightEvidence, exportLog, emptyLog } from './playtest.js';
 
 const $ = s => document.querySelector(s);
 const app = $('#app'), stage = $('#stage');
@@ -26,24 +26,32 @@ const quitBtn = '<button class="iconbtn" data-act="quit" aria-label="Quit round"
 const S = save.settings;
 let ptLog = loadLog();
 const HOLD_MS = 450, NIGHT_IDLE = 8 * 3600e3;
-const sideSlot = () => (S.playtest ? '<button class="iconbtn" data-act="laugh" id="btnLaugh" aria-label="Log a laugh">😂</button>' : '<span style="width:42px"></span>');
+const sideSlot = () => (S.playtest ? '<button class="iconbtn" data-act="laugh" id="btnLaugh" aria-label="Log a laugh">😂</button>' : '<span style="width:44px"></span>');
 const hiddenName = () => (round?.mode === 'reverse' ? 'player who knew' : round?.hidden.length > 1 ? 'Brainrots' : 'Brainrot');
 
 /* ---------------------------------------------------------------- home */
 function home() {
   round = null; gameplayStop();
   const cont = save.players.length >= 3 && save.rounds > 0;
-  render(`<div class="top"><span class="small dim">Ages ${AGE_RATING}</span><button class="iconbtn" data-act="settings" aria-label="Settings">⚙️</button></div>
+  render(`<div class="home">
+  <div class="top"><span class="small dim">Ages ${AGE_RATING}</span><button class="iconbtn" data-act="settings" aria-label="Settings">⚙️</button></div>
   <div class="logo"><div class="t1">Who's the</div><div class="t2">BRAINROT?</div></div>
-  <div class="mascot">${brainrotSVG(180)}</div>
+  <div class="mascot">${brainrotSVG(156)}</div>
   <p class="center dim">Pass-and-play imposter party game<br>3-10 players · one phone · no Wi-Fi needed</p>
-  <div class="cast" aria-hidden="true">${PACKS.map(p => p.chars[0]).slice(0, 5).map((c, i) => `<span style="--i:${i};--pc:${packById(c.pack).color}">${charSVG(c, { size: 60, bg: false })}</span>`).join('')}</div>
-  <div class="grow"></div>
+  <div class="mid">
+    <div class="cast" aria-hidden="true">${PACKS.map(p => p.chars[0]).slice(0, 5).map((c, i) => `<span style="--i:${i};--pc:${packById(c.pack).color}">${charSVG(c, { size: 60, bg: false })}</span>`).join('')}</div>
+    <div class="steps" aria-label="How a round goes">
+      <div><b>1</b><span>Pass the phone</span></div>
+      <div><b>2</b><span>Say one word</span></div>
+      <div><b>3</b><span>Vote in secret</span></div>
+    </div>
+    <p class="center small dim">Starter pack is free. No account and no purchase to play.</p>
+  </div>
   <div class="col">
     ${cont ? `<button class="btn big yel" data-act="next">▶ Round ${save.rounds + 1} with ${save.players.length} players</button>` : ''}
     <button class="btn big primary" data-act="setup" id="btnPlay">${cont ? 'New setup' : 'Play'}</button>
     <div class="row"><button class="btn grow" data-act="how">How to play</button><button class="btn grow" data-act="packs">Packs</button></div>
-  </div>`);
+  </div></div>`);
 }
 
 /* ---------------------------------------------------------------- setup */
@@ -51,14 +59,16 @@ function setup() {
   draft ||= save.players.length ? save.players.slice() : ['', '', ''];
   const n = draft.filter(x => x.trim()).length;
   if (!G.modeAllowed(S.mode, Math.max(n, 3)) && n >= 3) S.mode = 'classic';
-  render(`<div class="top"><button class="iconbtn" data-act="home" aria-label="Back">‹</button><h2>Game setup</h2><button class="iconbtn" data-act="settings" aria-label="Settings">⚙️</button></div>
-  <div class="label">Players (${n}/${G.MAX_PLAYERS})</div>
+  render(`<div class="fit"><div class="top"><button class="iconbtn" data-act="home" aria-label="Back">‹</button><h2>Game setup</h2><button class="iconbtn" data-act="settings" aria-label="Settings">⚙️</button></div>
+  <div class="fitbody">
+  <div class="label">Players · ${n} named${n < 3 ? ' · need 3' : ''}</div>
   <div id="players">${draft.map((p, i) => `<div class="pl"><span class="pn" aria-hidden="true">${i + 1}</span><input data-i="${i}" maxlength="14" placeholder="Player ${i + 1}" value="${esc(p)}" autocomplete="off" enterkeyhint="next">${draft.length > 3 ? `<button class="iconbtn" data-act="delp" data-i="${i}" aria-label="Remove">✕</button>` : ''}</div>`).join('')}</div>
   ${draft.length < G.MAX_PLAYERS ? '<button class="btn ghost sm" data-act="addp" id="addp">+ Add player</button>' : ''}
   <div class="label">Mode</div>
   <div class="chips">${Object.entries(G.MODES).map(([k, m]) => `<button class="chip ${S.mode === k ? 'on' : ''}" data-act="mode" data-v="${k}" ${n >= 3 && !G.modeAllowed(k, n) ? 'disabled' : ''}>${m.emoji} ${m.name}</button>`).join('')}</div>
   <p class="small dim">${G.MODES[S.mode].desc}${G.MODES[S.mode].min > 3 ? ` (${G.MODES[S.mode].min}+ players)` : ''}</p>
   <div class="label">Packs</div>
+  <p class="small dim">Night one is the free Starter pack. The other packs are an optional 24-hour ad, never a purchase.</p>
   <div class="packs">${PACKS.map(packTile).join('')}</div>
   <div class="label">Discussion timer</div>
   <div class="chips">${[60, 90, 120, 180].map(t => `<button class="chip ${S.timer === t ? 'on' : ''}" data-act="timer" data-v="${t}">${t < 120 ? t + 's' : t / 60 + ' min'}</button>`).join('')}</div>
@@ -67,8 +77,8 @@ function setup() {
   <p class="small dim">${{ none: 'The Brainrot gets nothing. Pure bluffing.', hint: 'The Brainrot gets a vague hint word.', decoy: "The Brainrot gets a different character and doesn't know they're the Brainrot!" }[S.hint]}</p>
   <div class="label">Clue rounds</div>
   <div class="chips">${[1, 2].map(k => `<button class="chip ${S.clueRounds === k ? 'on' : ''}" data-act="clues" data-v="${k}">${k} ${k === 1 ? 'round' : 'rounds'}</button>`).join('')}</div>
-  <div style="height:16px"></div>
-  <button class="btn big primary" data-act="start" id="btnStart">Start round</button><div style="height:12px"></div>`);
+  </div>
+  <button class="btn big primary" data-act="start" id="btnStart">Start round</button></div>`);
   app.querySelectorAll('#players input').forEach(inp => {
     inp.oninput = () => { draft[+inp.dataset.i] = inp.value; };
     inp.onkeydown = e => { if (e.key === 'Enter') { const nx = app.querySelector(`#players input[data-i="${+inp.dataset.i + 1}"]`); nx ? nx.focus() : inp.blur(); } };
@@ -79,7 +89,7 @@ function packTile(p) {
   const left = !p.free && !save.noAds && un ? Math.ceil((unlockedUntil(save, p.id) - Date.now()) / 3600e3) : 0;
   return `<button class="pack ${on ? 'on' : ''} ${un ? '' : 'locked'}" data-act="pack" data-id="${p.id}">
     ${un ? '' : '<span class="lock">🔒</span>'}<span class="e" style="--pc:${p.color}" aria-hidden="true">${charSVG(p.chars[0], { size: 46, bg: false })}</span><b>${p.name}</b>
-    <small>${p.chars.length} characters · ${p.free ? 'Free' : save.noAds ? 'Owned' : un ? `${left}h left` : 'Watch ad: 24h'}</small>
+    <small>${p.chars.length} characters</small><small>${p.free ? 'Free' : save.noAds ? 'Owned' : un ? `${left}h left` : 'Optional 24h ad'}</small>
     <span class="faces">${p.chars.slice(0, 4).map(c => charSVG(c, { size: 34, bg: false })).join('')}</span></button>`;
 }
 
@@ -100,8 +110,8 @@ function startRound() {
 }
 function passTo(i) {
   const name = round.roles[i].name;
-  render(`<div class="top">${quitBtn}<span class="small dim">Secret ${i + 1} of ${round.roles.length}</span><span style="width:42px"></span></div>
-  <div class="pass"><div class="phone">📱</div><p class="dim">Pass the phone to</p><div class="who">${esc(name)}</div><p class="dim small">No peeking, everyone else! 👀</p></div>
+  render(`<div class="top">${quitBtn}<span class="small dim">Secret ${i + 1} of ${round.roles.length}</span><span style="width:44px"></span></div>
+  <div class="pass"><div class="mascot">${brainrotSVG(132)}</div><p class="dim">Pass the phone to</p><div class="who">${esc(name)}</div><p class="dim small">No peeking, everyone else.</p></div>
   <button class="btn big primary" data-act="showcard" data-i="${i}" id="btnShow">I'm ${esc(name)}, show me</button>`);
 }
 function cardScreen(i) {
@@ -116,9 +126,9 @@ function cardScreen(i) {
     const tip = r.role === 'knower' ? 'Everyone else is a Brainrot. Give clues that blend in so they can\'t spot you.' : `Give ONE ${m === 'silent' ? 'gesture' : 'word'} clue. Not too obvious!`;
     back = `<div class="face back">${head}${charSVG(c, { size: 160 })}<div class="nm">${esc(c.name)}</div><div class="tg">${esc(c.tag)}</div><div class="tg"><b>${tip}</b></div></div>`;
   }
-  render(`<div class="top">${quitBtn}<span class="small dim">${esc(r.name)}</span><span style="width:42px"></span></div>
-  <div class="pass"><div class="card3d" id="card" role="button" tabindex="0" aria-label="Press and hold to see your card"><div class="in"><div class="face front"><div class="q">?</div><b>Press &amp; hold to peek</b><span class="small dim">Only ${esc(r.name)} looks! Let go to hide it.</span><div class="holdbar" aria-hidden="true"><i id="holdFill"></i></div></div>${back}</div></div></div>
-  <button class="btn big" data-act="hidecard" data-i="${i}" id="btnHide" style="visibility:hidden">Seen it. Pass the phone ▶</button>`);
+  render(`<div class="top">${quitBtn}<span class="small dim">${esc(r.name)}</span><span style="width:44px"></span></div>
+  <div class="pass"><div class="card3d" id="card" role="button" tabindex="0" aria-label="Press and hold to see your card"><div class="in"><div class="face front"><div class="q">?</div><b>Press &amp; hold to peek</b><span class="small dim">Only ${esc(r.name)} looks. Let go and it hides.</span><div class="holdbar" aria-hidden="true"><i id="holdFill"></i></div></div>${back}</div></div></div>
+  <button class="btn big" data-act="hidecard" data-i="${i}" id="btnHide" disabled>Hold the card to peek</button>`);
   armHold($('#card'));
 }
 // Hold-to-reveal: the card only shows while it's held, so a glance from the next player can't leak it.
@@ -130,7 +140,7 @@ function armHold(card) {
     const k = Math.min(1, (performance.now() - t0) / HOLD_MS); fill.style.width = k * 100 + '%';
     if (k < 1) { raf = requestAnimationFrame(loop); return; }
     card.classList.add('flip'); sfx.secret(); buzz('tap'); // identical sound/vibration for every role, so nobody can hear who's the Brainrot
-    if (!seen) { seen = true; setTimeout(() => { const b = $('#btnHide'); if (b) b.style.visibility = 'visible'; }, 350); }
+    if (!seen) { seen = true; const b = $('#btnHide'); if (b) { b.disabled = false; b.textContent = 'Seen it. Pass the phone ▶'; } }
   };
   const down = e => { e.preventDefault?.(); if (holding) return; holding = true; t0 = performance.now(); if (e.pointerId != null) card.setPointerCapture?.(e.pointerId); loop(); };
   const up = () => { if (!holding) return; holding = false; cancelAnimationFrame(raf); fill.style.width = '0'; card.classList.remove('flip'); };
@@ -182,14 +192,14 @@ function stopTimer() { if (timer) clearInterval(timer); timer = null; }
 function votePass(i) {
   if (i >= round.roles.length) return votesIn();
   const name = round.roles[i].name;
-  render(`<div class="top">${quitBtn}<span class="small dim">Secret ${round.tied ? 'revote' : 'vote'} ${i + 1} of ${round.roles.length}</span><span style="width:42px"></span></div>
-  <div class="pass"><div class="phone">🗳</div><p class="dim">Pass the phone to</p><div class="who">${esc(name)}</div><p class="dim small">Vote in secret. No peeking!</p></div>
+  render(`<div class="top">${quitBtn}<span class="small dim">Secret ${round.tied ? 'revote' : 'vote'} ${i + 1} of ${round.roles.length}</span><span style="width:44px"></span></div>
+  <div class="pass"><div class="mascot">${brainrotSVG(132)}</div><p class="dim">Pass the phone to</p><div class="who">${esc(name)}</div><p class="dim small">Vote in secret. No peeking.</p></div>
   <button class="btn big primary" data-act="voteme" data-i="${i}" id="btnVoteMe">I'm ${esc(name)}, let me vote</button>`);
 }
 function voteGrid(i) {
-  render(`<div class="top">${quitBtn}<span class="small dim">${esc(round.roles[i].name)} is voting</span><span style="width:42px"></span></div>
-  <h2 class="center">${round.tied ? 'Revote! 🔁' : round.mode === 'reverse' ? 'Who knows the secret?' : "Who's the Brainrot?"}</h2><p class="center dim">${round.tied ? 'Only the tied players are on the ballot' : 'Tap your suspect'}</p>
-  <div class="votes">${G.voteTargets(round, i).map(j => `<button class="btn" data-act="vote" data-i="${i}" data-t="${j}">${esc(round.roles[j].name)}</button>`).join('')}</div>`);
+  render(`<div class="stagecol"><div class="top">${quitBtn}<span class="small dim">${esc(round.roles[i].name)} is voting</span><span style="width:44px"></span></div>
+  <h2 class="center">${round.tied ? 'Revote' : round.mode === 'reverse' ? 'Who knows the secret?' : "Who's the Brainrot?"}</h2><p class="center dim">${round.tied ? 'Only the tied players are on the ballot' : 'Tap your suspect'}</p>
+  <div class="votes">${G.voteTargets(round, i).map(j => `<button class="btn" data-act="vote" data-i="${i}" data-t="${j}">${esc(round.roles[j].name)}</button>`).join('')}</div></div>`);
 }
 // Stated tie-break rule (playtest fix): a tied vote goes to a revote between the tied players, then to tonight's points.
 function votesIn() {
@@ -197,7 +207,7 @@ function votesIn() {
   if (!t.tie) return voteDone();
   if (!round.tied) {
     sfx.boing(); buzz('heavy');
-    return render(`<div class="pass"><div class="phone">⚖️</div><h1>It's a tie!</h1>
+    return render(`<div class="pass"><div class="mascot">${brainrotSVG(120)}</div><h1>It's a tie!</h1>
     <p class="dim">${t.top.map(j => `<b>${esc(round.roles[j].name)}</b>`).join(' · ')} got ${t.counts[t.top[0]]} ${t.counts[t.top[0]] === 1 ? 'vote' : 'votes'} each.</p>
     <div class="panel small tierule" id="tieRule"><b>Tie-break rule:</b> ${esc(G.TIE_BREAK_RULE)}</div></div>
     <button class="btn big primary" data-act="revote" id="btnRevote">Revote between them 🔁</button>`);
@@ -206,12 +216,12 @@ function votesIn() {
   const msg = s.step === 'points'
     ? `Still tied! <b>${esc(round.roles[s.accused].name)}</b> has the fewest points tonight, so they're accused.`
     : `Still tied, and level on points too. The ${hiddenName()} ${round.hidden.length > 1 && round.mode !== 'reverse' ? 'escape' : 'escapes'}!`;
-  render(`<div class="pass"><div class="phone">⚖️</div><h1>Tie-break</h1><p>${msg}</p>
+  render(`<div class="pass"><div class="mascot">${brainrotSVG(120)}</div><h1>Tie-break</h1><p>${msg}</p>
   <div class="panel small tierule"><b>Tie-break rule:</b> ${esc(G.TIE_BREAK_RULE)}</div></div>
   <button class="btn big primary" data-act="tiedone" id="btnTieDone">Continue</button>`);
 }
 function voteDone() {
-  render(`<div class="pass"><div class="phone">🥁</div><h1>All votes are in!</h1><p class="dim">Gather round for the big reveal.</p>
+  render(`<div class="pass"><div class="mascot">${brainrotSVG(120)}</div><h1>All votes are in!</h1><p class="dim">Gather round for the big reveal.</p>
   ${S.clip ? '<p class="panel small">🎬 <b>Clip mode is on.</b> Start your screen recording now, then tap Reveal. Perfect for Shorts & TikTok.</p>' : '<p class="small dim">Tip: turn on Clip mode in ⚙️ for a recording-ready reveal.</p>'}</div>
   <button class="btn big primary" data-act="reveal" id="btnReveal">Reveal 🥁</button>`);
 }
@@ -229,7 +239,7 @@ async function doReveal() {
 function guessScreen() {
   const pack = packById(round.packId), t = G.tally(round), who = round.roles[t.voted].name;
   guessOpts ||= G.guessOptions(round, pack);
-  render(`<div class="top">${quitBtn}<span class="small dim">${pack.emoji} ${pack.name}</span><span style="width:42px"></span></div>
+  render(`<div class="top">${quitBtn}<span class="small dim">${pack.emoji} ${pack.name}</span><span style="width:44px"></span></div>
   <h2 class="center">${round.mode === 'reverse' ? `You found ${esc(who)}! 🔎` : `${esc(who)}, you got caught!`}</h2>
   <p class="center dim">${round.mode === 'reverse' ? 'Brainrots, agree on the secret character to win:' : 'Guess the secret character to steal the win:'}</p>
   <div class="guess">${guessOpts.map(id => { const c = charById(id); return `<button data-act="guess" data-id="${id}">${charSVG(c, { size: 70, bg: false })}${esc(c.name)}</button>`; }).join('')}</div>`);
@@ -295,7 +305,7 @@ function endNight() {
   const snap = { rounds: save.rounds, lb: G.leaderboard(save.scores, save.players), used: (save.night?.used || []).slice() };
   save.scores = {}; save.rounds = 0; save.night = G.newNight(); persist(); closeModal(); closeStage(stage);
   if (!snap.rounds) return home();
-  render(`<div class="top"><span style="width:42px"></span><h2>Night summary</h2><span style="width:42px"></span></div>
+  render(`<div class="top"><span style="width:44px"></span><h2>Night summary</h2><span style="width:44px"></span></div>
   <p class="center dim">${snap.rounds} ${snap.rounds === 1 ? 'round' : 'rounds'} · ${snap.used.length} different ${snap.used.length === 1 ? 'character' : 'characters'} · no repeats</p>
   <div class="label">Final scores</div>
   <div class="board" id="nightBoard">${snap.lb.map(({ name, score }, k) => `<div class="r"><b>${k === 0 && score > 0 ? '👑 ' : ''}${esc(name)}</b><span class="pts">${score}</span></div>`).join('')}</div>
@@ -313,7 +323,7 @@ $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeM
 let toastT = 0;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2200); }
 function how() {
-  modal(`<h2>How to play</h2><ol class="how">
+  modal(`<div class="sheet"><div class="sheetbody"><h2>How to play</h2><ol class="how">
   <li><b>Pass the phone.</b> Each player presses and holds the card to peek at the secret character (let go and it hides), except the <b>Brainrot</b>, who sees "You're the Brainrot!"</li>
   <li><b>Clues.</b> Going around, everyone says ONE word about the secret. The Brainrot has to fake it.</li>
   <li><b>Discuss.</b> Argue until the timer runs out.</li>
@@ -325,16 +335,17 @@ function how() {
   <p><b>Modes:</b> 👯 Two Imposters (5+), 🤫 Silent Round (gesture clues, no talking), 🔄 Reverse (only one player knows; everyone else hunts them).</p>
   <p><b>Brainrot help:</b> picked in Game setup. <b>None</b> — the Brainrot gets nothing and bluffs cold. <b>Hint word</b> — the Brainrot gets one vague word about the secret (the character's first clue hook). <b>Decoy secret</b> — the Brainrot is shown a different character and doesn't know they're the Brainrot.</p>
   <p><b>Clip mode:</b> turn it on in ⚙️ before a round — a 3-2-1 countdown, captions and a watermark on the reveal, so a screen recording is ready to post as a Short or TikTok.</p>
-  <button class="btn big primary" data-act="close">Got it</button>`);
+  <p><b>Night one is free.</b> The Starter pack needs no ad and no purchase. Other packs are an optional 24-hour rewarded ad.</p>
+  </div><button class="btn big primary" data-act="close">Got it</button></div>`);
 }
 function packsModal() {
   const buy = billingAvailable() && !save.noAds;
-  modal(`<h2>Packs</h2><p class="dim small">Starter is free forever — your first party night needs no purchase and no ads. Watch a short ad to unlock any other pack for ${ADS.unlockHours} hours.</p>
+  modal(`<div class="sheet"><div class="sheetbody"><h2>Packs</h2><p class="dim small">Starter is free forever. Your first party night needs no purchase and no ads. A short ad unlocks any other pack for ${ADS.unlockHours} hours.</p>
   <div class="col">${PACKS.map(p => { const un = isUnlocked(save, p.id); const left = Math.ceil((unlockedUntil(save, p.id) - Date.now()) / 3600e3);
     return `<div class="panel row"><span class="e" style="--pc:${p.color}" aria-hidden="true">${charSVG(p.chars[0], { size: 40, bg: false })}</span><div class="grow"><b>${p.name}</b><div class="small dim">${p.chars.length} characters · ${p.free ? 'Free' : save.noAds ? 'Owned' : un ? `Unlocked · ${left}h left` : 'Locked'}</div></div>
     ${un ? '✅' : `<button class="btn sm yel" data-act="unlock" data-id="${p.id}" id="unlock-${p.id}">▶ 24h</button>`}</div>`; }).join('')}</div>
   ${buy ? `<div style="height:10px"></div><button class="btn big primary" data-act="buy">All packs forever · no ads · ${removeAdsPrice()}</button>` : ''}
-  <div style="height:10px"></div><button class="btn big ghost" data-act="close">Close</button>`);
+  </div><button class="btn big ghost" data-act="close">Close</button></div>`);
 }
 async function unlock(id) {
   if (!adAvailable()) return toast('Ads unavailable right now. Try again later.');
@@ -347,22 +358,22 @@ async function unlock(id) {
 }
 function settings() {
   const ai = adsInfo();
-  modal(`<div class="settings"><h2>Settings</h2>
+  modal(`<div class="sheet settings"><div class="sheetbody"><h2>Settings</h2>
   <div class="toggle">Sound <button class="chip ${S.sound ? 'on' : ''}" data-act="set" data-k="sound">${S.sound ? 'On' : 'Off'}</button></div>
   <div class="toggle">Vibration <button class="chip ${S.vibe ? 'on' : ''}" data-act="set" data-k="vibe">${S.vibe ? 'On' : 'Off'}</button></div>
   <div class="toggle"><span>🎬 Clip mode<br><span class="small dim">3-2-1 countdown, captions and a watermark on the reveal, made for screen recording Shorts/TikTok.</span></span><button class="chip ${S.clip ? 'on' : ''}" data-act="set" data-k="clip" id="clipToggle">${S.clip ? 'On' : 'Off'}</button></div>
-  <div class="toggle"><span>🧪 Playtest log<br><span class="small dim">For test nights: adds a 😂 laugh counter and logs each round on this phone only (no names). Copy it out to see which characters flop.</span></span><button class="chip ${S.playtest ? 'on' : ''}" data-act="set" data-k="playtest" id="playtestToggle">${S.playtest ? 'On' : 'Off'}</button></div>
+  <div class="toggle"><span>Share anonymous gameplay stats<br><span class="small dim">Crash reports and play counts for this game. No names, no screen recording. Starts off.</span></span><button class="chip ${S.stats ? 'on' : ''}" data-act="set" data-k="stats" id="statsToggle">${S.stats ? 'On' : 'Off'}</button></div>
+  <div class="toggle"><span>🧪 Playtest log<br><span class="small dim">Laughs and rounds stay on this phone. No names. Copy the log after a test night.</span></span><button class="chip ${S.playtest ? 'on' : ''}" data-act="set" data-k="playtest" id="playtestToggle">${S.playtest ? 'On' : 'Off'}</button></div>
   ${S.playtest ? playtestPanel() : ''}
   ${billingAvailable() ? '<div class="toggle">Purchases <button class="chip" data-act="restore">Restore</button></div>' : ''}
   ${ai.native && ai.privacyRequired ? '<div class="toggle">Ad privacy <button class="chip" data-act="privopts">Privacy options</button></div>' : ''}
-  <p class="small dim">No account. Crash reports and play counts are anonymous: no names, no screen recordings. Optional rewarded ads may share device info with the ad provider. Ages ${AGE_RATING}.</p>
-  ${isPortal ? '' : `<p class="small"><a href="${PRIVACY_URL}" target="_blank" rel="noopener">Privacy policy</a></p>`}
-  <p class="small dim">Who's the Brainrot? v0.1.0 · Diddlerrr</p>
-  <button class="btn big ghost" data-act="close">Close</button></div>`);
+  <p class="small dim">No account. The stats switch above starts off. Ages ${AGE_RATING}.</p>
+  ${isPortal ? '' : `<p class="small"><a href="${PRIVACY_URL}" target="_blank" rel="noopener">Privacy policy</a> · v0.1.1</p>`}
+  </div><button class="btn big ghost" data-act="close">Close</button></div>`);
 }
 function playtestPanel() {
-  const s = ptSummary(ptLog), pct = x => (x == null ? '-' : Math.round(x * 100) + '%');
-  return `<div class="panel small" id="ptPanel">${s.rounds} rounds over ${s.nights} ${s.nights === 1 ? 'night' : 'nights'} · ${s.laughs} laughs · hidden side wins ${pct(s.imposterWinRate)} · guess-backs ${pct(s.guessBackSuccess)}${s.boredAfter.length ? ` · bored after ${s.boredAfter.join(', ')} rounds` : ''}
+  const s = ptSummary(ptLog), ev = partyNightEvidence(ptLog), pct = x => (x == null ? '-' : Math.round(x * 100) + '%');
+  return `<div class="panel small" id="ptPanel">${s.rounds} rounds over ${s.nights} ${s.nights === 1 ? 'night' : 'nights'} · ${s.laughs} laughs · hidden side wins ${pct(s.imposterWinRate)} · guess-backs ${pct(s.guessBackSuccess)}${s.boredAfter.length ? ` · bored after ${s.boredAfter.join(', ')} rounds` : ''}<br>🧪 Party-night evidence: ${ev.qualifying}/${ev.required} qualifying sessions (10+ rounds, 6-10 players, 60+ min, no boredom/repeat before round 10)${ev.readyForCut ? ' — cut/rewrite may proceed' : ' — not proven yet; smoke tests do not count'}
   <div class="row" style="margin-top:8px"><button class="chip" data-act="ptcopy" id="ptCopy">Copy log</button><button class="chip" data-act="ptclear">Clear log</button></div></div>`;
 }
 async function copyLog() {
@@ -404,7 +415,21 @@ const act = {
   buy: async () => { closeModal(); if (await buyRemoveAds(save)) { persist(); toast('All packs unlocked forever!'); confetti(); } refresh(); },
   restore: async () => { await restoreRemoveAds(save); persist(); toast(save.noAds ? 'Purchase restored' : 'Nothing to restore'); closeModal(); refresh(); },
   privopts: () => showPrivacyOptions(),
-  set: b => { const k = b.dataset.k; S[k] = !S[k]; persist(); if (k === 'sound') setSound(S.sound); if (k === 'vibe') setVibe(S.vibe); sfx.ui(); settings(); },
+  set: b => {
+    const k = b.dataset.k;
+    S[k] = !S[k];
+    if (k === 'stats' && S.stats && window.TM?.blocked?.()) {
+      S.stats = false; persist(); toast(window.TM.blockReason?.() || 'Stats stay off'); settings(); return;
+    }
+    persist();
+    if (k === 'sound') setSound(S.sound);
+    if (k === 'vibe') setVibe(S.vibe);
+    if (k === 'stats') {
+      window.TM?.setEnabled?.(S.stats);
+      if (S.stats) track('app_open', { platform: window.Capacitor?.isNativePlatform?.() ? 'android' : 'web', app_version: '0.1.1' });
+    }
+    sfx.ui(); settings();
+  },
 };
 document.addEventListener('click', e => {
   unlockAudio();
@@ -414,6 +439,6 @@ document.addEventListener('click', e => {
 
 /* ---------------------------------------------------------------- boot */
 window.__wtb = { save, get round() { return round; }, get result() { return result; }, get playtest() { return ptLog; }, G };
-track('app_open', { platform: window.Capacitor?.isNativePlatform?.() ? 'android' : 'web', app_version: '0.1.0' });
+track('app_open', { platform: window.Capacitor?.isNativePlatform?.() ? 'android' : 'web', app_version: '0.1.1' });
 home();
 initPortal(); initAds(); initBilling(save, () => { persist(); refresh(); });

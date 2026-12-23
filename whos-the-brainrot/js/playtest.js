@@ -14,11 +14,12 @@ function night(log, nightId) {
   if (!n) { n = { id: nightId, started: new Date(nightId).toISOString(), rounds: [], boredAt: null, repeatAt: null }; log.nights.push(n); }
   return n;
 }
-/** A round finished. entry: { secretId, pack, mode, players, hidden, tie, revote, caught, guessed, winner }. */
+/** A round finished. entry: { secretId, pack, mode, players, hidden, tie, revote, caught, guessed, winner, at? }.
+ * `at` (ms epoch) defaults to now so a session's real length is recorded, not assumed. */
 export function logRound(log, nightId, entry) {
   const n = night(log, nightId);
   if (n.repeatAt == null && n.rounds.some(r => r.secretId === entry.secretId)) n.repeatAt = n.rounds.length + 1;
-  n.rounds.push({ n: n.rounds.length + 1, laughs: 0, ...entry });
+  n.rounds.push({ n: n.rounds.length + 1, laughs: 0, at: Date.now(), ...entry });
   return n.rounds[n.rounds.length - 1];
 }
 /** Count laughs for the round being played (they are attached to its secret when the round is logged). */
@@ -46,4 +47,38 @@ export function bottomQuarter(log, chars) {
   const ranked = [...t.values()].filter(x => x.drawn).map(x => ({ ...x, perDraw: x.laughs / x.drawn })).sort((a, b) => a.perDraw - b.perDraw);
   return ranked.slice(0, Math.ceil(ranked.length / 4));
 }
-export const exportLog = (log, chars) => JSON.stringify({ summary: summary(log), bottomQuarter: bottomQuarter(log, chars), nights: log.nights }, null, 2);
+/**
+ * Party-night evidence gate (VEX red flag): automated smoke tests prove rounds
+ * finish, not that a real table stays entertained for 10 rounds. A night only
+ * counts as party-night evidence when it actually ran long enough, with a real
+ * party-size table, without boredom or a repeat cutting it short. Until three
+ * nights qualify, the honest verdict is "not proven" and no character should be
+ * cut or kept on playtest grounds. Old logs without round timestamps cannot
+ * qualify: their session length was never recorded.
+ */
+export const PARTY_NIGHT = { sessions: 3, minRounds: 10, minPlayers: 6, maxPlayers: 10, minMinutes: 60 };
+export function partyNightEvidence(log) {
+  const nights = log.nights.map(n => {
+    const start = typeof n.id === 'number' ? n.id : Date.parse(n.started);
+    const stamps = n.rounds.map(r => r.at).filter(x => typeof x === 'number');
+    const minutes = stamps.length && Number.isFinite(start) ? Math.round((Math.max(...stamps) - start) / 60000) : null;
+    const players = n.rounds.reduce((k, r) => Math.max(k, r.players || 0), 0) || null;
+    const missing = [];
+    if (n.rounds.length < PARTY_NIGHT.minRounds) missing.push(`only ${n.rounds.length}/${PARTY_NIGHT.minRounds} rounds`);
+    if (players == null || players < PARTY_NIGHT.minPlayers || players > PARTY_NIGHT.maxPlayers)
+      missing.push(`table size ${players ?? 'unrecorded'} outside ${PARTY_NIGHT.minPlayers}-${PARTY_NIGHT.maxPlayers} players`);
+    if (minutes == null) missing.push('session length not recorded');
+    else if (minutes < PARTY_NIGHT.minMinutes) missing.push(`only ${minutes}/${PARTY_NIGHT.minMinutes} minutes`);
+    if (n.boredAt != null && n.boredAt < PARTY_NIGHT.minRounds) missing.push(`bored after ${n.boredAt} rounds`);
+    if (n.repeatAt != null && n.repeatAt <= PARTY_NIGHT.minRounds) missing.push(`secret repeated at round ${n.repeatAt}`);
+    return { id: n.id, rounds: n.rounds.length, players, minutes, boredAt: n.boredAt ?? null, repeatAt: n.repeatAt ?? null,
+      laughs: n.rounds.reduce((k, r) => k + (r.laughs || 0), 0), modes: [...new Set(n.rounds.map(r => r.mode).filter(Boolean))],
+      qualifies: missing.length === 0, missing };
+  });
+  const qualifying = nights.filter(n => n.qualifies).length;
+  return { required: PARTY_NIGHT.sessions, qualifying, readyForCut: qualifying >= PARTY_NIGHT.sessions, nights,
+    verdict: qualifying >= PARTY_NIGHT.sessions
+      ? `${qualifying}/${PARTY_NIGHT.sessions} qualifying party nights logged: bottom-quartile cut/rewrite may proceed on this evidence.`
+      : `Not proven: ${qualifying}/${PARTY_NIGHT.sessions} qualifying party nights logged. Smoke tests do not count; run blind ${PARTY_NIGHT.minMinutes}-90-minute sessions (${PARTY_NIGHT.minPlayers}-${PARTY_NIGHT.maxPlayers} players, ${PARTY_NIGHT.minRounds}+ rounds) before cutting or keeping characters on playtest grounds.` };
+}
+export const exportLog = (log, chars) => JSON.stringify({ summary: summary(log), partyNightEvidence: partyNightEvidence(log), bottomQuarter: bottomQuarter(log, chars), nights: log.nights }, null, 2);
