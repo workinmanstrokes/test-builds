@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-25T09:51-05:00",
+ "generated": "2026-12-26T09:51-05:00",
  "count": 44,
  "games": [
   {
@@ -631,7 +631,7 @@
    "title": "Print Doctor",
    "kind": "app",
    "genre": "3D printing",
-   "desc": "Offline troubleshooter for Tina2S 3D-print problems.",
+   "desc": "Offline Tina2S 3D-print troubleshooter: match a fault by picture, follow ranked fixes, pre-print checklist and quick reference.",
    "icon": "../print-doctor/apple-touch-icon.png",
    "art": "../arcade/art/print-doctor.jpg",
    "artPos": null,
@@ -639,7 +639,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/PrintDoctor.apk?v=20261111",
    "repo": "https://github.com/workinmanstrokes/print-doctor",
    "added": "2026-10-26",
-   "updated": "2026-11-29",
+   "updated": "2026-12-26",
    "isNew": false
   },
   {

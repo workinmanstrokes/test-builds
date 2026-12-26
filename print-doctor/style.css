@@ -23,3 +23,15 @@ h2{font-size:1.5em;letter-spacing:-.02em;margin:6px 0 14px}
 form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;background:var(--card);padding:14px;border-radius:18px;border:1px solid var(--line)}label{display:flex;flex-direction:column;gap:4px;font-size:.85em;font-weight:600;color:var(--ink2);min-width:0}
 input,select,button{font:inherit;min-height:48px;min-width:0;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}form button{grid-column:span 2;background:var(--brand);color:#fff;border:0;font-weight:800}
 .log{list-style:none;padding:0}.log li{display:flex;gap:12px;background:var(--card);margin:10px 0;padding:12px;border-radius:16px;border:1px solid var(--line);align-items:center}.log img{width:64px;height:64px;object-fit:cover;border-radius:10px}.log div{flex:1;min-width:0;overflow-wrap:anywhere}.log button{min-width:48px}
+.search{width:100%;margin:0 0 12px;font-size:1.05em;background:var(--card)}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:.75em;font-weight:800;letter-spacing:.04em;text-transform:uppercase;background:#fde8e8;color:#8a1f1f;border:1px solid #f3b8b8}
+.badge.ok{background:#e2f4e5;color:#14532d;border-color:#a7d8b0}
+.verify{background:#eef7ee;border:1px solid #bfe0c4;border-radius:16px;padding:14px;margin-top:18px;line-height:1.45}
+.verify h3{margin:0 0 8px}.guide-btns{display:grid;gap:10px;margin-top:16px}
+.guide-btns button{min-height:56px;font-weight:800}.guide-btns .primary{background:var(--brand);color:#fff;border:0}
+.check{list-style:none;padding:0;display:grid;gap:10px}.check li{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.check label{display:flex;gap:12px;align-items:center;padding:14px;font-size:1em;color:var(--ink);cursor:pointer}
+.check input{width:26px;height:26px;flex:none}.check li.done label{color:var(--ink2);text-decoration:line-through}
+.ref{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden}
+.ref th,.ref td{text-align:left;padding:12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.4}
+.ref th{color:var(--brand2);width:38%}.look{color:var(--ink2);line-height:1.45}

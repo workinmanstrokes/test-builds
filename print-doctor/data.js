@@ -50,3 +50,58 @@ export const SYMPTOMS = [
     {cause:'Nozzle too cold on first layer', fix:'Raise first-layer temp 5 °C.', setting:'Nozzle temp', range:'200–210 °C (PLA)'}]}
 ];
 export const getSymptom = (id) => SYMPTOMS.find(x => x.id === id);
+
+// --- Tester-update spec layer (VEX review): visual matching, verification, honest test status ---
+// tested:false means NOT yet run beside a real Tina2S in airplane mode. Do not flip a flag
+// until a dated entry exists in docs/TESTING.md for that fault.
+export const VERSION = '0.2.0';
+const EXTRA = {
+ 'stringing':{look:'Look for fine hairs, cobwebs or whiskers stretched between two towers or across a gap — the solid walls themselves look fine.',
+  good:'A two-tower test print comes out with clean gaps: no hairs between the towers, walls smooth.',
+  next:'If hairs remain after temp and retraction changes, dry the filament and re-test; wet PLA strings at any setting.'},
+ 'elephant-foot':{look:'Look at the very bottom edge: the first millimetre flares outward like a skirt, while the walls above are straight.',
+  good:'Bottom edge is flush with the walls above it and the part sits flat with square corners.',
+  next:'If the flare remains, raise the offset a little more and check the bed is not overheating the first layers.'},
+ 'fused-first-layer':{look:'Look for a first layer you can almost see through, with rough ridges and scrape marks where the nozzle dragged.',
+  good:'First layer is an even, opaque sheet of side-by-side lines with no ridges, gaps or scraping sounds.',
+  next:'If it is still thin or ridged, re-level with a clean nozzle, then re-check the offset before changing flow.'},
+ 'warping':{look:'Look at the corners: one or more lift and curl up off the bed while the middle stays stuck down.',
+  good:'All corners stay flat on the bed for the whole print and the base is flat when removed.',
+  next:'If corners still lift, add a brim, block drafts, and only then lower the first-layer offset slightly.'},
+ 'under-extrusion':{look:'Look for gaps between lines, see-through thin walls, or whole missing stripes in otherwise solid areas.',
+  good:'Walls and top surfaces are solid with no gaps, and lines touch each other everywhere.',
+  next:'If gaps remain at slower speed and higher temp, treat it as a partial clog: cold pull, then inspect the filament path.'},
+ 'layer-shift':{look:'Look for a sudden sideways step part-way up: everything above one layer is offset from everything below it.',
+  good:'Walls run straight from base to top with no step, at the slower speed.',
+  next:'If it shifts again at the same height, check for a curled edge the nozzle hits, a loose belt, or something blocking travel.'},
+ 'bed-adhesion':{look:'Look for the print loose, dragged around, or a first layer that beads up and will not stick in lines.',
+  good:'First layer lines stick as flat ribbons, and the finished part needs a firm push to release.',
+  next:'If it still will not stick after cleaning and offset changes, slow the first layer and raise first-layer temp 5 °C.'}
+};
+for (const s of SYMPTOMS) Object.assign(s, EXTRA[s.id], {tested:false});
+export const REFERENCE = [
+ {k:'Filament assumed', v:'PLA (all temperature ranges in this app are PLA ranges)'},
+ {k:'Slicer assumed', v:'The Tina2S phone app built-in slicer — Cura profiles/settings do not carry over'},
+ {k:'Nozzle temp (PLA)', v:'190–210 °C depending on fault; change in 5 °C steps'},
+ {k:'Bed temp (PLA, heated-bed upgrade only)', v:'45–55 °C'},
+ {k:'Retraction (direct drive)', v:'1.0–3.0 mm at 25–40 mm/s'},
+ {k:'Print speed', v:'30–45 mm/s; first layer 15–25 mm/s; travel 60–100 mm/s'},
+ {k:'First-layer offset changes', v:'Move in 0.02–0.05 mm steps; re-level with paper / assisted levelling with a clean nozzle first'},
+ {k:'Routine checks', v:'Clean bed with isopropyl alcohol, keep filament dry and sealed, check spool turns freely, check belts and travel path are unobstructed'}
+];
+export const CHECKLIST = [
+ 'Bed clean (isopropyl alcohol) and untouched since cleaning',
+ 'Bed levelled / assisted levelling run with a clean nozzle',
+ 'Filament dry, spool turns freely, no tangles',
+ 'Correct PLA profile in the Tina2S app (not a Cura profile)',
+ 'Nozzle and first-layer temps set for this filament',
+ 'Brim added if the part has sharp corners or a small footprint',
+ 'Printer shielded from drafts, fans and open windows',
+ 'Nothing blocking bed or head travel'
+];
+export const searchSymptoms = (q) => {
+ const t = String(q||'').trim().toLowerCase();
+ if (!t) return SYMPTOMS;
+ return SYMPTOMS.filter(s => [s.name, s.desc, s.look, ...s.causes.flatMap(c=>[c.cause,c.fix,c.setting||''])]
+   .join(' ').toLowerCase().includes(t));
+};
