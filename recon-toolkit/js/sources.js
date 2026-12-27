@@ -8,7 +8,7 @@ export const SOURCES = {
   cloudflare: 'Cloudflare 1.1.1.1 (DNS over HTTPS)',
   crtsh: 'crt.sh certificate transparency search',
   certspotter: 'SSLMate Cert Spotter',
-  rdap: 'RDAP via rdap.org',
+  rdap: 'RDAP, the registry\'s own data',
   ipwho: 'ipwho.is',
   ripe: 'RIPEstat',
   target: 'the target site itself',
@@ -132,8 +132,29 @@ function vcardName(ent) {
 function flatEntities(list, out = []) { for (const e of list || []) { out.push(e); flatEntities(e.entities, out); } return out; }
 function events(j) { const o = {}; for (const e of j.events || []) o[e.eventAction] = e.eventDate; return o; }
 
+// rdap.org redirects to the right registry but can be slow, so fall back to the IANA
+// bootstrap list (which registry serves this TLD) and ask that registry directly.
+const RDAP_FALLBACK = { com: 'https://rdap.verisign.com/com/v1/', net: 'https://rdap.verisign.com/net/v1/', org: 'https://rdap.publicinterestregistry.org/rdap/' };
+let bootstrap;
+async function registryFor(tld) {
+  try {
+    bootstrap = bootstrap || getJSON('https://data.iana.org/rdap/dns.json', { timeout: 10000 });
+    const b = await bootstrap;
+    const hit = b.services.find(([tlds]) => tlds.includes(tld));
+    if (hit) return hit[1].find(u => u.startsWith('https')) || hit[1][0];
+  } catch { bootstrap = null; }
+  return RDAP_FALLBACK[tld] || null;
+}
 export async function rdapDomain(domain) {
-  const j = await getJSON(`https://rdap.org/domain/${encodeURIComponent(domain)}`, { timeout: 20000 });
+  const tld = domain.split('.').pop();
+  const { data: j } = await firstOf([
+    ['rdap', () => getJSON(`https://rdap.org/domain/${encodeURIComponent(domain)}`, { timeout: 12000 })],
+    ['registry', async () => {
+      const base = await registryFor(tld);
+      if (!base) throw new LookupError('No RDAP server for this TLD', 'network');
+      return getJSON(`${base.replace(/\/?$/, '/')}domain/${encodeURIComponent(domain)}`, { timeout: 15000 });
+    }],
+  ]);
   const ents = flatEntities(j.entities);
   const role = r => ents.filter(e => (e.roles || []).includes(r)).map(vcardName).filter(x => x.name);
   const ev = events(j);
@@ -151,7 +172,10 @@ export async function rdapDomain(domain) {
   };
 }
 export async function rdapIP(ip) {
-  const j = await getJSON(`https://rdap.org/ip/${encodeURIComponent(ip)}`, { timeout: 20000 });
+  const { data: j } = await firstOf([
+    ['rdap', () => getJSON(`https://rdap.org/ip/${encodeURIComponent(ip)}`, { timeout: 12000 })],
+    ['arin', () => getJSON(`https://rdap.arin.net/registry/ip/${encodeURIComponent(ip)}`, { timeout: 15000 })],
+  ]);
   const ents = flatEntities(j.entities);
   const pick = r => ents.filter(e => (e.roles || []).includes(r)).map(vcardName).find(x => x.name);
   const ev = events(j);

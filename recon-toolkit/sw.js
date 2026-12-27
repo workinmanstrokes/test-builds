@@ -1,6 +1,6 @@
 // App shell cache. Lookups (DNS, crt.sh, RDAP, IP APIs) are never cached here:
 // they always go to the network so results are fresh.
-const VERSION = 'recon-kit-v1.0.0';
+const VERSION = 'recon-kit-v1.0.1';
 const SHELL = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './js/app.js', './js/util.js', './js/sources.js', './js/ip.js', './js/fingerprint.js', './js/codec.js',

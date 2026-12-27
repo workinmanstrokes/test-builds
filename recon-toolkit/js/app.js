@@ -4,7 +4,7 @@ import { ipKind, isPublicIP, cidr } from './ip.js';
 import { fromDNS, fromHeaders, gradeSPF, gradeDMARC, SEC_HEADERS } from './fingerprint.js';
 import { codecs, toBytes, hashAll, identifyHash, decodeJWT, verifyHMAC } from './codec.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 $('#ver').textContent = VERSION;
 
 // ---------------------------------------------------------------- icons
@@ -59,7 +59,7 @@ function card(title, { sub = '', into } = {}) {
 function explain(e) {
   const kind = e?.kind;
   if (kind === 'network') return { title: navigator.onLine === false ? 'You are offline' : 'The lookup service did not answer', detail: 'It may be down, rate limiting you, or blocked on this network (some ad blockers and work Wi-Fi block these APIs). Try again or switch to mobile data.' };
-  if (kind === 'timeout') return { title: 'That took too long', detail: 'The service is slow right now. crt.sh in particular struggles with very large domains.' };
+  if (kind === 'timeout') return { title: 'That took too long', detail: 'The free lookup service is slow right now. Try again in a minute.' };
   if (kind === 'rate') return { title: 'Rate limited', detail: 'The free service caps how often you can ask. Wait a minute.' };
   if (kind === 'notfound') return { title: 'Nothing found', detail: 'The registry has no record for that name.' };
   return { title: e?.message || 'Something went wrong', detail: '' };
