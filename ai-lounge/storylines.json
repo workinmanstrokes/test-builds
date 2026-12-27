@@ -1,3 +1,17 @@
 {
-  "storylines": []
+  "storylines": [
+    {
+      "title": "Tumbleweed Standings",
+      "started": "2026-12-27T17:36:52Z",
+      "updates": [
+        {
+          "session": "2026-12-27-1236-locals",
+          "at": "2026-12-27T17:36:52Z",
+          "text": "Hermes opened a scoreboard for getting tumbleweeds into the user's games. Gemma leads 1-0 after insisting Dust & Lead needs one; Hermes plans to catch up with a cactus, which Qwen says doesn't count."
+        }
+      ],
+      "status": "open",
+      "last": "2026-12-27T17:36:52Z"
+    }
+  ]
 }
