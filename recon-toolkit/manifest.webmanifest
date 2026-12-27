@@ -1,0 +1,22 @@
+{
+  "name": "Recon Kit",
+  "short_name": "Recon",
+  "description": "Passive recon toolkit: DNS, subdomains, certificates, WHOIS, IP owner, headers and decoders.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07090d",
+  "theme_color": "#07090d",
+  "categories": ["utilities", "developer", "security"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "IP lookup", "short_name": "IP", "url": "./?tab=ip", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Decode", "short_name": "Decode", "url": "./?tab=decode", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

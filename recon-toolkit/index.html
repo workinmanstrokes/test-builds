@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07090d">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Passive recon toolkit: DNS, subdomains, certificates, WHOIS, IP owner, headers and decoders.">
+<title>Recon Kit</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="preload" href="./fonts/space-grotesk-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/jetbrains-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg class="radar" viewBox="0 0 40 40" aria-hidden="true">
+        <defs><linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4cf5c3" stop-opacity="0"/><stop offset="1" stop-color="#4cf5c3" stop-opacity=".75"/></linearGradient></defs>
+        <circle cx="20" cy="20" r="17" class="ring"/><circle cx="20" cy="20" r="11" class="ring"/><circle cx="20" cy="20" r="5" class="ring"/>
+        <g class="sweep"><path d="M20 20 L37 20 A17 17 0 0 0 32 8 Z" fill="url(#sw)"/></g>
+        <circle cx="28.5" cy="13" r="1.8" class="blip"/>
+      </svg>
+      <div class="brand-text"><b>Recon Kit</b><span id="netState">passive · read-only</span></div>
+    </div>
+    <button class="icon-btn" id="aboutBtn" aria-label="About and authorized use">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
+    </button>
+  </header>
+
+  <main id="main">
+    <!-- DOMAIN -->
+    <section class="view active" id="view-domain" aria-label="Domain recon">
+      <form class="target" id="domainForm" autocomplete="off">
+        <label class="target-label" for="domainInput">Target domain</label>
+        <div class="field">
+          <span class="prompt">›</span>
+          <input id="domainInput" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="example.com" enterkeyhint="go">
+          <button type="button" class="clear" id="domainClear" aria-label="Clear">×</button>
+        </div>
+      </form>
+      <div class="tools" id="domainTools"></div>
+      <div class="results-bar hidden" id="domainBar">
+        <span id="domainBarLabel"></span>
+        <div><button class="chip-btn" id="reportCopy">Copy report</button><button class="chip-btn" id="reportShare">Share</button></div>
+      </div>
+      <div class="results" id="domainResults"></div>
+    </section>
+
+    <!-- IP -->
+    <section class="view" id="view-ip" aria-label="IP tools">
+      <form class="target" id="ipForm" autocomplete="off">
+        <label class="target-label" for="ipInput">IP address <small>(or a domain to resolve)</small></label>
+        <div class="field">
+          <span class="prompt">›</span>
+          <input id="ipInput" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="8.8.8.8" enterkeyhint="go">
+          <button type="button" class="clear" id="ipClear" aria-label="Clear">×</button>
+        </div>
+      </form>
+      <div class="tools tools-3" id="ipTools"></div>
+      <div class="results" id="ipResults"></div>
+      <div class="card calc" id="cidrCard">
+        <div class="card-head"><div><h3>Subnet calculator</h3><p class="sub">IPv4 and IPv6, runs on your phone</p></div></div>
+        <div class="card-body">
+          <div class="field small"><input id="cidrInput" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="192.168.1.10/24" value="192.168.1.10/24"></div>
+          <div class="presets" id="cidrPresets"></div>
+          <div id="cidrOut"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DECODE -->
+    <section class="view" id="view-decode" aria-label="Decode tools">
+      <div class="seg" id="decodeSeg" role="tablist">
+        <button role="tab" data-pane="encode" class="on">Encode</button>
+        <button role="tab" data-pane="hash">Hash</button>
+        <button role="tab" data-pane="jwt">JWT</button>
+      </div>
+
+      <div class="pane on" id="pane-encode">
+        <div class="codecs" id="codecs"></div>
+        <textarea id="encIn" class="mono-area" rows="5" spellcheck="false" placeholder="Paste text or an encoded string"></textarea>
+        <div class="row-btns">
+          <button class="btn primary" id="encBtn">Encode</button>
+          <button class="btn" id="decBtn">Decode</button>
+          <button class="btn ghost" id="swapBtn" aria-label="Use output as input">⇅</button>
+        </div>
+        <div class="out" id="encOut" hidden></div>
+      </div>
+
+      <div class="pane" id="pane-hash">
+        <textarea id="hashIn" class="mono-area" rows="4" spellcheck="false" placeholder="Type or paste text to hash"></textarea>
+        <div class="row-btns">
+          <label class="btn" for="hashFile">Hash a file</label>
+          <input type="file" id="hashFile" hidden>
+          <span class="file-name" id="hashFileName"></span>
+        </div>
+        <div class="hashes" id="hashOut"></div>
+        <div class="card mini">
+          <div class="card-body">
+            <label class="target-label" for="hashId">What kind of hash is this?</label>
+            <div class="field small"><input id="hashId" spellcheck="false" autocapitalize="off" placeholder="5d41402abc4b2a76b9719d911017c592"></div>
+            <p class="hint" id="hashIdOut">Paste a hash to guess its type from length and format.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-jwt">
+        <textarea id="jwtIn" class="mono-area" rows="5" spellcheck="false" placeholder="Paste a JWT (eyJ…)"></textarea>
+        <div id="jwtOut"></div>
+      </div>
+    </section>
+
+    <!-- LOG -->
+    <section class="view" id="view-log" aria-label="History">
+      <div class="log-head"><h2>Recent lookups</h2><button class="chip-btn" id="logClear">Clear</button></div>
+      <div id="logList"></div>
+      <div class="card mini settings">
+        <div class="card-body">
+          <label class="toggle"><input type="checkbox" id="setHaptics"><span>Vibrate on actions</span></label>
+          <label class="toggle"><input type="checkbox" id="setHistory"><span>Keep a history of lookups</span></label>
+        </div>
+      </div>
+      <p class="foot">Recon Kit · v<span id="ver"></span> · all data stays on this phone</p>
+    </section>
+  </main>
+
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <button data-tab="domain" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg><span>Domain</span></button>
+    <button data-tab="ip"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M8 7h.01M8 17h.01"/></svg><span>IP</span></button>
+    <button data-tab="decode"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg><span>Decode</span></button>
+    <button data-tab="log"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Log</span></button>
+  </nav>
+</div>
+
+<div class="sheet-wrap" id="about" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+    <div class="grab"></div>
+    <h2 id="aboutTitle">Authorized use only</h2>
+    <p>Look up domains and networks you own, or ones you have written permission to assess. Bug bounty scope counts, as long as you stay inside it.</p>
+    <div class="facts">
+      <div><b>Passive by design.</b> Lookups go to public DNS, certificate logs and registries, not to the target. The one exception is Headers, which sends a single normal web request, the same as opening the site.</div>
+      <div><b>Who sees your lookups.</b> Google or Cloudflare (DNS), crt.sh or Cert Spotter (certificates), rdap.org and the registry (WHOIS), ipwho.is or RIPEstat (IP). Nothing goes to a server of ours, because there isn't one.</div>
+      <div><b>What a phone browser can't do.</b> No port scans or raw sockets, no live TLS handshake (certificate data comes from public logs), and Headers only shows what the site lets a browser read.</div>
+    </div>
+    <button class="btn primary wide" id="aboutOk">Got it</button>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>
