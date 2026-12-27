@@ -1,0 +1,1 @@
+import{n as e}from"./routes-DMPc8Uto.js";export{e as Capacitor};
