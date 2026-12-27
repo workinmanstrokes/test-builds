@@ -4,7 +4,7 @@ import { ipKind, isPublicIP, cidr } from './ip.js';
 import { fromDNS, fromHeaders, gradeSPF, gradeDMARC, SEC_HEADERS } from './fingerprint.js';
 import { codecs, toBytes, hashAll, identifyHash, decodeJWT, verifyHMAC } from './codec.js';
 
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 $('#ver').textContent = VERSION;
 
 // ---------------------------------------------------------------- icons

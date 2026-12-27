@@ -1,6 +1,8 @@
-// App shell cache. Lookups (DNS, crt.sh, RDAP, IP APIs) are never cached here:
+// App shell cache. Install bypasses the HTTP cache (cache: 'reload') so a new version
+// never re-caches stale files that GitHub Pages told the browser to keep for 10 minutes.
+// Lookups (DNS, crt.sh, RDAP, IP APIs) are never cached here:
 // they always go to the network so results are fresh.
-const VERSION = 'recon-kit-v1.0.1';
+const VERSION = 'recon-kit-v1.0.2';
 const SHELL = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './js/app.js', './js/util.js', './js/sources.js', './js/ip.js', './js/fingerprint.js', './js/codec.js',
@@ -9,7 +11,7 @@ const SHELL = [
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
 ];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('recon-kit-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
