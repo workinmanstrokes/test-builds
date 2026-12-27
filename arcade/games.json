@@ -1,7 +1,23 @@
 {
- "generated": "2026-12-26T09:51-05:00",
- "count": 44,
+ "generated": "2026-12-26T22:25-05:00",
+ "count": 45,
  "games": [
+  {
+   "id": "deep-charge",
+   "title": "Deep Charge",
+   "kind": "game",
+   "genre": "Puzzle",
+   "desc": "Mining swap-and-blast puzzle: drag ore crates sideways to line up three and blow them before the rising stack hits the hazard line. Chains, cave-in slabs, a detonator, 24 jobs across 4 mines, endless Deep Shift and a 2-minute Blast Clock. Portrait, one thumb, works offline.",
+   "icon": "../deep-charge/icons/icon-192.png",
+   "art": null,
+   "artPos": null,
+   "play": "../deep-charge/",
+   "apk": null,
+   "repo": null,
+   "added": "2026-12-26",
+   "updated": "2026-12-26",
+   "isNew": true
+  },
   {
    "id": "living-pond",
    "title": "Living Pond",
