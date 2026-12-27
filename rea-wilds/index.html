@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>REA: Wilds — a creature-collecting game</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;display:grid;place-items:center;background:#0b0f14;color:#cfd8e3;
+       font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+  .console{width:min(96vw,720px);background:#1b2230;border-radius:18px;padding:14px 14px 10px;
+       box-shadow:0 24px 60px #0009, inset 0 1px 0 #ffffff14}
+  .screen{position:relative;background:#000;border-radius:8px;overflow:hidden;aspect-ratio:3/2}
+  canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+  .bar{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 4px 2px}
+  .bar span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8fa3b8}
+  kbd{background:#2b3446;border-radius:4px;padding:1px 5px;font:11px ui-monospace,monospace}
+  #hint{font-size:12px;color:#7f8fa5;text-align:center;padding:0 4px 8px;min-height:2.6em}
+
+  .touch{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 6px 14px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+  .dpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px)}
+  .tbtn{appearance:none;border:1px solid #ffffff22;background:#2b3446;color:#e8eef5;font:700 22px system-ui,sans-serif;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;padding:0}
+  .tbtn:active,.tbtn.on{background:#46637c}
+  .dpad .up{grid-column:2;grid-row:1;border-radius:12px 12px 4px 4px}
+  .dpad .left{grid-column:1;grid-row:2;border-radius:12px 4px 4px 12px}
+  .dpad .mid{grid-column:2;grid-row:2;background:#232c3d;border:1px solid #ffffff14}
+  .dpad .right{grid-column:3;grid-row:2;border-radius:4px 12px 12px 4px}
+  .dpad .down{grid-column:2;grid-row:3;border-radius:4px 4px 12px 12px}
+  .abtn{width:92px;height:92px;border-radius:50%;background:#7a2d43;font-size:30px;flex:0 0 auto}
+  .abtn:active,.abtn.on{background:#a63d5c}
+  .alabel{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8fa3b8;text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="console">
+  <div class="screen"><canvas id="game" width="240" height="160" aria-label="REA Wilds game"></canvas></div>
+  <div class="bar"><span>REA · WILDS</span><span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> move / select · <kbd>Enter</kbd> confirm</span></div>
+  <div id="hint">Walk through tall grass to meet wild creatures. Catch three to clear the region.</div>
+
+  <div class="touch" aria-label="Touch controls">
+    <div class="dpad">
+      <button type="button" class="tbtn up" data-key="ArrowUp" aria-label="Up">▲</button>
+      <button type="button" class="tbtn left" data-key="ArrowLeft" aria-label="Left">◀</button>
+      <div class="mid"></div>
+      <button type="button" class="tbtn right" data-key="ArrowRight" aria-label="Right">▶</button>
+      <button type="button" class="tbtn down" data-key="ArrowDown" aria-label="Down">▼</button>
+    </div>
+    <div><button type="button" class="tbtn abtn" data-key="Enter" aria-label="A confirm">A</button><div class="alabel">Confirm</div></div>
+  </div>
+</div>
+<script>
+"use strict";
+const CV = document.getElementById("game"), ctx = CV.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+
+const W = 240, H = 160, TS = 15, COLS = 16, ROWS = 10;
+const T = { WALL: "#", GRASS: ",", PATH: "." };
+
+const PAL = {
+  wall: "#1d3b2a", wallHi: "#2c5739", wallLo: "#12261b",
+  grass: "#244a33", grassHi: "#2c5a3d", path: "#6b5a45", pathHi: "#7d6a54",
+  hero: "#f2e9cf", heroSh: "#b3a68a", eye: "#101418",
+  barBg: "#0b1116", barFill: "#5fd35f", barLow: "#e4574f",
+  text: "#e8eef5", muted: "#93a4b6", panel: "#101a22", panelHi: "#1b2a34",
+  accent: "#7bdff2", wild: "#ef476f"
+};
+
+const MAP = [
+  "################",
+  "#....,,,,......#",
+  "#.##,..,,,..##.#",
+  "#.....S....,...#",
+  "#..,,,,....##..#",
+  "#......,....,..#",
+  "#..,..,,,,..,###",
+  "#......,..,....#",
+  "#,,,...,,,..,..#",
+  "#............,.#"
+];
+if (MAP.length !== ROWS || MAP.some(r => r.length !== COLS)) throw new Error("Bad map");
+
+const SPECIES = {
+  pebble: { name: "Pebit", hp: 22, atk: 9, def: 6, spd: 6, color: "#c9a227",
+    moves: [["Tackle", 8], ["Rock Throw", 13]] },
+  luma:   { name: "Luma", hp: 18, atk: 12, def: 4, spd: 11, color: "#7bdff2",
+    moves: [["Quick Jab", 11], ["Bite", 15]] },
+  moss:   { name: "Mossling", hp: 26, atk: 8, def: 9, spd: 5, color: "#8fd14f",
+    moves: [["Petal Volley", 10], ["Root Pound", 17]] }
+};
+const ORDER = ["pebble", "luma", "moss"];
+const BASE_ITEMS = ["FIGHT", "HEAL", "RUN", "CATCH"];
+
+const save = {
+  load() { try { return JSON.parse(localStorage.getItem("rea-wilds") || "null"); } catch (_) { return null; } },
+  write(s) { try { localStorage.setItem("rea-wilds", JSON.stringify(s)); } catch (_) {} }
+};
+
+let screen = "title";
+let starter = "pebble";
+let party = [];
+let activeIdx = 0;
+let caughtCount = 0;
+let px = 0, py = 0, dir = "down";
+let msg = "", msgTimer = 0;
+const input = new Set();
+let titleSel = 0;
+let battle = null;
+
+function newMon(key) {
+  const s = SPECIES[key];
+  return { key, name: s.name, hp: s.hp, maxhp: s.hp, atk: s.atk, def: s.def, spd: s.spd,
+    color: s.color, moves: s.moves.map(m => m.slice()) };
+}
+function cloneSpecies(key, wild) {
+  const s = SPECIES[key], hp = wild ? s.hp + 6 : s.hp;
+  return { key, name: s.name, hp, maxhp: hp, atk: s.atk, def: s.def, spd: s.spd,
+    color: s.color, moves: s.moves.map(m => m.slice()) };
+}
+function findTile(ch) {
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++)
+    if (MAP[y][x] === ch) return { x: x * TS + TS / 2, y: y * TS + TS / 2 };
+  return { x: 2 * TS, y: 7 * TS };
+}
+function persist() {
+  save.write({ starter, caught: party.map(m => m.key), pos: [px, py] });
+}
+function say(text, seconds = 4) {
+  msg = text; msgTimer = seconds;
+}
+
+function startGame(key) {
+  starter = key;
+  party = [newMon(key)];
+  activeIdx = 0;
+  caughtCount = 0;
+  const sp = findTile("S"); px = sp.x; py = sp.y;
+  screen = "overworld";
+  say("A wild " + SPECIES[key].name + " answered your call.");
+  persist();
+}
+
+/* ---------- input ---------- */
+addEventListener("keydown", e => {
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(e.key)) e.preventDefault();
+  input.add(e.key);
+  if (screen === "title") {
+    if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") titleSel = (titleSel + 1) % 3;
+    else if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") titleSel = (titleSel + 2) % 3;
+    else    if (e.key === "Enter") beginTitle();
+  } else if (screen === "win") {
+    if (e.key === "Enter") { party = []; caughtCount = 0; activeIdx = 0; screen = "title"; }
+  } else if (screen === "battle" && battle) {
+    if (battle.menu === "main") {
+      if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") battle.sel = (battle.sel + 1) % battle.items.length;
+      else if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") battle.sel = (battle.sel + battle.items.length - 1) % battle.items.length;
+    } else {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") battle.sel = (battle.sel + battle.items.length - 1) % battle.items.length;
+      else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") battle.sel = (battle.sel + 1) % battle.items.length;
+    }
+    if (e.key === "Enter") confirmBattle();
+  }
+});
+addEventListener("keyup", e => input.delete(e.key));
+
+function beginTitle() {
+  startGame(ORDER[titleSel]);
+  beep(660, 0.08);
+}
+
+/* ---------- audio ---------- */
+let ac;
+function beep(freq, dur, type = "square") {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.03, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + dur);
+  } catch (_) {}
+}
+
+/* ---------- movement ---------- */
+function tileAt(x, y) {
+  const tx = Math.floor(x / TS), ty = Math.floor(y / TS);
+  if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return T.WALL;
+  return MAP[ty][tx];
+}
+function walkable(x, y) {
+  const t = tileAt(x, y);
+  return t === T.PATH || t === T.GRASS || t === "S";
+}
+function tryMove(dx, dy) {
+  const nx = px + dx, ny = py + dy;
+  if (walkable(nx, py) && walkable(px, ny)) { px = nx; py = ny; return true; }
+  if (walkable(nx, py)) { px = nx; return true; }
+  if (walkable(px, ny)) { py = ny; return true; }
+  return false;
+}
+
+/* ---------- battle ---------- */
+function dmg(attacker, defender, power) {
+  return Math.max(2, Math.floor((attacker.atk * power) / (defender.def * 2.2)) + 3);
+}
+function startBattle(wildKey) {
+  battle = {
+    wild: cloneSpecies(wildKey, true),
+    active: party[activeIdx],
+    items: BASE_ITEMS.slice(),
+    sel: 0, menu: "main", balls: 3, heals: 2, over: false,
+    msg: "A wild " + SPECIES[wildKey].name + " appeared!"
+  };
+  screen = "battle";
+  say(battle.msg, 6);
+  beep(330, 0.12);
+}
+function enterMoves() {
+  battle.items = battle.active.moves.map(m => m[0]);
+  battle.menu = "moves";
+  battle.sel = 0;
+}
+function playerAction(fn) {
+  if (!battle || battle.over) return;
+  fn();
+  if (!battle || battle.over) return;
+  enemyTurn();
+}
+function confirmBattle() {
+  if (!battle || battle.over) return;
+  if (battle.menu === "main") {
+    const item = battle.items[battle.sel];
+    if (item === "FIGHT") enterMoves();
+    else if (item === "HEAL") useHeal();
+    else if (item === "RUN") attemptRun();
+    else if (item === "CATCH") throwBall();
+  } else {
+    useMove(battle.items[battle.sel]);
+  }
+}
+function useMove(name) {
+  const a = battle.active, w = battle.wild;
+  const mv = a.moves.find(m => m[0] === name) || a.moves[0];
+  battle.msg = a.name + " used " + mv[0] + "!";
+  battle.menu = "main"; battle.items = BASE_ITEMS.slice();
+  playerAction(() => {
+    w.hp -= dmg(a, w, mv[1]);
+    if (w.hp <= 0) { w.hp = 0; endBattle("fainted"); }
+  });
+}
+function useHeal() {
+  const a = battle.active;
+  if (battle.heals <= 0) { battle.msg = "No healing left here!"; return; }
+  const amount = Math.ceil(a.maxhp * 0.4);
+  a.hp = Math.min(a.maxhp, a.hp + amount);
+  battle.heals--;
+  battle.msg = a.name + " felt better (+" + amount + ").";
+  battle.menu = "main"; battle.items = BASE_ITEMS.slice();
+  playerAction(() => {});
+}
+function attemptRun() {
+  const ok = Math.random() < 0.55;
+  battle.msg = ok ? "Got away safely!" : "But it got in the way!";
+  battle.menu = "main"; battle.items = BASE_ITEMS.slice();
+  playerAction(() => { if (ok) endBattle("ran"); });
+}
+function throwBall() {
+  const w = battle.wild, a = battle.active;
+  if (battle.balls <= 0) { battle.msg = "No balls left!"; return; }
+  battle.balls--;
+  const ratio = 1 - w.hp / w.maxhp;
+  const power = 0.28 + 0.62 * ratio - 0.12 * (a.atk / w.atk);
+  const ok = Math.random() < Math.max(0.04, Math.min(0.95, power));
+  if (ok) {
+    party.push(cloneSpecies(w.key, false));
+    caughtCount++;
+    battle.msg = "Gotcha! Caught a wild " + w.name + "! Party: " + party.length + "/3.";
+    if (party.length >= 3) { battle.over = true; screen = "win"; persist(); return; }
+    endBattle();
+    return;
+  } else {
+    battle.msg = battle.balls === 0
+      ? "It escaped! Last ball missed."
+      : "It dodged the ball! (" + battle.balls + " left)";
+  }
+  battle.menu = "main"; battle.items = BASE_ITEMS.slice();
+  playerAction(() => {});
+}
+function enemyTurn() {
+  if (!battle || battle.over) return;
+  const a = battle.active, w = battle.wild;
+  if (w.hp <= 0 || a.hp <= 0) return;
+  const mv = w.moves[Math.floor(Math.random() * w.moves.length)];
+  a.hp -= dmg(w, a, mv[1]);
+  if (a.hp > 0) { battle.msg = w.name + " used " + mv[0] + "!"; return; }
+  a.hp = 0;
+  if (activeIdx + 1 < party.length) {
+    activeIdx++;
+    battle.active = party[activeIdx];
+    battle.msg = a.name + " fainted! Go " + party[activeIdx].name + "!";
+    return;
+  }
+  party.forEach(m => { m.hp = m.maxhp; });
+  activeIdx = 0;
+  const sp = findTile("S"); px = sp.x; py = sp.y;
+  screen = "overworld"; battle = null;
+  say("All fainted! You woke at the starting point.");
+  beep(180, 0.3);
+}
+function endBattle() {
+  if (!battle) return;
+  battle.over = true;
+  screen = "overworld";
+  battle = null;
+}
+
+/* ---------- update ---------- */
+function update(dt) {
+  if (msgTimer > 0) msgTimer -= dt;
+  if (screen === "overworld") {
+    let dx = 0, dy = 0;
+    if (input.has("ArrowLeft") || input.has("a") || input.has("A")) dx -= 1;
+    if (input.has("ArrowRight") || input.has("d") || input.has("D")) dx += 1;
+    if (input.has("ArrowUp") || input.has("w") || input.has("W")) dy -= 1;
+    if (input.has("ArrowDown") || input.has("s") || input.has("S")) dy += 1;
+    if (dx || dy) {
+      if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+      dir = dx !== 0 ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+      if (tryMove(dx * 96 * dt, dy * 96 * dt)) {
+        if (tileAt(px, py) === T.GRASS && Math.random() < 0.10) {
+          startBattle(ORDER[Math.floor(Math.random() * ORDER.length)]);
+        }
+      }
+    }
+  }
+}
+
+/* ---------- drawing ---------- */
+function text(x, y, s, size = 8, color = PAL.text, align = "left") {
+  ctx.font = size + "px monospace"; ctx.textAlign = align; ctx.textBaseline = "middle";
+  ctx.fillStyle = color; ctx.fillText(s, x, y);
+}
+function wrap(s, max) {
+  const words = s.split(" "), lines = [];
+  let cur = "";
+  for (const w of words) {
+    if ((cur + " " + w).trim().length > max && cur) { lines.push(cur); cur = w; }
+    else cur = (cur + " " + w).trim();
+  }
+  if (cur) lines.push(cur);
+  return lines.slice(0, 3);
+}
+function bar(x, y, w, h, frac, lowColor) {
+  ctx.fillStyle = PAL.barBg; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = frac < 0.3 ? (lowColor || PAL.barLow) : PAL.barFill;
+  ctx.fillRect(x + 1, y + 1, Math.max(0, (w - 2) * Math.max(0, Math.min(1, frac))), h - 2);
+  ctx.strokeStyle = "#00000066"; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+}
+function drawOverworld() {
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    const t = MAP[y][x], tx = x * TS, ty = y * TS;
+    if (t === T.WALL) {
+      ctx.fillStyle = PAL.wall; ctx.fillRect(tx, ty, TS, TS);
+      ctx.fillStyle = PAL.wallHi; ctx.fillRect(tx + 1, ty + 1, TS - 2, 3);
+      ctx.fillStyle = PAL.wallLo; ctx.fillRect(tx + 1, ty + TS - 4, TS - 2, 3);
+    } else if (t === T.GRASS) {
+      ctx.fillStyle = PAL.grass; ctx.fillRect(tx, ty, TS, TS);
+      ctx.fillStyle = PAL.grassHi; ctx.fillRect(tx + 2, ty + 3, 2, 4); ctx.fillRect(tx + 9, ty + 8, 2, 4);
+      ctx.fillStyle = "#1b3a29"; ctx.fillRect(tx + 4, ty + 10, 7, 1);
+    } else {
+      ctx.fillStyle = PAL.path; ctx.fillRect(tx, ty, TS, TS);
+      ctx.fillStyle = PAL.pathHi; ctx.fillRect(tx + 2, ty + 2, TS - 4, 1);
+      ctx.fillStyle = "#5a4b3a"; ctx.fillRect(tx + 3, ty + TS - 3, TS - 6, 1);
+    }
+  }
+  ctx.fillStyle = "#10161c"; ctx.fillRect(px - 8, py - 8, 16, 16);
+  ctx.fillStyle = Math.floor(performance.now() / 400) % 2 === 0 ? PAL.hero : PAL.heroSh;
+  ctx.fillRect(px - 6, py - 6, 12, 12);
+  ctx.fillStyle = PAL.heroSh; ctx.fillRect(px - 6, py + 4, 12, 2);
+  ctx.fillStyle = PAL.eye;
+  const ex = dir === "right" ? 2 : dir === "left" ? -3 : 0;
+  ctx.fillRect(px - 3 + ex, py - 2, 3, 3); ctx.fillRect(px + 1 + ex, py - 2, 3, 3);
+
+  ctx.fillStyle = PAL.panel; ctx.fillRect(0, 148, W, 12);
+  text(6, 154, party.length + "/3", 9, PAL.text);
+  text(44, 154, "CAUGHT " + caughtCount, 9, PAL.muted);
+  text(180, 154, SPECIES[starter].name.slice(0, 7), 9, PAL.accent, "right");
+  if (msgTimer > 0) {
+    ctx.fillStyle = "#05080bcc"; ctx.fillRect(4, 6, W - 8, 22);
+    wrap(msg, 44).slice(0, 2).forEach((l, i) => text(10, 14 + i * 11, l, 9, PAL.text));
+  }
+}
+function drawBattle() {
+  if (!battle) return;
+  ctx.fillStyle = "#05080b"; ctx.fillRect(0, 0, W, H);
+  // enemy panel
+  ctx.fillStyle = PAL.panel; ctx.fillRect(4, 4, W - 8, 30);
+  text(10, 13, battle.wild.name, 11, PAL.wild);
+  text(W - 10, 13, "B" + battle.balls + " H" + battle.heals, 8, PAL.muted, "right");
+  bar(10, 22, W - 20, 8, battle.wild.hp / battle.wild.maxhp);
+  text(W - 10, 31, battle.wild.hp + "/" + battle.wild.maxhp, 8, PAL.muted, "right");
+  // enemy sprite
+  ctx.fillStyle = "#121b26"; ctx.fillRect(58, 38, 124, 46);
+  ctx.fillStyle = PAL.wild;
+  ctx.beginPath();
+  ctx.moveTo(120, 44); ctx.lineTo(146, 64); ctx.lineTo(120, 82); ctx.lineTo(94, 64);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#2a0d14"; ctx.fillRect(118, 64, 4, 4);
+  // message
+  ctx.fillStyle = PAL.panel; ctx.fillRect(4, 86, W - 8, 22);
+  wrap(battle.msg, 46).slice(0, 2).forEach((l, i) => text(10, 93 + i * 10, l, 9, PAL.text));
+  // player
+  ctx.fillStyle = PAL.panel; ctx.fillRect(4, 110, W - 8, 28);
+  text(10, 119, battle.active.name, 11, PAL.hero);
+  bar(10, 129, W - 60, 8, battle.active.hp / battle.active.maxhp);
+  text(W - 10, 133, battle.active.hp + "/" + battle.active.maxhp, 8, PAL.muted, "right");
+  // menu
+  ctx.fillStyle = PAL.panelHi; ctx.fillRect(4, 140, W - 8, 20);
+  battle.items.forEach((it, i) => {
+    const x = 10 + (i % 2) * 112, y = 147 + Math.floor(i / 2) * 11;
+    const sel = battle.sel === i && !battle.over;
+    if (sel) { ctx.fillStyle = PAL.accent; ctx.fillRect(x - 3, y - 7, 110, 12); }
+    text(x, y, it, 9, sel ? "#08111a" : PAL.text);
+  });
+}
+function drawTitle() {
+  ctx.fillStyle = "#070c10"; ctx.fillRect(0, 0, W, H);
+  text(W / 2, 24, "REA: WILDS", 22, PAL.accent, "center");
+  text(W / 2, 44, "choose your first creature", 9, PAL.muted, "center");
+  ORDER.forEach((k, i) => {
+    const sel = i === titleSel, y = 66 + i * 30;
+    if (sel) { ctx.fillStyle = PAL.panelHi; ctx.fillRect(20, y - 11, 200, 24); }
+    ctx.fillStyle = SPECIES[k].color;
+    ctx.beginPath();
+    ctx.moveTo(48, y); ctx.lineTo(58, y + 8); ctx.lineTo(48, y + 16); ctx.lineTo(38, y + 8);
+    ctx.closePath(); ctx.fill();
+    text(68, y - 2, SPECIES[k].name + "  (" + SPECIES[k].hp + " HP)", 10, sel ? PAL.text : PAL.muted);
+    text(68, y + 10, SPECIES[k].moves.map(m => m[0]).join(" · "), 8, PAL.muted);
+  });
+  text(W / 2, 156, "Up/Down to choose · Enter to start", 8, PAL.muted, "center");
+}
+function drawWin() {
+  ctx.fillStyle = "#05080b"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = PAL.panel; ctx.fillRect(16, 36, W - 32, 88);
+  text(W / 2, 60, "REGION CLEARED", 16, PAL.accent, "center");
+  text(W / 2, 84, "Caught " + caughtCount + " creatures.", 10, PAL.text, "center");
+  text(W / 2, 100, "Party: " + party.map(m => m.name).join(", "), 9, PAL.muted, "center");
+  text(W / 2, 138, "Press Enter to play again", 9, PAL.muted, "center");
+}
+function draw() {
+  if (screen === "title") drawTitle();
+  else if (screen === "overworld") drawOverworld();
+  else if (screen === "battle") drawBattle();
+  else if (screen === "win") drawWin();
+}
+
+/* ---------- loop ---------- */
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - (last || now)) / 1000) || 0.016;
+  last = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- test harness ---------- */
+window.__wilds = {
+  get screen() { return screen; },
+  get state() {
+    return {
+      screen, px, py, dir, msg, msgTimer,
+      party: party.map(m => ({ name: m.name, hp: m.hp, maxhp: m.maxhp })),
+      caught: caughtCount, active: activeIdx,
+      wild: battle ? { name: battle.wild.name, hp: battle.wild.hp, maxhp: battle.wild.maxhp } : null,
+      menu: battle ? battle.menu : null, sel: battle ? battle.sel : null,
+      items: battle ? battle.items : null, balls: battle ? battle.balls : null,
+      heals: battle ? battle.heals : null
+    };
+  },
+  press: k => input.add(k), release: k => input.delete(k),
+  step: n => { for (let i = 0; i < n; i++) update(1 / 60); },
+  move: (d, frames) => {
+    const k = { left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown" }[d];
+    input.add(k); for (let i = 0; i < (frames || 10); i++) update(1 / 60); input.delete(k);
+  },
+  encounter: key => startBattle(key || "pebble"),
+  map: MAP,
+  useMove: n => useMove(n),
+  setHp: (pl, wl) => { if (battle) { if (pl != null) battle.active.hp = Math.max(0, Math.min(pl, battle.active.maxhp)); if (wl != null) battle.wild.hp = Math.max(0, Math.min(wl, battle.wild.maxhp)); } },
+  addToParty: key => { party.push(newMon(key)); caughtCount = party.length - 1; },
+  dropParty: () => { party = party.slice(0, 1); caughtCount = Math.max(0, party.length - 1); },
+  confirm: () => confirmBattle(),
+  pick: i => { if (battle) battle.sel = i; },
+  reset: () => { party = []; caughtCount = 0; activeIdx = 0; screen = "title"; battle = null; }
+};
+
+const saved = save.load();
+if (saved && ORDER.includes(saved.starter)) {
+  starter = saved.starter;
+  party = (saved.caught && saved.caught.length ? saved.caught : [starter]).slice(0, 3).map(newMon);
+  caughtCount = party.length - 1;
+  const sp = findTile("S"); px = sp.x; py = sp.y;
+  screen = "overworld";
+}
+requestAnimationFrame(frame);
+</script>
+
+<script>
+"use strict";
+/* Touch overlay: dispatch the same key events the game already listens for. */
+document.querySelectorAll(".tbtn[data-key]").forEach(btn => {
+  const key = btn.dataset.key, pointers = new Set();
+  const send = type => dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+  const release = id => {
+    if (!pointers.delete(id) || pointers.size) return;
+    btn.classList.remove("on"); send("keyup");
+  };
+  btn.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+    if (!pointers.size) { btn.classList.add("on"); send("keydown"); }
+    pointers.add(e.pointerId);
+  });
+  btn.addEventListener("pointerup", e => { e.preventDefault(); release(e.pointerId); });
+  btn.addEventListener("pointercancel", e => release(e.pointerId));
+  btn.addEventListener("lostpointercapture", e => release(e.pointerId));
+  btn.addEventListener("contextmenu", e => e.preventDefault());
+});
+addEventListener("blur", () => document.querySelectorAll(".tbtn.on").forEach(b => {
+  b.classList.remove("on");
+  dispatchEvent(new KeyboardEvent("keyup", { key: b.dataset.key, bubbles: true }));
+}));
+</script>
+</body>
+</html>

@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>REA — a Game Boy Advance game</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;display:grid;place-items:center;background:#0b0f14;color:#cfd8e3;
+       font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+  .console{width:min(96vw,720px);background:#1b2230;border-radius:18px;padding:14px 14px 10px;
+       box-shadow:0 24px 60px #0009, inset 0 1px 0 #ffffff14}
+  .screen{position:relative;background:#000;border-radius:8px;overflow:hidden;aspect-ratio:3/2}
+  canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+  .bar{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 4px 2px}
+  .bar span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8fa3b8}
+  kbd{background:#2b3446;border-radius:4px;padding:1px 5px;font:11px ui-monospace,monospace}
+  #hint{font-size:12px;color:#7f8fa5;text-align:center;padding:0 4px 8px}
+
+  .touch{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 6px 14px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+  .dpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px)}
+  .tbtn{appearance:none;border:1px solid #ffffff22;background:#2b3446;color:#e8eef5;font:700 22px system-ui,sans-serif;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;padding:0}
+  .tbtn:active,.tbtn.on{background:#46637c}
+  .dpad .up{grid-column:2;grid-row:1;border-radius:12px 12px 4px 4px}
+  .dpad .left{grid-column:1;grid-row:2;border-radius:12px 4px 4px 12px}
+  .dpad .mid{grid-column:2;grid-row:2;background:#232c3d;border:1px solid #ffffff14}
+  .dpad .right{grid-column:3;grid-row:2;border-radius:4px 12px 12px 4px}
+  .dpad .down{grid-column:2;grid-row:3;border-radius:4px 4px 12px 12px}
+  .abtn{width:92px;height:92px;border-radius:50%;background:#7a2d43;font-size:30px;flex:0 0 auto}
+  .abtn:active,.abtn.on{background:#a63d5c}
+  .alabel{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8fa3b8;text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="console">
+  <div class="screen"><canvas id="game" width="240" height="160" aria-label="REA game"></canvas></div>
+  <div class="bar"><span>REA · GBA style</span><span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> move · <kbd>Enter</kbd> start</span></div>
+  <div id="hint">Collect four beacons, reach the tower door. D-pad or WASD.</div>
+
+  <div class="touch" aria-label="Touch controls">
+    <div class="dpad">
+      <button type="button" class="tbtn up" data-key="ArrowUp" aria-label="Up">▲</button>
+      <button type="button" class="tbtn left" data-key="ArrowLeft" aria-label="Left">◀</button>
+      <div class="mid"></div>
+      <button type="button" class="tbtn right" data-key="ArrowRight" aria-label="Right">▶</button>
+      <button type="button" class="tbtn down" data-key="ArrowDown" aria-label="Down">▼</button>
+    </div>
+    <div><button type="button" class="tbtn abtn" data-key="Enter" aria-label="A confirm">A</button><div class="alabel">Confirm</div></div>
+  </div>
+</div>
+<script>
+"use strict";
+const CV = document.getElementById("game"), ctx = CV.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+
+const W = 240, H = 160, TS = 15, COLS = 16, ROWS = 10;
+const PAL = {
+  wall: "#2b3f52", wallHi: "#46637c", wallLo: "#17222e",
+  floor: "#16283a", floorDit: "#12212f", floorHi: "#1d3446",
+  hero: "#f6efdc", heroSh: "#b7a98c", heroEye: "#0d1116",
+  key: "#ffd166", keySh: "#b8862b",
+  door: "#7bdff2", doorSh: "#2f7f8c",
+  bad: "#ef476f", text: "#e8eef5", muted: "#8fa3b8", hud: "#0a0f14"
+};
+
+const MAP = [
+  "################",
+  "#....K....#....#",
+  "#.##..#..#..##.#",
+  "#........K.....#",
+  "#..##....##....#",
+  "#......K.......#",
+  "#.####....####.#",
+  "#..........K...#",
+  "#.##.####.##...#",
+  "#......D.......#"
+];
+if (MAP.length !== ROWS || MAP.some(r => r.length !== COLS)) throw new Error("Bad map");
+
+const KEY_LOCS = [];
+let DOOR = null;
+MAP.forEach((row, y) => [...row].forEach((c, x) => {
+  if (c === "K") KEY_LOCS.push({ x: x * TS + 8, y: y * TS + 8 });
+  if (c === "D") DOOR = { x: x * TS + 8, y: y * TS + 8 };
+}));
+DOOR = DOOR || { x: 8 * TS, y: 9 * TS };
+const START = { x: 1 * TS + 7, y: 7 * TS + 7 };
+
+const KEYS = [0, 1, 2, 3];
+const ENEMIES = [
+  { x: 7 * TS + 8, y: 3 * TS + 8, dx: 0.9, dy: 0, min: 2 * TS, max: 12 * TS },
+  { x: 10 * TS + 8, y: 6 * TS + 8, dx: 0, dy: -0.7, min: 2 * TS, max: 7 * TS },
+  { x: 4 * TS + 8, y: 5 * TS + 8, dx: -0.8, dy: 0, min: 1 * TS, max: 7 * TS }
+];
+
+let phase = "title";           // title | play | won | dead
+let keys = 0, hearts = 3, invuln = 0, t = 0;
+const collected = new Set();
+let px = START.x, py = START.y, moveT = 0;
+let shake = 0;
+const keysDown = new Set();
+
+function reset() {
+  keys = 0; hearts = 3; invuln = 0; t = 0; shake = 0; collected.clear();
+  px = START.x; py = START.y;
+  ENEMIES.forEach(e => { e.x = e.x; e.y = e.y; });
+  phase = "play";
+}
+function startGame() { reset(); }
+
+/* ---- input ---- */
+addEventListener("keydown", e => {
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(e.key)) e.preventDefault();
+  keysDown.add(e.key);
+  if (phase === "title" && (e.key === "Enter" || e.key === " ")) startGame();
+  if (phase === "dead" && e.key === "Enter") startGame();
+  if (phase === "won" && e.key === "Enter") startGame();
+  beep(phase === "play" ? 660 : 330, 0.04);
+});
+addEventListener("keyup", e => keysDown.delete(e.key));
+
+/* ---- audio (tiny synth, no assets) ---- */
+let ac;
+function beep(freq, dur) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = "square"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.035, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + dur);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + dur);
+  } catch (_) { /* audio optional */ }
+}
+
+/* ---- collision ---- */
+function solid(x, y) {
+  const tx = Math.floor(x / TS), ty = Math.floor(y / TS);
+  if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return true;
+  return MAP[ty][tx] === "#";
+}
+function blocked(x, y, r) {
+  return solid(x - r, y - r) || solid(x + r, y - r) || solid(x - r, y + r) || solid(x + r, y + r);
+}
+function moveAxis(axis, delta) {
+  const r = 5;
+  if (axis === "y" && delta > 0 && py + r + delta > 143) return;
+  if (axis === "x") {
+    const nx = px + delta;
+    if (!blocked(nx, py, r)) px = nx;
+  } else {
+    const ny = py + delta;
+    if (!blocked(px, ny, r)) py = ny;
+  }
+}
+
+/* ---- entities ---- */
+function rectsOverlap(a, b, m) {
+  return a.x < b.x + b.w - m && a.x + a.w - m > b.x && a.y < b.y + b.h - m && a.y + a.h - m > b.y;
+}
+const HERO_RECT = () => ({ x: px - 4, y: py - 4, w: 8, h: 8 });
+
+function update(dt) {
+  t += dt;
+  if (phase !== "play") return;
+
+  const spd = 110;
+  let dx = 0, dy = 0;
+  if (keysDown.has("ArrowLeft") || keysDown.has("a") || keysDown.has("A")) dx -= 1;
+  if (keysDown.has("ArrowRight") || keysDown.has("d") || keysDown.has("D")) dx += 1;
+  if (keysDown.has("ArrowUp") || keysDown.has("w") || keysDown.has("W")) dy -= 1;
+  if (keysDown.has("ArrowDown") || keysDown.has("s") || keysDown.has("S")) dy += 1;
+  if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+  if (dx || dy) { moveT += dt; moveAxis("x", dx * spd * dt); moveAxis("y", dy * spd * dt); }
+
+  if (invuln > 0) invuln -= dt;
+  shake = Math.max(0, shake - dt * 6);
+
+  /* beacons */
+  KEY_LOCS.forEach((k, ki) => {
+    if (keys >= 4 || collected.has(ki)) return;
+    if (rectsOverlap(HERO_RECT(), { x: k.x - 8, y: k.y - 8, w: 16, h: 16 }, 2)) {
+      collected.add(ki); keys++; beep(880, 0.07);
+      if (keys === 4) beep(1175, 0.16);
+    }
+  });
+  /* door */
+  if (keys === 4 && rectsOverlap(HERO_RECT(), { x: DOOR.x - 9, y: DOOR.y - 9, w: 18, h: 18 }, 2)) {
+    phase = "won"; beep(660, 0.12); setTimeout(() => beep(990, 0.18), 130);
+    return;
+  }
+  /* enemies */
+  for (const e of ENEMIES) {
+    e.x += e.dx * dt; e.y += e.dy * dt;
+    if (e.x < e.min || e.x > e.max) e.dx *= -1;
+    if (e.y < e.min || e.y > e.max) e.dy *= -1;
+    if (invuln <= 0 && rectsOverlap(HERO_RECT(), { x: e.x - 6, y: e.y - 6, w: 12, h: 12 }, 1)) hurt();
+  }
+}
+
+function hurt() {
+  hearts--; invuln = 1.2; shake = 1; beep(140, 0.22);
+  if (hearts <= 0) { hearts = 0; phase = "dead"; beep(110, 0.4); }
+}
+
+/* ---- drawing helpers ---- */
+function dither(x, y, w, h, step = 4) {
+  ctx.fillStyle = PAL.floorDit;
+  for (let yy = y; yy < y + h; yy += step)
+    for (let xx = x; xx < x + w; xx += step * 2)
+      ctx.fillRect(xx, yy, 1, 1);
+}
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function tile(x, y) {
+  ctx.fillStyle = PAL.floor; ctx.fillRect(x, y, TS, TS);
+  if ((x / TS + y / TS) % 2 === 0) dither(x, y, TS, TS, 4);
+  ctx.fillStyle = PAL.floorHi; ctx.fillRect(x + 1, y + 1, TS - 2, 1);
+  ctx.fillStyle = PAL.floorDit; ctx.fillRect(x + 1, y + TS - 2, TS - 2, 1);
+}
+function wall(x, y) {
+  ctx.fillStyle = PAL.wall; ctx.fillRect(x, y, TS, TS);
+  ctx.fillStyle = PAL.wallHi; ctx.fillRect(x + 1, y + 1, TS - 2, 3);
+  ctx.fillStyle = PAL.wallLo; ctx.fillRect(x + 1, y + TS - 4, TS - 2, 3);
+  ctx.fillStyle = "#3b5368"; ctx.fillRect(x + 4, y + 5, TS - 8, 1);
+}
+function drawKey(k, bob) {
+  ctx.save(); ctx.translate(k.x, k.y + Math.sin(t * 4 + k.x) * 1.4);
+  ctx.fillStyle = "#7a5a1e";
+  ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(7, 0); ctx.lineTo(0, 7); ctx.lineTo(-7, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = PAL.keySh;
+  ctx.fillStyle = PAL.key;
+  ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(4, 0); ctx.lineTo(0, 4); ctx.lineTo(-4, 0); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function drawDoor() {
+  ctx.fillStyle = "#1d4a55"; roundRect(DOOR.x - 11, DOOR.y - 11, 22, 22, 4); ctx.fill();
+  ctx.fillStyle = PAL.doorSh; roundRect(DOOR.x - 8, DOOR.y - 8, 16, 16, 3); ctx.fill();
+  ctx.fillStyle = PAL.door; roundRect(DOOR.x - 5, DOOR.y - 5, 10, 10, 2); ctx.fill();
+  ctx.fillStyle = "#0a1a1e"; ctx.fillRect(DOOR.x - 1, DOOR.y - 1, 2, 6);
+}
+function drawHero(blink) {
+  ctx.fillStyle = "#10161c"; roundRect(px - 7, py - 7, 14, 14, 4); ctx.fill();
+  ctx.fillStyle = blink && Math.floor(t * 18) % 2 ? PAL.heroSh : PAL.hero;
+  roundRect(px - 6, py - 6, 12, 12, 3); ctx.fill();
+  ctx.fillStyle = PAL.heroSh; ctx.fillRect(px - 6, py + 3, 12, 2);
+  ctx.fillStyle = PAL.heroEye;
+  ctx.fillRect(px - 3, py - 2, 3, 3); ctx.fillRect(px + 1, py - 2, 3, 3);
+  if (invuln > 0) { ctx.globalAlpha = 0.45; roundRect(px - 10, py - 10, 20, 20, 6); ctx.fill(); ctx.globalAlpha = 1; }
+}
+function drawEnemy(e) {
+  ctx.fillStyle = "#5c1220";
+  ctx.beginPath();
+  ctx.moveTo(e.x, e.y - 8); ctx.lineTo(e.x + 8, e.y); ctx.lineTo(e.x, e.y + 8); ctx.lineTo(e.x - 8, e.y);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = PAL.bad;
+  ctx.beginPath();
+  ctx.moveTo(e.x, e.y - 5); ctx.lineTo(e.x + 5, e.y); ctx.lineTo(e.x, e.y + 5); ctx.lineTo(e.x - 5, e.y);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#2a0d14"; ctx.fillRect(e.x - 1, e.y - 1, 2, 2);
+}
+function hud() {
+  ctx.fillStyle = PAL.hud; ctx.fillRect(0, 148, W, 12);
+  ctx.fillStyle = PAL.text; ctx.font = "bold 8px monospace"; ctx.textBaseline = "middle";
+  ctx.fillText("REA", 6, 154);
+  ctx.fillStyle = PAL.key;
+  for (let i = 0; i < keys; i++) ctx.fillRect(30 + i * 10, 151, 7, 7);
+  ctx.fillStyle = PAL.muted; ctx.font = "8px monospace";
+  ctx.fillText(keys + "/4", 88, 154);
+  ctx.textAlign = "right"; ctx.fillStyle = hearts > 0 ? PAL.bad : PAL.text;
+  ctx.font = "9px monospace";
+  ctx.fillText("♥".repeat(Math.max(0, hearts)), W - 5, 154);
+  ctx.textAlign = "left";
+}
+
+/* ---- frames ---- */
+function frame(now) {
+  const dt = Math.min(0.05, (now - (frame.last || now)) / 1000) || 0.016;
+  frame.last = now;
+  update(dt);
+  ctx.save();
+  if (shake > 0.2) ctx.translate((Math.random() - 0.5) * shake * 6, (Math.random() - 0.5) * shake * 6);
+  draw(dt);
+  ctx.restore();
+  requestAnimationFrame(frame);
+}
+frame.last = 0;
+
+function draw(dt) {
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    if (MAP[y][x] === "#") wall(x * TS, y * TS); else tile(x * TS, y * TS);
+  }
+  if (phase === "play") {
+    KEY_LOCS.forEach((k, ki) => { if (!collected.has(ki)) drawKey(k); });
+    drawDoor();
+    ENEMIES.forEach(drawEnemy);
+    drawHero(phase === "play" && invuln > 0);
+  }
+  hud();
+  if (phase === "title") {
+    ctx.fillStyle = "#0a0f14e6"; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = "center";
+    ctx.fillStyle = PAL.key; ctx.font = "bold 34px monospace";
+    ctx.fillText("REA", W / 2, 52);
+    ctx.fillStyle = PAL.muted; ctx.font = "9px monospace";
+    ctx.fillText("A GAME BOY ADVANCE-STYLE ADVENTURE", W / 2, 78);
+    ctx.fillStyle = PAL.text; ctx.font = "10px monospace";
+    ctx.fillText("Collect four beacons.", W / 2, 104);
+    ctx.fillText("Avoid the patrol. Reach the door.", W / 2, 118);
+    const pulse = 0.55 + 0.45 * Math.sin(t * 3);
+    ctx.globalAlpha = pulse; ctx.fillStyle = PAL.text;
+    ctx.fillText("PRESS ENTER", W / 2, 142); ctx.globalAlpha = 1;
+  }
+  if (phase === "dead") {
+    ctx.fillStyle = "#0a0f14ec"; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = "center"; ctx.fillStyle = PAL.bad; ctx.font = "bold 18px monospace";
+    ctx.fillText("SIGNAL LOST", W / 2, 74);
+    ctx.fillStyle = PAL.text; ctx.font = "10px monospace";
+    ctx.fillText("PRESS ENTER TO RETRY", W / 2, 100);
+  }
+  if (phase === "won") {
+    ctx.fillStyle = "#0a0f14ec"; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = "center"; ctx.fillStyle = PAL.door; ctx.font = "bold 18px monospace";
+    ctx.fillText("TOWER CLEARED", W / 2, 68);
+    ctx.fillStyle = PAL.text; ctx.font = "10px monospace";
+    ctx.fillText("Beacons recovered: " + keys + "/4", W / 2, 96);
+    ctx.fillStyle = PAL.muted; ctx.font = "9px monospace";
+    ctx.fillText("PRESS ENTER TO PLAY AGAIN", W / 2, 122);
+  }
+}
+
+/* ---- deterministic test harness ---- */
+window.__rea = {
+  get phase() { return phase; },
+  get state() { return { phase, keys, hearts, x: px, y: py, t }; },
+  key: k => keysDown.add(k),
+  unkey: k => keysDown.delete(k),
+  step: n => { for (let i = 0; i < n; i++) update(1 / 60); },
+  teleport: (x, y) => { px = x; py = y; },
+  collectAll: () => { keys = 4; },
+  winCheck: () => update(1 / 60),
+  hurt: () => hurt(),
+  keyLocs: KEY_LOCS, door: DOOR, keysDown, map: MAP, start: START
+};
+requestAnimationFrame(frame);
+</script>
+
+<script>
+"use strict";
+/* Touch overlay: dispatch the same key events the game already listens for. */
+document.querySelectorAll(".tbtn[data-key]").forEach(btn => {
+  const key = btn.dataset.key, pointers = new Set();
+  const send = type => dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+  const release = id => {
+    if (!pointers.delete(id) || pointers.size) return;
+    btn.classList.remove("on"); send("keyup");
+  };
+  btn.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+    if (!pointers.size) { btn.classList.add("on"); send("keydown"); }
+    pointers.add(e.pointerId);
+  });
+  btn.addEventListener("pointerup", e => { e.preventDefault(); release(e.pointerId); });
+  btn.addEventListener("pointercancel", e => release(e.pointerId));
+  btn.addEventListener("lostpointercapture", e => release(e.pointerId));
+  btn.addEventListener("contextmenu", e => e.preventDefault());
+});
+addEventListener("blur", () => document.querySelectorAll(".tbtn.on").forEach(b => {
+  b.classList.remove("on");
+  dispatchEvent(new KeyboardEvent("keyup", { key: b.dataset.key, bubbles: true }));
+}));
+</script>
+</body>
+</html>
