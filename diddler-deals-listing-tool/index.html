@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Diddler Deals Listing Tool</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#111;color:#f2f2f2}
+main{max-width:412px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:4px 0}h2{font-size:16px;margin:18px 0 8px;color:#ffd34d}
+p,li{font-size:14px;line-height:1.45}.muted{color:#aaa;font-size:12px}
+label{display:block;font-size:13px;margin:10px 0 4px}
+input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #444;background:#1c1c1c;color:#fff;font-size:16px}
+button{width:100%;padding:13px;margin-top:12px;border:0;border-radius:12px;background:#ffd34d;color:#111;font-size:16px;font-weight:700}
+.out{background:#1c1c1c;border:1px solid #333;border-radius:12px;padding:12px;margin-top:12px;word-break:break-word;white-space:pre-wrap;font-size:14px}
+.row{display:flex;gap:8px}.row>div{flex:1}
+.check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #2a2a2a;font-size:14px}
+.check input{width:22px;height:22px;flex:0 0 22px;margin:0}
+.bar{height:8px;background:#333;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:#4ade80;width:0}
+.warn{color:#ff9f43}.good{color:#4ade80}
+</style></head><body><main>
+<h1>⚡️ Diddler Deals Listing Tool</h1>
+<p class="muted">Prepared build — nothing publishes from here. Title + photos + price anchor + relist dates. Saves on this device.</p>
+
+<h2>1. Title builder</h2>
+<label>Brand / Set</label><input id="brand" placeholder="Pokemon Crown Zenith">
+<label>Item / Name</label><input id="item" placeholder="Darkrai VSTAR GG50">
+<label>Key detail buyers search</label><input id="detail" placeholder="Full Art Holo Rare">
+<div class="row"><div><label>Condition</label><select id="cond"><option>Near Mint</option><option>Lightly Played</option><option>Moderately Played</option><option>Heavily Played</option><option>Tested Working</option><option>Untested</option><option>New Sealed</option></select></div>
+<div><label>Size / Spec</label><input id="spec" placeholder="English"></div></div>
+<div class="out" id="titleOut">Fill fields — title builds live.</div>
+<p id="counts" class="muted"></p><div class="bar"><i id="bar"></i></div>
+<button id="copyTitle">Copy title</button>
+
+<h2>2. Photo order (shoot in this order)</h2>
+<div id="photos"></div>
+<p id="photoScore" class="muted"></p>
+
+<h2>3. Price anchor</h2>
+<p class="muted">Enter 3–5 recent <b>sold</b> prices (not asking). Comma separated.</p>
+<label>Sold comps $</label><input id="comps" inputmode="decimal" placeholder="98, 105, 112, 120">
+<div class="row"><div><label>Your cost $</label><input id="cost" inputmode="decimal" placeholder="0"></div>
+<div><label>Fee %</label><input id="fee" inputmode="decimal" value="10"></div></div>
+<div class="row"><div><label>Shipping/pack $</label><input id="ship" inputmode="decimal" value="0"></div>
+<div><label>Buffer %</label><input id="buffer" inputmode="decimal" value="15"></div></div>
+<div class="out" id="priceOut">Enter comps to calculate floor / list / quick-sale.</div>
+<button id="copyPrice">Copy price summary</button>
+
+<h2>4. Relist clock</h2>
+<label>Post date</label><input id="postDate" type="date">
+<div class="out" id="relistOut"></div>
+<p class="muted">Best post window [start]: Thu/Fri 6–9pm or Sun evening. Refresh 48h, relist 7–10d, delete+fresh at 14d if unsold.</p>
+</main>
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var PHOTOS=["1 Hero — full item, clean background, fills frame (thumbnail)","2 Back / other side","3 Angle — depth, centering, edges","4 Close-up — corners / key detail","5 Label / set number / serial readable","6 Scale — next to coin, hand, or ruler","7 Included items / packaging (all of it)","8 Flaws — wide shot + close-up per flaw, honest"];
+var state={};
+try{state=JSON.parse(localStorage.getItem("dd-listing")||"{}")}catch(e){state={}}
+function save(){try{localStorage.setItem("dd-listing",JSON.stringify(state))}catch(e){}}
+function money(n){return "$"+n.toFixed(2).replace(/\.00$/,"")}
+function median(a){a=a.slice().sort(function(x,y){return x-y});var m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2}
+function buildTitle(){
+ var parts=[$("brand").value,$("item").value,$("detail").value,$("cond").value,$("spec").value].map(function(s){return s.trim()}).filter(Boolean);
+ var t=parts.join(" ").replace(/\s+/g," ");
+ $("titleOut").textContent=t||"Fill fields — title builds live.";
+ var n=t.length;
+ $("counts").innerHTML="eBay "+n+"/80 "+(n>80?'<span class="warn">OVER</span>':n>=60?'<span class="good">60+ ✓</span>':'<span class="warn">under 60 — add search words</span>')+" · Marketplace "+n+"/65 "+(n>65?'<span class="warn">will truncate in feed</span>':'<span class="good">fits feed ✓</span>');
+ $("bar").style.width=Math.min(100,n/80*100)+"%";
+ $("bar").style.background=n>80?"#f87171":"#4ade80";
+ return t;
+}
+function buildPhotos(){
+ var box=$("photos");box.innerHTML="";
+ PHOTOS.forEach(function(p,i){
+  var d=document.createElement("label");d.className="check";
+  var c=document.createElement("input");c.type="checkbox";c.checked=!!state["p"+i];
+  c.onchange=function(){state["p"+i]=c.checked;save();photoScore()};
+  var s=document.createElement("span");s.textContent=p;
+  d.appendChild(c);d.appendChild(s);box.appendChild(d);
+ });photoScore();
+}
+function photoScore(){var n=PHOTOS.filter(function(_,i){return state["p"+i]}).length;
+ $("photoScore").textContent=n+"/8 photos ready"+(n>=5?" — minimum viable (5-8) ✓":n>0?" — need at least 5":" — photo 1 is the click, shoot it first");}
+function buildPrice(){
+ var comps=$("comps").value.split(",").map(function(s){return parseFloat(s)}).filter(function(n){return n>0});
+ if(comps.length<1){$("priceOut").textContent="Enter comps to calculate floor / list / quick-sale.";return""}
+ var med=median(comps),cost=parseFloat($("cost").value)||0,fee=(parseFloat($("fee").value)||0)/100,
+     ship=parseFloat($("ship").value)||0,buf=(parseFloat($("buffer").value)||0)/100;
+ var floor=Math.max(med,cost+ship)/(1-fee||1);
+ var list=floor*(1+buf), quick=med*0.9;
+ var txt="Sold median ("+comps.length+" comps): "+money(med)+"\nFloor (don't go below): "+money(floor)+"\nList with "+Math.round(buf*100)+"% buffer: "+money(list)+"\nQuick-sale (-10% vs median): "+money(quick)+"\nAfter fee+ship at list: "+money(list*(1-fee)-ship-cost)+" net over cost";
+ if(comps.length<3)txt+="\n⚠ Under 3 comps — unverified anchor, get more sold prices.";
+ $("priceOut").textContent=txt;return txt;
+}
+function buildRelist(){
+ var v=$("postDate").value;if(!v){$("relistOut").textContent="Pick a post date.";return}
+ var d=new Date(v+"T19:00:00");
+ function add(days){var x=new Date(d);x.setDate(x.getDate()+days);return x.toDateString()}
+ $("relistOut").textContent="Post: "+add(0)+" ~7pm\nRefresh (small edit): "+add(2)+"\nPrice drop 10-15% if no bites: "+add(7)+"\nFull relist window: "+add(7)+" – "+add(10)+"\nDelete + fresh listing: "+add(14);
+}
+["brand","item","detail","cond","spec"].forEach(function(id){if(state[id])$(id).value=state[id];
+ $(id).addEventListener("input",function(){state[id]=$(id).value;save();buildTitle()})});
+["comps","cost","fee","ship","buffer"].forEach(function(id){if(state[id])$(id).value=state[id];
+ $(id).addEventListener("input",function(){state[id]=$(id).value;save();buildPrice()})});
+if(state.postDate)$("postDate").value=state.postDate;
+$("postDate").addEventListener("input",function(){state.postDate=$("postDate").value;save();buildRelist()});
+function copyText(t,btn){if(navigator.clipboard)navigator.clipboard.writeText(t);btn.textContent="Copied ✓";setTimeout(function(){btn.textContent=btn.id==="copyTitle"?"Copy title":"Copy price summary"},1500)}
+$("copyTitle").onclick=function(){copyText(buildTitle(),this)};
+$("copyPrice").onclick=function(){copyText(buildPrice(),this)};
+buildTitle();buildPhotos();buildPrice();buildRelist();
+</script></body></html>

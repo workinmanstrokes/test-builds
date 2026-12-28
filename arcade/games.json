@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-28T14:53+00:00",
- "count": 53,
+ "generated": "2026-12-28T14:57+00:00",
+ "count": 54,
  "games": [
   {
    "id": "card-centering-calculator",
@@ -848,6 +848,22 @@
    "repo": "https://github.com/Scofather/swishcraft-basketball",
    "added": "2026-12-27",
    "updated": "2026-12-27",
+   "isNew": true
+  },
+  {
+   "id": "diddler-deals-listing-tool",
+   "title": "Diddler Deals Listing Tool",
+   "kind": "app",
+   "genre": "Resale",
+   "desc": "Build a searchable listing title, work the photo-order checklist, anchor price from sold comps, and track relist dates. Saves on your device; nothing publishes from here.",
+   "icon": null,
+   "art": null,
+   "artPos": null,
+   "play": "../diddler-deals-listing-tool/",
+   "apk": null,
+   "repo": null,
+   "added": "2026-12-28",
+   "updated": "2026-12-28",
    "isNew": true
   }
  ]
