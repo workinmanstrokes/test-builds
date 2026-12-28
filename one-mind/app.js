@@ -1,10 +1,12 @@
 // @ts-check
 import { fingerprint, guessKind, isStale, localSearch, normalize, splitFacts, tokens } from './lib/facts.js';
+import { docIdFor, DOC_PREFIX, upgradeLegacy } from './lib/mapping.js';
 import * as store from './lib/store.js';
-import * as hub from './lib/hub.js';
+import * as hs from './lib/hindsight.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const SYNC_EVERY_MS = 60_000;
+const RETRY_BACKUP_MS = 20_000;
 
 const SOURCE_NAMES = /** @type {Record<string, string>} */ ({
   claude: 'Claude',
@@ -42,6 +44,10 @@ const state = {
   /** @type {string} */ openKind: 'fact',
   syncing: false,
   /** @type {string | null} */ lastSync: null,
+  /** @type {hs.State} */ link: 'setup',
+  /** @type {string} */ linkDetail: '',
+  /** @type {{id: string, text: string, local: boolean}[]} */ recalled: [],
+  recallFor: '',
 };
 
 /* ---------- helpers ---------- */
@@ -78,13 +84,19 @@ function when(iso) {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
 }
 
+/** @param {any} m */
+const waiting = (m) => Boolean(m.dirty || m.stateDirty);
+
+/** @param {number} n @param {string} one @param {string} many */
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
 /** @param {string} msg */
 function toast(msg) {
   const el = $('toast');
   el.textContent = msg;
   el.classList.add('is-on');
   clearTimeout(Number(el.dataset.t));
-  el.dataset.t = String(setTimeout(() => el.classList.remove('is-on'), 2600));
+  el.dataset.t = String(setTimeout(() => el.classList.remove('is-on'), 2800));
 }
 
 function buzz() {
@@ -105,25 +117,48 @@ async function copy(text) {
   }
 }
 
-/* ---------- status pill ---------- */
+/* ---------- connection status ---------- */
 
 /**
- * @param {import('./lib/hub.js').HubState} s
+ * @param {hs.State} s
  * @param {string} [detail]
  */
-function setStatus(s, detail) {
+function setStatus(s, detail = '') {
+  state.link = s;
+  state.linkDetail = detail;
   const pill = $('status');
   pill.dataset.state = s;
   const text = {
     setup: 'Phone only',
     syncing: 'Syncing',
-    synced: 'Synced',
-    offline: 'Offline · phone copy',
-    unreachable: 'Hub not reachable',
+    synced: 'Hindsight',
+    backup: 'Backup copy',
     auth: 'Token refused',
   }[s];
   /** @type {HTMLElement} */ (pill.querySelector('.pill-text')).textContent = text;
   pill.title = detail || text;
+  renderBanner();
+}
+
+function renderBanner() {
+  const b = $('banner');
+  const n = state.memories.filter(waiting).length;
+  const queued = n ? ` ${plural(n, 'change waits', 'changes wait')} to go to Hindsight.` : '';
+  if (state.link === 'backup') {
+    b.hidden = false;
+    b.dataset.tone = 'warn';
+    $('banner-title').textContent = 'Using your phone\'s backup copy';
+    $('banner-text').textContent = `${state.linkDetail || 'Hindsight can\'t be reached'}. Search and adding still work here.${queued}`;
+    $('banner-action').hidden = false;
+  } else if (state.link === 'auth') {
+    b.hidden = false;
+    b.dataset.tone = 'bad';
+    $('banner-title').textContent = 'The bridge refused your token';
+    $('banner-text').textContent = 'Check the One Mind token in Settings.';
+    $('banner-action').hidden = true;
+  } else {
+    b.hidden = true;
+  }
 }
 
 /* ---------- data ---------- */
@@ -134,23 +169,54 @@ async function loadMemories() {
   renderResults();
   renderAboutList();
   renderSettingsStats();
+  renderBanner();
 }
 
+/** Move phone-only records from 0.1 onto Hindsight document ids. */
+async function upgradeOldRecords() {
+  const all = await store.allMemories();
+  const old = all.filter((m) => m.v !== 2);
+  if (!old.length) return;
+  const ids = new Set(all.filter((m) => m.v === 2).map((m) => m.id));
+  /** @type {any[]} */
+  const put = [];
+  for (const m of old) {
+    const fp = await fingerprint(m.text);
+    const next = upgradeLegacy(m, fp);
+    if (ids.has(next.id)) continue;
+    ids.add(next.id);
+    put.push(next);
+  }
+  await store.swap(old.map((m) => m.id), put);
+}
+
+let retryTimer = 0;
 async function runSync(quiet = true) {
   if (state.syncing) return;
-  if (!hub.getConfig()) {
-    setStatus(navigator.onLine === false ? 'offline' : 'setup');
+  clearTimeout(retryTimer);
+  if (!hs.getConfig()) {
+    setStatus('setup');
     return;
   }
+  const before = state.link;
+  const waitingBefore = state.memories.filter(waiting).length;
   state.syncing = true;
   setStatus('syncing');
-  const res = await hub.sync();
+  const res = await hs.sync();
   state.syncing = false;
   setStatus(res.state, res.message);
-  if (res.problems?.length) toast(res.problems[0]);
-  else if (!quiet && res.state === 'synced') toast('Up to date');
-  else if (!quiet && res.message) toast(res.message);
   await loadMemories();
+  if (res.problems?.length) toast(res.problems[0]);
+  else if (res.state === 'synced' && before === 'backup') {
+    toast(waitingBefore ? `Hindsight is back. Sent ${plural(waitingBefore, 'change', 'changes')}.` : 'Hindsight is back');
+  } else if (!quiet && res.state === 'synced') toast(res.sent ? `Sent ${plural(res.sent, 'change', 'changes')}` : 'Up to date');
+  else if (!quiet && res.message) toast(res.message);
+  if (res.state === 'backup') {
+    retryTimer = window.setTimeout(() => {
+      if (document.visibilityState === 'visible') runSync();
+    }, RETRY_BACKUP_MS);
+  }
+  if (res.state === 'synced') scheduleRecall();
 }
 
 /* ---------- Ask ---------- */
@@ -165,17 +231,33 @@ function filtered() {
   });
 }
 
+/** @param {any} m @param {number} i */
+function card(m, i) {
+  const stale = isStale(m);
+  return `<li><button class="mem" type="button" data-id="${esc(m.id)}" style="--i:${Math.min(i, 12)}">
+    <div class="mem-text">${highlight(m.text, state.query)}</div>
+    <div class="mem-foot">
+      <span class="src" data-src="${esc(m.source)}">${esc(SOURCE_NAMES[m.source] || m.source)}</span>
+      ${m.about && m.about !== 'me' ? `<span class="tag">${esc(m.about)}</span>` : ''}
+      <span class="tag">${esc(KIND_NAMES[m.kind] || m.kind)}</span>
+      <span>${esc(when(m.last_seen))}</span>
+      ${stale ? '<span class="tag stale">Still true?</span>' : ''}
+      ${waiting(m) ? '<span class="tag pending">Not in Hindsight yet</span>' : ''}
+      ${m.failed ? '<span class="tag stale">Refused</span>' : ''}
+    </div>
+  </button></li>`;
+}
+
 function renderResults() {
   const list = $('results');
   const all = state.memories.filter((m) => m.status !== 'outdated');
   const found = localSearch(filtered(), state.query, 80);
   const sources = new Set(all.map((m) => m.source));
-  const pending = state.memories.filter((m) => m.pending).length;
+  const queued = state.memories.filter(waiting).length;
 
-  const bits = [];
-  bits.push(`${all.length} ${all.length === 1 ? 'memory' : 'memories'}`);
-  if (sources.size) bits.push(`${sources.size} ${sources.size === 1 ? 'source' : 'sources'}`);
-  if (pending) bits.push(`${pending} waiting to upload`);
+  const bits = [plural(all.length, 'memory', 'memories')];
+  if (sources.size) bits.push(plural(sources.size, 'source', 'sources'));
+  if (queued) bits.push(`${queued} waiting for Hindsight`);
   else if (state.lastSync) bits.push(`synced ${when(state.lastSync)}`);
   $('meta').textContent = state.query ? `${found.length} found · ${bits[0]}` : bits.join(' · ');
 
@@ -188,31 +270,65 @@ function renderResults() {
           <circle cx="32" cy="32" r="7" fill="#eef0f7"/>
         </svg>
         <h2>Nothing remembered yet</h2>
-        <p>Paste what Claude, ChatGPT or Gemini knows about you, and it all lands here.</p>
+        <p>Paste what Claude, ChatGPT or Gemini knows about you, and it all lands here and in Hindsight.</p>
         <button class="primary" type="button" data-go="add">Add your first memories</button>
       </li>`;
+    renderRecall([]);
     return;
   }
   if (!found.length) {
-    list.innerHTML = `<li class="empty"><h2>No match</h2><p>Try fewer or different words.</p></li>`;
-    return;
+    list.innerHTML = `<li class="empty"><h2>No match on this phone</h2><p>${
+      state.link === 'synced' ? 'Hindsight is searching by meaning below.' : 'Try fewer or different words.'
+    }</p></li>`;
+  } else {
+    list.innerHTML = found.map(card).join('');
   }
-  list.innerHTML = found
-    .map((m, i) => {
-      const stale = isStale(m);
-      return `<li><button class="mem" type="button" data-id="${esc(m.id)}" style="--i:${Math.min(i, 12)}">
-        <div class="mem-text">${highlight(m.text, state.query)}</div>
-        <div class="mem-foot">
-          <span class="src" data-src="${esc(m.source)}">${esc(SOURCE_NAMES[m.source] || m.source)}</span>
-          ${m.about && m.about !== 'me' ? `<span class="tag">${esc(m.about)}</span>` : ''}
-          <span class="tag">${esc(KIND_NAMES[m.kind] || m.kind)}</span>
-          <span>${esc(when(m.last_seen))}</span>
-          ${stale ? '<span class="tag stale">Still true?</span>' : ''}
-          ${m.pending ? '<span class="tag pending">Not uploaded</span>' : ''}
-        </div>
-      </button></li>`;
+  renderRecall(found.map((m) => m.id));
+}
+
+/**
+ * Hindsight's own matches that the phone's word search didn't show.
+ * @param {string[]} shownIds
+ */
+function renderRecall(shownIds) {
+  const box = $('recall');
+  const shown = new Set(shownIds);
+  const extra = state.query && state.recallFor === state.query ? state.recalled.filter((r) => !shown.has(r.id)) : [];
+  box.hidden = !extra.length;
+  if (!extra.length) return;
+  $('recall-list').innerHTML = extra
+    .slice(0, 8)
+    .map((r, i) => {
+      const m = state.memories.find((x) => x.id === r.id);
+      return m ? card(m, i) : `<li><div class="mem is-static"><div class="mem-text">${esc(r.text)}</div></div></li>`;
     })
     .join('');
+}
+
+let recallTimer = 0;
+function scheduleRecall() {
+  clearTimeout(recallTimer);
+  const q = state.query.trim();
+  const c = hs.getConfig();
+  if (!c || state.link !== 'synced' || q.length < 3) {
+    state.recalled = [];
+    renderRecall([]);
+    return;
+  }
+  recallTimer = window.setTimeout(async () => {
+    try {
+      const results = await hs.recall(c, q);
+      if (state.query.trim() !== q) return;
+      state.recalled = results.map((r) => {
+        const id = typeof r.document_id === 'string' && r.document_id.startsWith(DOC_PREFIX) ? r.document_id : `hs-${r.id}`;
+        return { id, text: String(r.text || ''), local: state.memories.some((m) => m.id === id) };
+      });
+      state.recallFor = state.query;
+      renderResults();
+    } catch {
+      /* recall is a bonus; the phone's own search already answered */
+    }
+  }, 450);
 }
 
 function renderAboutList() {
@@ -238,7 +354,7 @@ function schedulePreview() {
 async function buildPreview() {
   const text = /** @type {HTMLTextAreaElement} */ ($('paste')).value;
   const facts = splitFacts(text);
-  const known = new Set(state.memories.map((m) => normalize(m.text)));
+  const known = new Set(state.memories.filter((m) => m.status !== 'outdated').map((m) => normalize(m.text)));
   const prevOn = new Map(state.preview.map((p) => [p.fp, p.on]));
   state.preview = await Promise.all(
     facts.map(async (f) => {
@@ -257,7 +373,7 @@ function renderPreview() {
   const chosen = items.filter((p) => p.on).length;
   const knownCount = items.filter((p) => p.known).length;
   $('preview-count').textContent =
-    `${items.length} ${items.length === 1 ? 'fact' : 'facts'} found` + (knownCount ? ` · ${knownCount} already known` : '');
+    `${plural(items.length, 'fact', 'facts')} found` + (knownCount ? ` · ${knownCount} already known` : '');
   $('toggle-all').textContent = chosen ? 'Select none' : 'Select all';
   $('preview-list').innerHTML = items
     .map(
@@ -272,7 +388,7 @@ function renderPreview() {
     .join('');
   const save = /** @type {HTMLButtonElement} */ ($('save'));
   save.disabled = !chosen;
-  save.textContent = chosen ? `Save ${chosen} ${chosen === 1 ? 'memory' : 'memories'}` : 'Save memories';
+  save.textContent = chosen ? `Save ${plural(chosen, 'memory', 'memories')}` : 'Save memories';
 }
 
 async function saveNew() {
@@ -280,28 +396,42 @@ async function saveNew() {
   if (!chosen.length) return;
   const about = /** @type {HTMLInputElement} */ ($('about')).value.trim() || 'me';
   const now = new Date().toISOString();
-  const list = chosen.map((p) => ({
-    id: `local-${crypto.randomUUID()}`,
-    text: p.text,
-    about,
-    kind: p.kind,
-    source: state.source,
-    source_ref: `Pasted ${now.slice(0, 10)}`,
-    status: 'active',
-    learned_at: now,
-    last_seen: now,
-    created_at: now,
-    updated_at: now,
-    fp: p.fp,
-    pending: true,
-  }));
-  await store.addLocal(list);
+  const byId = new Map(state.memories.map((m) => [m.id, m]));
+  /** @type {any[]} */
+  const put = [];
+  for (const p of chosen) {
+    const id = docIdFor(p.fp);
+    const old = byId.get(id);
+    if (old && old.status !== 'outdated') continue;
+    if (old) {
+      put.push({ ...old, status: 'active', stateDirty: true, last_seen: now, updated_at: now });
+      continue;
+    }
+    put.push({
+      id,
+      fp: p.fp,
+      hs_id: null,
+      native: false,
+      text: p.text,
+      about,
+      kind: p.kind,
+      source: state.source,
+      source_ref: `Pasted ${now.slice(0, 10)}`,
+      status: 'active',
+      learned_at: now,
+      last_seen: now,
+      updated_at: now,
+      dirty: true,
+      v: 2,
+    });
+  }
+  await store.putMemories(put);
   buzz();
   /** @type {HTMLTextAreaElement} */ ($('paste')).value = '';
   state.preview = [];
   renderPreview();
   await loadMemories();
-  toast(`Saved ${list.length} ${list.length === 1 ? 'memory' : 'memories'}`);
+  toast(`Saved ${plural(put.length, 'memory', 'memories')}`);
   show('ask');
   runSync();
 }
@@ -315,17 +445,21 @@ function openMemory(id) {
   state.open = m;
   state.openKind = m.kind;
   /** @type {HTMLTextAreaElement} */ ($('m-text')).value = m.text;
-  /** @type {HTMLInputElement} */ ($('m-about')).value = m.about || 'me';
+  const about = /** @type {HTMLInputElement} */ ($('m-about'));
+  about.value = m.about || 'me';
+  about.disabled = Boolean(m.native);
+  for (const b of $('m-kind').querySelectorAll('button')) /** @type {HTMLButtonElement} */ (b).disabled = Boolean(m.native);
+  $('m-native').hidden = !m.native;
   renderKind();
   $('m-status').textContent = m.status === 'outdated' ? 'Restore' : 'Mark outdated';
   const rows = [
     ['From', SOURCE_NAMES[m.source] || m.source],
     ['Details', m.source_ref || '—'],
     ['Learned', when(m.learned_at)],
-    ['Last seen', when(m.last_seen)],
-    ['Status', m.status === 'outdated' ? 'Outdated' : isStale(m) ? 'Active, may be out of date' : 'Active'],
+    ['Last changed', when(m.last_seen)],
+    ['Status', m.status === 'outdated' ? 'Outdated' : isStale(m) ? 'Current, may be out of date' : 'Current'],
   ];
-  if (m.pending) rows.push(['Upload', 'Waiting for the hub']);
+  if (waiting(m)) rows.push(['Hindsight', 'Waiting to send']);
   if (m.failed) rows.push(['Problem', m.failed]);
   $('m-facts').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   /** @type {HTMLDialogElement} */ ($('sheet')).showModal();
@@ -333,7 +467,7 @@ function openMemory(id) {
 
 function renderKind() {
   for (const b of $('m-kind').querySelectorAll('button')) {
-    b.setAttribute('aria-checked', String(b.dataset.kind === state.openKind));
+    b.setAttribute('aria-checked', String(/** @type {HTMLElement} */ (b).dataset.kind === state.openKind));
   }
 }
 
@@ -341,9 +475,11 @@ function renderKind() {
 async function applyPatch(patch) {
   const m = state.open;
   if (!m || !Object.keys(patch).length) return;
-  const next = { ...m, ...patch, updated_at: new Date().toISOString() };
-  if (patch.text) next.fp = await fingerprint(patch.text);
-  await store.patchLocal(next, patch);
+  const now = new Date().toISOString();
+  const next = { ...m, ...patch, updated_at: now, last_seen: now, failed: undefined };
+  if ('text' in patch || 'about' in patch || 'kind' in patch) next.dirty = true;
+  if ('status' in patch) next.stateDirty = true;
+  await store.putMemories([next]);
   buzz();
   /** @type {HTMLDialogElement} */ ($('sheet')).close();
   await loadMemories();
@@ -362,8 +498,8 @@ async function saveMemory() {
   /** @type {Record<string, string>} */
   const patch = {};
   if (text !== m.text) patch.text = text;
-  if (about !== m.about) patch.about = about;
-  if (state.openKind !== m.kind) patch.kind = state.openKind;
+  if (!m.native && about !== m.about) patch.about = about;
+  if (!m.native && state.openKind !== m.kind) patch.kind = state.openKind;
   if (!Object.keys(patch).length) {
     /** @type {HTMLDialogElement} */ ($('sheet')).close();
     return;
@@ -374,23 +510,23 @@ async function saveMemory() {
 
 /* ---------- Settings ---------- */
 
-async function renderSettingsStats() {
-  const c = hub.getConfig();
+function renderSettingsStats() {
+  const c = hs.getConfig();
   const all = state.memories.length;
-  const pending = (await store.outbox()).length;
-  const bits = [`${all} ${all === 1 ? 'memory' : 'memories'} on this phone`];
-  if (pending) bits.push(`${pending} ${pending === 1 ? 'change' : 'changes'} waiting to upload`);
-  bits.push(c ? (state.lastSync ? `last synced ${when(state.lastSync)}` : 'not synced yet') : 'no hub connected');
+  const queued = state.memories.filter(waiting).length;
+  const bits = [`${plural(all, 'memory', 'memories')} on this phone`];
+  if (queued) bits.push(`${plural(queued, 'change', 'changes')} waiting for Hindsight`);
+  bits.push(c ? (state.lastSync ? `last synced ${when(state.lastSync)}` : 'not synced yet') : 'Hindsight not connected');
   $('copy-stats').textContent = `${bits.join(', ')}.`;
-  $('mcp-cmd').textContent = c
-    ? `claude mcp add --transport http one-mind ${hub.cleanUrl(c.url)}/mcp \\\n  --header "Authorization: Bearer <your HUB_TOKEN>"`
-    : 'Connect a hub first.';
+  const bank = c?.bank || 'one-mind';
+  $('mcp-cmd').textContent = `claude mcp add --transport http hindsight-one-mind http://localhost:8888/mcp/${bank}/`;
 }
 
 function fillSettings() {
-  const c = hub.getConfig();
-  /** @type {HTMLInputElement} */ ($('hub-url')).value = c?.url || '';
-  /** @type {HTMLInputElement} */ ($('hub-token')).value = c?.token || '';
+  const c = hs.getConfig();
+  /** @type {HTMLInputElement} */ ($('hs-url')).value = c?.url || '';
+  /** @type {HTMLInputElement} */ ($('hs-token')).value = c?.token || '';
+  /** @type {HTMLInputElement} */ ($('hs-bank')).value = c?.bank || 'one-mind';
   /** @type {HTMLButtonElement} */ ($('disconnect')).hidden = !c;
 }
 
@@ -405,34 +541,56 @@ function connectNote(msg, kind) {
 }
 
 async function connect() {
-  const url = hub.cleanUrl(/** @type {HTMLInputElement} */ ($('hub-url')).value);
-  const token = /** @type {HTMLInputElement} */ ($('hub-token')).value.trim();
-  if (!/^https:\/\//i.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(url)) {
+  const url = hs.cleanUrl(/** @type {HTMLInputElement} */ ($('hs-url')).value);
+  const token = /** @type {HTMLInputElement} */ ($('hs-token')).value.trim();
+  const bank = hs.cleanBank(/** @type {HTMLInputElement} */ ($('hs-bank')).value || 'one-mind');
+  const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(url);
+  if (/^http:\/\//i.test(url) && !local && location.protocol === 'https:') {
+    connectNote('Your phone blocks plain http addresses from this app. Use the https address that tailscale serve gives you.', 'bad');
+    return;
+  }
+  if (!/^https?:\/\//i.test(url)) {
     connectNote('The address should start with https://', 'bad');
     return;
   }
   if (!token) {
-    connectNote('Add the hub token too', 'bad');
+    connectNote('Add the One Mind token you gave the bridge', 'bad');
+    return;
+  }
+  if (!bank) {
+    connectNote('A bank name can use letters, numbers, dots, dashes and underscores', 'bad');
     return;
   }
   connectNote('Checking…', '');
+  const prev = hs.getConfig();
   try {
-    const stats = await hub.testConnection({ url, token });
-    if (hub.getConfig()?.url !== url) await store.setMeta('cursor', '');
-    hub.setConfig({ url, token });
+    const res = await hs.connect({ url, token, bank });
+    if (prev && (prev.url !== url || prev.bank !== bank)) {
+      // A different Hindsight or bank: anything not yet sent still goes to the new one.
+      await store.setMeta('lastSync', null);
+    }
+    hs.setConfig({ url, token, bank });
     fillSettings();
     await runSync(true);
-    const after = await hub.testConnection({ url, token }).catch(() => stats);
-    const waiting = (await store.outbox()).length;
+    const total = state.memories.filter((m) => !waiting(m)).length;
+    const queued = state.memories.filter(waiting).length;
     connectNote(
-      `Connected. The hub holds ${after.active} active ${after.active === 1 ? 'memory' : 'memories'}` +
-        (waiting ? `, and ${waiting} ${waiting === 1 ? 'change is' : 'changes are'} still waiting to upload.` : '.'),
-      'ok',
+      `${res.created ? `Made the "${bank}" bank in Hindsight. ` : ''}Connected. Hindsight holds ${plural(total, 'memory', 'memories')} for One Mind` +
+        (queued ? `, and ${plural(queued, 'change is', 'changes are')} still waiting to send.` : '.'),
+      state.link === 'synced' ? 'ok' : 'bad',
     );
   } catch (err) {
-    const status = err instanceof hub.HubError ? err.status : 0;
+    const e = err instanceof hs.HindsightError ? err : null;
     connectNote(
-      status === 401 ? 'The hub refused that token.' : err instanceof Error ? err.message : 'Could not reach the hub.',
+      e?.status === 401
+        ? 'The bridge refused that token.'
+        : e?.down
+          ? 'The bridge answered, but Hindsight isn\'t running behind it.'
+          : e?.status === 0
+            ? 'Couldn\'t reach the bridge at that address. Is Tailscale on, on this phone and the PC?'
+            : err instanceof Error
+              ? err.message
+              : 'Couldn\'t connect.',
       'bad',
     );
   }
@@ -503,6 +661,7 @@ function setupVoice() {
       /** @type {HTMLInputElement} */ ($('q')).value = text;
       state.query = text;
       renderResults();
+      scheduleRecall();
     };
     rec.onend = () => {
       mic.classList.remove('is-listening');
@@ -528,6 +687,7 @@ function wire() {
   q.addEventListener('input', () => {
     state.query = q.value;
     renderResults();
+    scheduleRecall();
   });
   $('search-form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -542,10 +702,14 @@ function wire() {
     renderResults();
   });
 
-  $('results').addEventListener('click', (e) => {
-    const b = /** @type {HTMLElement} */ (e.target).closest('[data-id]');
-    if (b) openMemory(/** @type {HTMLElement} */ (b).dataset.id || '');
-  });
+  for (const listId of ['results', 'recall-list']) {
+    $(listId).addEventListener('click', (e) => {
+      const b = /** @type {HTMLElement} */ (e.target).closest('[data-id]');
+      if (b) openMemory(/** @type {HTMLElement} */ (b).dataset.id || '');
+    });
+  }
+
+  $('banner-action').addEventListener('click', () => runSync(false));
 
   $('source-pick').addEventListener('click', (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest('[data-pick]');
@@ -570,7 +734,7 @@ function wire() {
 
   $('m-kind').addEventListener('click', (e) => {
     const b = /** @type {HTMLElement} */ (e.target).closest('[data-kind]');
-    if (!b) return;
+    if (!b || /** @type {HTMLButtonElement} */ (b).disabled) return;
     state.openKind = /** @type {HTMLElement} */ (b).dataset.kind || 'fact';
     renderKind();
   });
@@ -589,7 +753,7 @@ function wire() {
 
   $('connect').addEventListener('click', connect);
   $('disconnect').addEventListener('click', () => {
-    hub.setConfig(null);
+    hs.setConfig(null);
     fillSettings();
     connectNote('Disconnected. Memories stay on this phone.', '');
     setStatus('setup');
@@ -597,17 +761,10 @@ function wire() {
   });
   $('sync-now').addEventListener('click', () => runSync(false));
   $('backup').addEventListener('click', backup);
-  $('copy-mcp').addEventListener('click', () => {
-    const c = hub.getConfig();
-    if (!c) {
-      toast('Connect a hub first');
-      return;
-    }
-    copy(`claude mcp add --transport http one-mind ${hub.cleanUrl(c.url)}/mcp --header "Authorization: Bearer ${c.token}"`);
-  });
+  $('copy-mcp').addEventListener('click', () => copy($('mcp-cmd').textContent || ''));
   $('clear').addEventListener('click', async () => {
-    const pending = (await store.outbox()).length;
-    const warn = pending ? ` ${pending} ${pending === 1 ? 'change has' : 'changes have'} not uploaded and will be lost.` : '';
+    const queued = state.memories.filter(waiting).length;
+    const warn = queued ? ` ${plural(queued, 'change has', 'changes have')} not reached Hindsight and will be lost.` : '';
     if (!confirm(`Clear every memory from this phone?${warn}`)) return;
     await store.clearAll();
     await loadMemories();
@@ -615,12 +772,14 @@ function wire() {
   });
 
   $('status').addEventListener('click', () => {
-    if (hub.getConfig()) runSync(false);
+    if (hs.getConfig()) runSync(false);
     else show('settings');
   });
 
   window.addEventListener('online', () => runSync());
-  window.addEventListener('offline', () => setStatus(hub.getConfig() ? 'offline' : 'setup'));
+  window.addEventListener('offline', () => {
+    if (hs.getConfig()) setStatus('backup', 'This phone is offline');
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') runSync();
   });
@@ -635,7 +794,8 @@ async function main() {
   setupVoice();
   const start = (location.hash || '#ask').slice(1);
   show(['ask', 'add', 'settings'].includes(start) ? start : 'ask');
-  setStatus(hub.getConfig() ? 'syncing' : 'setup');
+  setStatus(hs.getConfig() ? 'syncing' : 'setup');
+  await upgradeOldRecords();
   await loadMemories();
   runSync();
   if ('serviceWorker' in navigator) {

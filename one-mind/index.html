@@ -61,8 +61,20 @@
           <button class="chip" data-filter="kind:status" type="button">Project status</button>
           <button class="chip" data-filter="stale" type="button">Still true?</button>
         </div>
+        <div class="banner" id="banner" role="status" hidden>
+          <svg class="banner-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>
+          <div class="banner-body">
+            <strong id="banner-title"></strong>
+            <span id="banner-text"></span>
+          </div>
+          <button class="banner-btn" id="banner-action" type="button">Try again</button>
+        </div>
         <p class="meta" id="meta"></p>
         <ol class="results" id="results" aria-live="polite"></ol>
+        <section class="recall" id="recall" hidden aria-label="More from Hindsight">
+          <h2 class="recall-title"><span class="spark" aria-hidden="true"></span>Hindsight also found</h2>
+          <ol class="results" id="recall-list"></ol>
+        </section>
       </section>
 
       <!-- Add -->
@@ -109,15 +121,19 @@
         <h1 class="title">Settings</h1>
 
         <div class="card">
-          <h2 class="card-title">Your hub</h2>
-          <p class="card-text">The always-on address that keeps every AI's memory in one place. Until it's set, memories stay on this phone and upload later.</p>
+          <h2 class="card-title">Hindsight</h2>
+          <p class="card-text">One Mind keeps your memories in Hindsight, through the One Mind bridge on your PC. When Hindsight can't be reached, this phone's copy takes over and catches up later.</p>
           <label class="field">
-            <span class="label">Hub address</span>
-            <input id="hub-url" type="url" inputmode="url" placeholder="https://one-mind-hub.you.workers.dev" autocomplete="off" spellcheck="false">
+            <span class="label">Bridge address</span>
+            <input id="hs-url" type="url" inputmode="url" placeholder="https://your-pc.your-tailnet.ts.net" autocomplete="off" spellcheck="false">
           </label>
           <label class="field">
-            <span class="label">Hub token</span>
-            <input id="hub-token" type="password" placeholder="The HUB_TOKEN you set" autocomplete="off" spellcheck="false">
+            <span class="label">One Mind token</span>
+            <input id="hs-token" type="password" placeholder="The ONE_MIND_TOKEN you gave the bridge" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="field">
+            <span class="label">Memory bank</span>
+            <input id="hs-bank" type="text" value="one-mind" autocomplete="off" spellcheck="false" maxlength="64">
           </label>
           <div class="row">
             <button class="primary" id="connect" type="button">Connect</button>
@@ -137,18 +153,18 @@
 
         <details class="card">
           <summary class="card-title">Connect Claude Code</summary>
-          <p class="card-text">Run this once in Termux or on your PC, and Claude Code can recall and remember through your hub.</p>
-          <pre class="code" id="mcp-cmd">Connect a hub first.</pre>
+          <p class="card-text">Hindsight has its own memory tools for AI apps. Run this once on the PC where Hindsight runs, and Claude Code shares the same memory bank.</p>
+          <pre class="code" id="mcp-cmd">claude mcp add --transport http hindsight-one-mind http://localhost:8888/mcp/one-mind/</pre>
           <button class="ghost" id="copy-mcp" type="button">Copy command</button>
         </details>
 
         <div class="card danger">
           <h2 class="card-title">Clear this phone's copy</h2>
-          <p class="card-text">Removes memories from this phone only. Anything not yet uploaded is lost.</p>
+          <p class="card-text">Removes memories from this phone only. Hindsight keeps its copy; anything not sent yet is lost.</p>
           <button class="danger-btn" id="clear" type="button">Clear phone copy</button>
         </div>
 
-        <p class="version">One Mind 0.1.0</p>
+        <p class="version">One Mind 0.2.0</p>
       </section>
     </main>
 
@@ -195,6 +211,7 @@
         <span class="label">About</span>
         <input id="m-about" type="text" maxlength="60" list="about-list" autocomplete="off">
       </label>
+      <p class="note" id="m-native" hidden>Saved in Hindsight by another tool, so only the words and status can change here.</p>
       <dl class="facts" id="m-facts"></dl>
       <div class="row">
         <button class="ghost" id="m-status" type="button">Mark outdated</button>
