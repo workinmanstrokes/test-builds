@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Card Centering Calculator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#111;color:#eee}
+main{max-width:412px;margin:0 auto;padding:16px;width:100%}
+h1{font-size:22px;margin:0 0 4px}p{color:#bbb;font-size:14px;line-height:1.45}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{font-size:13px;color:#ccc;display:block}input{width:100%;margin-top:4px;padding:12px;font-size:18px;border-radius:8px;border:1px solid #444;background:#1c1c1c;color:#fff}
+button{width:100%;padding:14px;margin:14px 0;font-size:17px;font-weight:700;border:0;border-radius:10px;background:#f5c518;color:#111}
+.card{background:#1c1c1c;border:1px solid #333;border-radius:10px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
+.big{font-size:28px;font-weight:800}.ok{color:#5fd35f}.warn{color:#f5c518}.bad{color:#ff7b72}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;border-bottom:1px solid #333;text-align:left}
+small{color:#999}
+</style></head><body><main>
+<h1>Card Centering Calculator</h1>
+<p>Enter border widths in any unit (mm, px) — same unit all sides. Measure to the printed border edge, mid-side. Centering is a <b>ceiling</b>, not a grade: corners, edges and surface can still drop it.</p>
+<h2>Front</h2><div class="grid">
+<label>Left<input id="fl" type="number" inputmode="decimal" step="any" value="5.5"></label>
+<label>Right<input id="fr" type="number" inputmode="decimal" step="any" value="4.5"></label>
+<label>Top<input id="ft" type="number" inputmode="decimal" step="any" value="5"></label>
+<label>Bottom<input id="fb" type="number" inputmode="decimal" step="any" value="5"></label></div>
+<h2>Back (optional)</h2><div class="grid">
+<label>Left<input id="bl" type="number" inputmode="decimal" step="any" placeholder="—"></label>
+<label>Right<input id="br" type="number" inputmode="decimal" step="any" placeholder="—"></label>
+<label>Top<input id="bt" type="number" inputmode="decimal" step="any" placeholder="—"></label>
+<label>Bottom<input id="bb" type="number" inputmode="decimal" step="any" placeholder="—"></label></div>
+<button id="go">Calculate</button>
+<div id="out"></div>
+<p><small>Thresholds: published centering limits (see playbook for sources). PSA/CGC/SGC gem-mint front ≈55/45; BGS 9.5 front 55/45 both ways, back 60/40; PSA back 75/25. SGC back limit not published in sources checked — shown as such, not guessed. PSA wording is “approximately” with eye-appeal variance.</small></p>
+</main>
+<script>
+function ratio(a,b){a=+a;b=+b;if(!(a>0&&b>0))return null;var hi=Math.max(a,b),lo=Math.min(a,b),t=a+b;return{hi:hi/t*100,lo:lo/t*100};}
+function fmt(r){return r?Math.round(r.hi)+"/"+Math.round(r.lo)+" ("+r.hi.toFixed(1)+"/"+r.lo.toFixed(1)+")":"—";}
+function worst(l,r,t,b){var x=ratio(l,r),y=ratio(t,b);if(!x||!y)return null;return x.hi>=y.hi?{axis:"L/R",r:x,other:y}:{axis:"T/B",r:y,other:x};}
+// bands: [maxHiPercent, label] ascending; first match wins
+var BANDS={
+ PSA:{front:[[55,"10 Gem Mint ceiling"],[60,"9 Mint ceiling"],[65,"8 NM-MT ceiling"],[70,"7 NM ceiling"],[80,"6 EX-MT ceiling"],[85,"5 EX ceiling"],[100,"below 5 on centering"]],
+      back:[[75,"10 back OK"],[90,"9 back OK (not 10)"],[100,"back worse than 90/10"]]},
+ BGS:{front:[[50.01,"10 Pristine centering"],[55,"9.5 Gem Mint centering (also fits 9 front)"],[60,"8 centering"],[65,"7 centering"],[100,"below 7 centering"]],
+      back:[[55,"10 back OK"],[60,"9.5 back OK"],[70,"9 back OK"],[80,"8 back OK"],[100,"below 8 back"]]},
+ SGC:{front:[[50.01,"10 Pristine ceiling"],[55,"10 Gem Mint ceiling"],[60,"9 Mint ceiling"],[65,"8–8.5 ceiling (sources differ)"],[70,"7–7.5 ceiling (sources differ)"],[100,"below 7 on centering"]],
+      back:null},
+ CGC:{front:[[50.01,"Pristine 10 ceiling"],[55,"10 Gem Mint ceiling"],[60,"9 Mint ceiling"],[65,"8 ceiling"],[70,"7 ceiling"],[100,"below 7 on centering"]],
+      back:[[75,"10 back OK"],[90,"9 back OK (not 10)"],[100,"back worse than 90/10"]]}
+};
+function band(co,side,hi){var b=BANDS[co][side];if(!b)return"back limit not published (unverified)";for(var i=0;i<b.length;i++)if(hi<=b[i][0])return b[i][1];return b[b.length-1][1];}
+function verdict(f,b){var o={};for(var co in BANDS){o[co]={front:band(co,"front",f.r.hi),back:b?band(co,"back",b.r.hi):"not entered"};}return o;}
+function calc(){
+ var f=worst(fl.value,fr.value,ft.value,fb.value);
+ var b=(bl.value&&br.value&&bt.value&&bb.value)?worst(bl.value,br.value,bt.value,bb.value):null;
+ if(!f){out.innerHTML='<div class="card bad">Enter all four front borders, all &gt; 0.</div>';return;}
+ var v=verdict(f,b),rows="";
+ for(var co in v)rows+="<tr><td><b>"+co+"</b></td><td>"+v[co].front+"</td><td>"+v[co].back+"</td></tr>";
+ var cls=f.r.hi<=55?"ok":(f.r.hi<=60?"warn":"bad");
+ out.innerHTML='<div class="card"><div class="big '+cls+'">'+fmt(f.r)+'</div>Front worst axis: '+f.axis+
+  '<br>Other axis: '+fmt(f.other)+(b?'<br>Back worst: <b>'+fmt(b.r)+'</b> ('+b.axis+')':'<br>Back: not entered')+'</div>'+
+  '<div class="card"><table><tr><th>Company</th><th>Front ceiling</th><th>Back</th></tr>'+rows+'</table></div>'+
+  '<p>Next check: corners (any white fleck kills gem mint), edges (whitening/chips), surface (print lines/scratches under angled light).</p>';
+}
+if(typeof document!=="undefined"){document.getElementById("go").addEventListener("click",calc);calc();}
+if(typeof module!=="undefined")module.exports={ratio:ratio,worst:worst,band:band,verdict:verdict,BANDS:BANDS};
+</script></body></html>

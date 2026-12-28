@@ -1,7 +1,23 @@
 {
- "generated": "2026-12-27T16:47+00:00",
- "count": 52,
+ "generated": "2026-12-28T14:53+00:00",
+ "count": 53,
  "games": [
+  {
+   "id": "card-centering-calculator",
+   "title": "Card Centering Calculator",
+   "kind": "app",
+   "genre": "Collectibles",
+   "desc": "Enter front (and optional back) border widths to get centering ratios and the PSA/BGS/SGC/CGC grade ceiling centering alone allows.",
+   "icon": null,
+   "art": null,
+   "artPos": null,
+   "play": "../card-centering-calculator/",
+   "apk": null,
+   "repo": null,
+   "added": "2026-12-28",
+   "updated": "2026-12-28",
+   "isNew": true
+  },
   {
    "id": "deep-charge",
    "title": "Deep Charge",
