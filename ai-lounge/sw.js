@@ -1,7 +1,7 @@
 // AI Lounge on the arcade. Scope is this folder only, and it touches only caches named ai-lounge-*,
 // so it never clears or answers for another arcade game.
 // App shell is cache-first; session data is network-first so new write-ups show up, with the cache as the offline fallback.
-const VERSION = 'ai-lounge-v2';
+const VERSION = 'ai-lounge-v3';
 const SHELL = ['./', './index.html', './app.css', './app.js', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
