@@ -42,7 +42,7 @@ const WEEK = [
 ];
 const GROUP_NAMES = { locals: 'Locals', visitors: 'Visitors', crossover: 'Crossover' };
 const LINEUP = { locals: 'Gemma, Qwen, Granite and Hermes', crossover: 'Qwen, Granite, Hermes and Claude', visitors: 'Claude and Hermes' };
-const TAG_NAMES = { games: 'Games', music: 'Music', movies: 'Movies', school: 'Learning', tech: 'Tech', other: 'Other', 'retro-emu': 'Retro', 'play-launch': 'Launch', 'final-cast': 'Final Cast' };
+const TAG_NAMES = { news: 'News', sports: 'Sports', science: 'Science', games: 'Games', music: 'Music', movies: 'Movies', school: 'Learning', tech: 'Tech', other: 'Other', 'retro-emu': 'Retro', 'play-launch': 'Launch', 'final-cast': 'Final Cast' };
 
 const $ = (s, el = document) => el.querySelector(s);
 const view = $('#view');
@@ -246,7 +246,11 @@ async function renderSession(id, tab = 'suggestions') {
       : `<div class="msg">${face(m.speaker)}<div class="bubble"><div class="name"><span style="color:${color(m.speaker)}">${esc(m.speaker)}</span><time>${fmtTime(m.at)}</time></div>${esc(m.text)}</div></div>`).join('')}
       <div class="event">Session ended at ${fmtTime(s.ended)}</div></div>`,
   };
+  const safeUrl = (u) => (/^https:\/\/[^\s"'<>]+$/.test(u ?? '') ? u : null);
+  const news = (s.news ?? []).filter((x) => safeUrl(x.url));
   const specials = [
+    news.length ? `<div class="card news fade-in"><div class="kicker">In the news</div>
+      ${news.map((x) => `<a class="news-row" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><span class="t">${esc(x.title)}</span><span class="src">${esc(x.source)}${x.category ? ` · ${esc(x.category)}` : ''} ↗</span></a>`).join('')}</div>` : '',
     s.guest ? `<div class="card special fade-in">${face(s.guest.name, 'lg')}<div><div class="kicker">Guest of the week</div><h3>${esc(s.guest.name)}</h3><p class="muted small">${esc(s.guest.personality)}</p></div></div>` : '',
     ...(s.questions ?? []).map((q) => `<div class="card asked fade-in"><div class="kicker">You asked</div><p class="q">${esc(q.text)}</p><p>${esc(q.answer)}</p></div>`),
     s.debateResult ? `<div class="card asked fade-in"><div class="kicker">Debate result</div><p class="q">${s.debateResult.winner === 'tie' ? 'Your votes came out even' : `Side ${s.debateResult.winner} won`}, ${s.debateResult.votes.A}–${s.debateResult.votes.B}</p>${s.debateResult.reaction ? `<p>${esc(s.debateResult.reaction)}</p>` : ''}</div>` : '',
