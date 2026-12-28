@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-28T14:57+00:00",
- "count": 54,
+ "generated": "2026-12-28",
+ "count": 56,
  "games": [
   {
    "id": "card-centering-calculator",
@@ -860,6 +860,38 @@
    "art": null,
    "artPos": null,
    "play": "../diddler-deals-listing-tool/",
+   "apk": null,
+   "repo": null,
+   "added": "2026-12-28",
+   "updated": "2026-12-28",
+   "isNew": true
+  },
+  {
+   "id": "retro-emu",
+   "title": "Retro Emu",
+   "kind": "app",
+   "genre": "Emulator",
+   "desc": "NES emulator for your phone: pick a .nes file from your device and play with on-screen controls. Games stay on this device; no ROMs included.",
+   "icon": null,
+   "art": null,
+   "artPos": null,
+   "play": "../retro-emu/",
+   "apk": null,
+   "repo": "https://github.com/workinmanstrokes/retro-emu",
+   "added": "2026-12-28",
+   "updated": "2026-12-28",
+   "isNew": true
+  },
+  {
+   "id": "overlap",
+   "title": "Overlap",
+   "kind": "app",
+   "genre": "Planning",
+   "desc": "Group availability planner: add responses, see when everyone is free, and find the best slot. Edit inline or start fresh to plan your own.",
+   "icon": null,
+   "art": null,
+   "artPos": null,
+   "play": "../overlap/",
    "apk": null,
    "repo": null,
    "added": "2026-12-28",

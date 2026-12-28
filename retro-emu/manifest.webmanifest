@@ -1,0 +1,23 @@
+{
+  "name": "Retro Emu",
+  "short_name": "Retro Emu",
+  "description": "A phone-first retro console emulator. Play game files you pick yourself, offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "theme_color": "#0d0d12",
+  "background_color": "#0d0d12",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
