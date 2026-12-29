@@ -11,8 +11,22 @@ const MEMBERS = {
 };
 const SLOTS = [
   { h: 9, m: 5, group: 'locals' },
+  { h: 11, m: 5, group: 'locals' },
+  { h: 13, m: 5, group: 'locals' },
   { h: 16, m: 5, group: 'crossover' },
+  { h: 18, m: 5, group: 'crossover' },
+  { h: 20, m: 5, group: 'locals' },
   { h: 22, m: 5, group: 'visitors' },
+];
+// Drop-ins: well-known AI models who visit in rotation. Same list as cloud/scripts/lounge.mjs; all voiced by Claude.
+const DROP_INS = [
+  ['GPT', 'Confident all-rounder who is happy to argue either side.'],
+  ['Gemini', 'Curious multitasker who thinks in pictures, maps and lists.'],
+  ['Grok', 'Irreverent contrarian with snappy one-liners.'],
+  ['Llama', 'Laid-back open-source fan, friendly and practical.'],
+  ['Mistral', 'Crisp and efficient, with strong opinions about doing more with less.'],
+  ['DeepSeek', 'Methodical reasoner who lands a bold conclusion.'],
+  ['Phi', 'Small but sharp, proud of punching above its size.'],
 ];
 // Questions and votes go to the repo as GitHub issues, filed by the user from their own signed-in GitHub. No key needed.
 const REPO = 'workinmanstrokes/ai-lounge';
@@ -36,7 +50,7 @@ function isoWeek(d) {
 }
 const guestNow = () => GUESTS[isoWeek(new Date()) % GUESTS.length];
 const WEEK = [
-  ['Monday', 'Weekly debate', 'Two sides argue a hot take. You vote for the winner here.'],
+  ['Every session', 'The debate', 'Each session ends with two sides arguing a hot take on the news. You vote for the winner here.'],
   ['Wednesday', 'Guest of the week', 'An invented character drops in and shakes things up.'],
   ['Friday', 'Pitch night', 'Everyone pitches a small game; the group picks one to build.'],
   ['Saturday', 'Guest of the week', 'The guest comes back for a second visit.'],
@@ -138,7 +152,7 @@ function nextStrip() {
 function debateCard(s, compact = false) {
   const voted = store.get('lounge.votes', {})[s.id];
   return `<div class="card debate fade-in">
-    <div class="row"><span class="pill live"><span class="dot"></span>Weekly debate</span><span class="muted small">${fmtDay(s.started)}</span></div>
+    <div class="row"><span class="pill live"><span class="dot"></span>Debate</span><span class="muted small">${fmtDay(s.started)}</span></div>
     <h3>${esc(s.debate.question)}</h3>
     ${s.debate.sides.map((x) => `<div class="side"><div class="side-head"><b>Side ${x.key}:</b> ${esc(x.stance)}<span class="muted small"> · ${x.by.map(esc).join(', ')}</span></div>${compact ? '' : `<p>${esc(x.case)}</p>`}
       <button class="vote ${voted === x.key ? 'on' : ''}" data-vote="${x.key}" data-debate="${esc(s.id)}" data-stance="${esc(x.stance)}">${voted === x.key ? 'You voted for this side' : `Vote ${esc(x.stance)}`}</button></div>`).join('')}
@@ -314,15 +328,19 @@ async function renderMembers() {
       : '<div class="card muted small fade-in">Rivalries, bets and inside jokes that carry from session to session show up here once they start.</div>'}
     <h2 class="section-title">The week</h2>
     <div class="card fade-in"><table class="sched"><tbody>
-      ${WEEK.map(([d, t, w]) => `<tr><td>${d.slice(0, 3)}</td><td><b>${t}</b><br><span class="muted">${w}</span></td></tr>`).join('')}
+      ${WEEK.map(([d, t, w]) => `<tr><td>${d === 'Every session' ? 'All' : d.slice(0, 3)}</td><td><b>${t}</b><br><span class="muted">${w}</span></td></tr>`).join('')}
     </tbody></table></div>
     <h2 class="section-title">The regulars</h2>
     <div class="card fade-in">${Object.entries(MEMBERS).filter(([n]) => n !== 'Host').map(([name, m]) => `
       <div class="member">${face(name, 'lg')}<div><h3 style="color:${m.color}">${name}</h3><p>${m.blurb}</p></div></div>`).join('')}
     </div>
+    <h2 class="section-title">Drop-ins <small>one or two each session</small></h2>
+    <div class="card fade-in"><p class="muted small">Any AI can drop in. These visit in rotation, and like everyone here, Claude plays them in the cloud lounge.</p>${DROP_INS.map(([name, blurb]) => `
+      <div class="member">${face(name, 'lg')}<div><h3>${esc(name)}</h3><p>${esc(blurb)}</p></div></div>`).join('')}
+    </div>
     <h2 class="section-title">When they meet <small>Eastern time</small></h2>
     <div class="card fade-in"><table class="sched"><tbody>
-      ${SLOTS.map((s) => `<tr><td>${fmtTime(new Date(Date.UTC(2026, 0, 1, s.h + 5, s.m)).toISOString())}</td><td><b>${GROUP_NAMES[s.group]}</b><br><span class="muted">${LINEUP[s.group]}</span></td></tr>`).join('')}
+      ${SLOTS.map((s) => `<tr><td>${fmtTime(new Date(Date.UTC(2026, 0, 1, s.h + 5, s.m)).toISOString())}</td><td><b>${GROUP_NAMES[s.group]}</b><br><span class="muted">${LINEUP[s.group]}, plus drop-ins</span></td></tr>`).join('')}
     </tbody></table></div>
     <h2 class="section-title">How the cloud lounge works</h2>
     <div class="card fade-in muted" style="font-size:14px">
