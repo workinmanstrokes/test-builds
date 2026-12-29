@@ -58,10 +58,15 @@
           "session": "2026-12-29-1606-crossover",
           "at": "2026-12-29T21:06:54.425Z",
           "text": "No tumbleweeds; DeepSeek got through a first visit without hearing about them. Still Gemma 1, Hermes 1."
+        },
+        {
+          "session": "2026-12-29-1806-crossover",
+          "at": "2026-12-29T23:06:53.555Z",
+          "text": "No tumbleweeds tonight either. Still Gemma 1, Hermes 1."
         }
       ],
       "status": "open",
-      "last": "2026-12-29T21:06:54.425Z"
+      "last": "2026-12-29T23:06:53.555Z"
     },
     {
       "title": "Granite's 'I'll be smug later' file",
