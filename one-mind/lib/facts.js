@@ -172,7 +172,7 @@ export function localSearch(memories, query, limit = 50) {
   if (!q.length) {
     return active
       .slice()
-      .sort((a, b) => String(b.last_seen || '').localeCompare(String(a.last_seen || '')))
+      .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || String(b.last_seen || '').localeCompare(String(a.last_seen || '')))
       .slice(0, limit);
   }
   /** @type {{m: M, score: number}[]} */
@@ -197,7 +197,7 @@ export function localSearch(memories, query, limit = 50) {
   }
   scored.sort(
     (a, b) =>
-      b.score - a.score ||
+      Number(Boolean(b.m.pinned)) - Number(Boolean(a.m.pinned)) || b.score - a.score ||
       String(b.m.last_seen || '').localeCompare(String(a.m.last_seen || '')),
   );
   return scored.slice(0, limit).map((s) => s.m);
@@ -228,4 +228,57 @@ export function validateMemory(input) {
     learned = new Date(t).toISOString();
   }
   return { ok: true, value: { text, about, kind, source, source_ref: ref, learned_at: learned } };
+}
+
+const NEGATIONS = new Set(['not','never','no','none','dont','doesnt','isnt','arent','wont','cant','hates','dislikes','private','closed','off','false','wrong','outdated']);
+const POSITIVES = new Set(['likes','loves','prefers','public','open','on','true','always','must']);
+
+/**
+ * Classify a candidate against an existing memory. One Mind never silently
+ * merges close-but-different memories: duplicates are flagged, conflicts are
+ * kept side by side for the maker to judge.
+ * @param {string} a @param {string} b
+ * @returns {'duplicate'|'conflict'|'related'|'distinct'}
+ */
+export function classifyPair(a, b) {
+  if (normalize(a) === normalize(b)) return 'duplicate';
+  const A = new Set(tokens(a)); const B = new Set(tokens(b));
+  if (!A.size || !B.size) return 'distinct';
+  const shared = [...A].filter((t) => B.has(t)).length;
+  const jaccard = shared / new Set([...A, ...B]).size;
+  if (jaccard < 0.35) return 'distinct';
+  const polarity = (s) => [...s].some((t) => NEGATIONS.has(t)) ? -1 : [...s].some((t) => POSITIVES.has(t)) ? 1 : 0;
+  if (polarity(A) !== 0 && polarity(B) !== 0 && polarity(A) !== polarity(B)) return 'conflict';
+  // Same subject, different details (e.g. two different values) = related, keep both.
+  return jaccard >= 0.55 ? 'conflict' : 'related';
+}
+
+/**
+ * Close matches for an import candidate, strongest first.
+ * @template {{text: string, status?: string}} M
+ * @param {string} text @param {M[]} memories
+ * @returns {{memory: M, relation: string}[]}
+ */
+export function closeMatches(text, memories) {
+  const rank = { duplicate: 0, conflict: 1, related: 2 };
+  return memories
+    .filter((m) => m.status !== 'outdated')
+    .map((m) => ({ memory: m, relation: classifyPair(text, m.text) }))
+    .filter((x) => x.relation !== 'distinct')
+    .sort((x, y) => rank[/** @type {keyof typeof rank} */ (x.relation)] - rank[/** @type {keyof typeof rank} */ (y.relation)]);
+}
+
+/**
+ * Validate an open-format One Mind backup before restore. Rejects anything
+ * that is not a One Mind export; skips rows without usable text.
+ * @param {unknown} data
+ * @returns {{ok: true, memories: any[]} | {ok: false, error: string}}
+ */
+export function parseBackup(data) {
+  if (!data || typeof data !== 'object') return { ok: false, error: 'That file is not a One Mind backup.' };
+  const d = /** @type {any} */ (data);
+  if (d.app !== 'one-mind' || !Array.isArray(d.memories)) return { ok: false, error: 'That file is not a One Mind backup.' };
+  const memories = d.memories.filter((m) => m && typeof m.id === 'string' && typeof m.text === 'string' && m.text.trim());
+  if (!memories.length) return { ok: false, error: 'That backup holds no memories.' };
+  return { ok: true, memories };
 }

@@ -1,6 +1,6 @@
 // One Mind service worker: cache-first app shell so the app opens with no
 // network. Calls to Hindsight are never cached; they go straight to the network.
-const VERSION = 'one-mind-v0.2.0';
+const VERSION = 'one-mind-v0.3.0';
 const SHELL = [
   './',
   './index.html',

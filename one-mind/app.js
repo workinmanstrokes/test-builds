@@ -1,10 +1,10 @@
 // @ts-check
-import { fingerprint, guessKind, isStale, localSearch, normalize, splitFacts, tokens } from './lib/facts.js';
-import { docIdFor, DOC_PREFIX, upgradeLegacy } from './lib/mapping.js';
+import { closeMatches, fingerprint, guessKind, isStale, localSearch, normalize, parseBackup, splitFacts, tokens } from './lib/facts.js';
+import { docIdFor, DOC_PREFIX, parsePairing, upgradeLegacy } from './lib/mapping.js';
 import * as store from './lib/store.js';
 import * as hs from './lib/hindsight.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const SYNC_EVERY_MS = 60_000;
 const RETRY_BACKUP_MS = 20_000;
 
@@ -39,7 +39,7 @@ const state = {
   filter: 'all',
   query: '',
   source: 'claude',
-  /** @type {{text: string, kind: string, fp: string, known: boolean, on: boolean}[]} */ preview: [],
+  /** @type {{text: string, kind: string, fp: string, known: boolean, on: boolean, relation?: string, matchText?: string}[]} */ preview: [],
   /** @type {any} */ open: null,
   /** @type {string} */ openKind: 'fact',
   syncing: false,
@@ -241,6 +241,8 @@ function card(m, i) {
       ${m.about && m.about !== 'me' ? `<span class="tag">${esc(m.about)}</span>` : ''}
       <span class="tag">${esc(KIND_NAMES[m.kind] || m.kind)}</span>
       <span>${esc(when(m.last_seen))}</span>
+      ${m.pinned ? '<span class="tag">Pinned</span>' : ''}
+      ${m.wrong ? '<span class="tag stale">Marked wrong</span>' : ''}
       ${stale ? '<span class="tag stale">Still true?</span>' : ''}
       ${waiting(m) ? '<span class="tag pending">Not in Hindsight yet</span>' : ''}
       ${m.failed ? '<span class="tag stale">Refused</span>' : ''}
@@ -360,7 +362,8 @@ async function buildPreview() {
     facts.map(async (f) => {
       const fp = await fingerprint(f);
       const isKnown = known.has(normalize(f));
-      return { text: f, kind: guessKind(f), fp, known: isKnown, on: prevOn.has(fp) ? !!prevOn.get(fp) : !isKnown };
+      const close = isKnown ? null : closeMatches(f, state.memories)[0];
+      return { text: f, kind: guessKind(f), fp, known: isKnown, relation: close?.relation, matchText: close?.memory.text, on: prevOn.has(fp) ? !!prevOn.get(fp) : !isKnown };
     }),
   );
   renderPreview();
@@ -381,7 +384,7 @@ function renderPreview() {
         <input type="checkbox" data-pv="${i}" ${p.on ? 'checked' : ''} aria-label="Keep this fact">
         <div class="pv-body">
           <div class="pv-text">${esc(p.text)}</div>
-          <div class="pv-meta"><span class="tag">${KIND_NAMES[p.kind]}</span>${p.known ? '<span class="tag">Already known</span>' : ''}</div>
+          <div class="pv-meta"><span class="tag">${KIND_NAMES[p.kind]}</span>${p.known ? '<span class="tag">Already known</span>' : ''}${p.relation === 'conflict' ? `<span class="tag stale">May conflict with: ${esc(p.matchText || '')} — both are kept, nothing is merged for you</span>` : p.relation ? `<span class="tag">Close to: ${esc(p.matchText || '')}</span>` : ''}</div>
         </div>
       </li>`,
     )
@@ -413,6 +416,7 @@ async function saveNew() {
       hs_id: null,
       native: false,
       text: p.text,
+      original_text: p.text,
       about,
       kind: p.kind,
       source: state.source,
@@ -452,12 +456,14 @@ function openMemory(id) {
   $('m-native').hidden = !m.native;
   renderKind();
   $('m-status').textContent = m.status === 'outdated' ? 'Restore' : 'Mark outdated';
+  $('m-pin').textContent = m.pinned ? 'Unpin' : 'Pin';
   const rows = [
     ['From', SOURCE_NAMES[m.source] || m.source],
     ['Details', m.source_ref || '—'],
     ['Learned', when(m.learned_at)],
     ['Last changed', when(m.last_seen)],
-    ['Status', m.status === 'outdated' ? 'Outdated' : isStale(m) ? 'Current, may be out of date' : 'Current'],
+    ['Status', m.wrong ? 'Marked wrong' : m.status === 'outdated' ? 'Outdated' : isStale(m) ? 'Current, may be out of date' : 'Current'],
+    ...(m.original_text && m.original_text !== m.text ? [['Originally', m.original_text]] : []),
   ];
   if (waiting(m)) rows.push(['Hindsight', 'Waiting to send']);
   if (m.failed) rows.push(['Problem', m.failed]);
@@ -471,13 +477,14 @@ function renderKind() {
   }
 }
 
-/** @param {Record<string, string>} patch */
+/** @param {Record<string, any>} patch */
 async function applyPatch(patch) {
   const m = state.open;
   if (!m || !Object.keys(patch).length) return;
   const now = new Date().toISOString();
   const next = { ...m, ...patch, updated_at: now, last_seen: now, failed: undefined };
-  if ('text' in patch || 'about' in patch || 'kind' in patch) next.dirty = true;
+  if ('text' in patch && !next.original_text) next.original_text = m.text;
+  if ('text' in patch || 'about' in patch || 'kind' in patch || 'pinned' in patch || 'wrong' in patch) next.dirty = true;
   if ('status' in patch) next.stateDirty = true;
   await store.putMemories([next]);
   buzz();
@@ -495,7 +502,7 @@ async function saveMemory() {
     toast('A memory needs some words');
     return;
   }
-  /** @type {Record<string, string>} */
+  /** @type {Record<string, any>} */
   const patch = {};
   if (text !== m.text) patch.text = text;
   if (!m.native && about !== m.about) patch.about = about;
@@ -541,6 +548,7 @@ function connectNote(msg, kind) {
 }
 
 async function connect() {
+  $('connect').classList.remove('is-ready');
   const url = hs.cleanUrl(/** @type {HTMLInputElement} */ ($('hs-url')).value);
   const token = /** @type {HTMLInputElement} */ ($('hs-token')).value.trim();
   const bank = hs.cleanBank(/** @type {HTMLInputElement} */ ($('hs-bank')).value || 'one-mind');
@@ -596,6 +604,23 @@ async function connect() {
   }
 }
 
+/**
+ * Fill in what the PC setup page's QR code carried. It doesn't connect by
+ * itself: the person checks the address and taps Connect, so a link from
+ * anyone else can't quietly point the app at their server.
+ * @param {{url: string, token: string, bank: string}} p
+ */
+function offerPairing(p) {
+  /** @type {HTMLInputElement} */ ($('hs-url')).value = p.url;
+  /** @type {HTMLInputElement} */ ($('hs-token')).value = p.token;
+  /** @type {HTMLInputElement} */ ($('hs-bank')).value = p.bank;
+  const host = p.url.replace(/^https:\/\//, '');
+  connectNote(`Filled in from your PC's setup page. If ${host} is your PC, tap Connect.`, '');
+  const btn = $('connect');
+  btn.classList.add('is-ready');
+  btn.focus();
+}
+
 async function backup() {
   const data = {
     app: 'one-mind',
@@ -609,6 +634,20 @@ async function backup() {
   a.download = `one-mind-backup-${data.exported_at.slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/** Restore an open-format backup file, merging by id; nothing is sent anywhere. @param {File} file */
+async function restoreBackup(file) {
+  try {
+    const parsed = parseBackup(JSON.parse(await file.text()));
+    if (!parsed.ok) { toast(parsed.error); return; }
+    const byId = new Map(state.memories.map((m) => [m.id, m]));
+    const put = parsed.memories.filter((m) => !byId.has(m.id)).map((m) => ({ ...m, dirty: true, v: 2 }));
+    await store.putMemories(put);
+    await loadMemories();
+    toast(put.length ? `Restored ${plural(put.length, 'memory', 'memories')}` : 'Everything in that backup is already here');
+    runSync();
+  } catch { toast('That file could not be read as a backup.'); }
 }
 
 /* ---------- navigation ---------- */
@@ -761,6 +800,14 @@ function wire() {
   });
   $('sync-now').addEventListener('click', () => runSync(false));
   $('backup').addEventListener('click', backup);
+  $('restore').addEventListener('change', (e) => { const f = /** @type {HTMLInputElement} */ (e.target).files?.[0]; if (f) restoreBackup(f); });
+  $('m-pin').addEventListener('click', async () => { const m = state.open; if (m) { await applyPatch({ pinned: !m.pinned }); toast(m.pinned ? 'Unpinned' : 'Pinned'); } });
+  $('m-wrong').addEventListener('click', async () => { if (state.open) { await applyPatch({ status: 'outdated', wrong: true }); toast('Marked wrong — kept for audit, out of search'); } });
+  $('m-delete').addEventListener('click', async () => {
+    const m = state.open; if (!m) return;
+    if (!confirm('Delete this from the phone copy? If Hindsight holds it, mark it wrong instead or it will come back on sync.')) return;
+    await store.swap([m.id], []); /** @type {HTMLDialogElement} */ ($('sheet')).close(); await loadMemories(); toast('Deleted from this phone');
+  });
   $('copy-mcp').addEventListener('click', () => copy($('mcp-cmd').textContent || ''));
   $('clear').addEventListener('click', async () => {
     const queued = state.memories.filter(waiting).length;
@@ -792,8 +839,13 @@ async function main() {
   renderSourcePick();
   wire();
   setupVoice();
-  const start = (location.hash || '#ask').slice(1);
+  // A scan of the QR code on the PC setup page opens the app at #pair=…
+  const pairing = location.hash.startsWith('#pair=') ? parsePairing(location.hash) : undefined;
+  if (pairing !== undefined) history.replaceState(null, '', `${location.pathname}${location.search}#settings`);
+  const start = pairing !== undefined ? 'settings' : (location.hash || '#ask').slice(1);
   show(['ask', 'add', 'settings'].includes(start) ? start : 'ask');
+  if (pairing) offerPairing(pairing);
+  else if (pairing === null) connectNote('That setup code didn\'t work. Type the bridge address and token from your PC instead.', 'bad');
   setStatus(hs.getConfig() ? 'syncing' : 'setup');
   await upgradeOldRecords();
   await loadMemories();

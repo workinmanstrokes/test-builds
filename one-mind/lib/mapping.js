@@ -19,12 +19,15 @@ export function docIdFor(fp) {
 
 /**
  * The retain item for a memory made or changed in One Mind.
- * @param {{id: string, text: string, about: string, kind: string, source: string, source_ref?: string | null, learned_at?: string | null}} m
+ * @param {{id: string, text: string, about: string, kind: string, source: string, source_ref?: string | null, learned_at?: string | null, original_text?: string | null, pinned?: boolean, wrong?: boolean}} m
  */
 export function toRetainItem(m) {
   /** @type {Record<string, string>} */
   const metadata = { one_mind: '1', source: m.source, about: m.about, kind: m.kind };
   if (m.source_ref) metadata.source_ref = m.source_ref;
+  if (m.original_text && m.original_text !== m.text) metadata.original_text = m.original_text.slice(0, 1000);
+  if (m.pinned) metadata.pinned = '1';
+  if (m.wrong) metadata.wrong = '1';
   const item = {
     content: m.text,
     document_id: m.id,
@@ -55,6 +58,9 @@ export function fromListItem(row) {
     source: ours ? String(meta.source || 'other') : 'hindsight',
     source_ref: ours ? meta.source_ref || null : row.context || null,
     status: row.state === 'invalidated' ? 'outdated' : 'active',
+    original_text: ours ? meta.original_text || null : null,
+    pinned: ours ? meta.pinned === '1' : false,
+    wrong: ours ? meta.wrong === '1' : false,
     learned_at: learned,
     last_seen: row.updated_at || learned,
     updated_at: row.updated_at || learned,
@@ -79,4 +85,29 @@ export function upgradeLegacy(m, fp) {
     stateDirty: m.status === 'outdated',
     v: 2,
   };
+}
+
+/**
+ * Read the code that the PC setup page puts in its QR link
+ * (…/one-mind/#pair=<base64url JSON {u, t, b}>).
+ * Returns the bridge settings, or null if the code is damaged.
+ * @param {string} hash location.hash, starting with #pair=
+ * @returns {{url: string, token: string, bank: string} | null}
+ */
+export function parsePairing(hash) {
+  const m = /^#pair=([A-Za-z0-9_-]{8,2000})$/.exec(hash || '');
+  if (!m) return null;
+  try {
+    const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+    const bytes = Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
+    const p = JSON.parse(new TextDecoder().decode(bytes));
+    const url = typeof p?.u === 'string' ? p.u.trim().replace(/\/+$/, '') : '';
+    const token = typeof p?.t === 'string' ? p.t.trim() : '';
+    const bank = typeof p?.b === 'string' && /^[A-Za-z0-9_.:-]{1,64}$/.test(p.b) ? p.b : 'one-mind';
+    if (!/^https:\/\/[A-Za-z0-9.-]+(:\d+)?$/.test(url) || token.length < 16 || token.length > 200) return null;
+    return { url, token, bank };
+  } catch {
+    return null;
+  }
 }

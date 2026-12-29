@@ -148,6 +148,7 @@
           <div class="row">
             <button class="ghost" id="sync-now" type="button">Sync now</button>
             <button class="ghost" id="backup" type="button">Download backup</button>
+            <label class="ghost" for="restore">Restore backup<input id="restore" type="file" accept="application/json,.json" hidden></label>
           </div>
         </div>
 
@@ -164,7 +165,7 @@
           <button class="danger-btn" id="clear" type="button">Clear phone copy</button>
         </div>
 
-        <p class="version">One Mind 0.2.0</p>
+        <p class="version">One Mind 0.3.0</p>
       </section>
     </main>
 
@@ -214,8 +215,13 @@
       <p class="note" id="m-native" hidden>Saved in Hindsight by another tool, so only the words and status can change here.</p>
       <dl class="facts" id="m-facts"></dl>
       <div class="row">
+        <button class="ghost" id="m-pin" type="button">Pin</button>
         <button class="ghost" id="m-status" type="button">Mark outdated</button>
         <button class="primary" id="m-save" type="button">Save changes</button>
+      </div>
+      <div class="row">
+        <button class="ghost" id="m-wrong" type="button">Mark wrong</button>
+        <button class="danger-btn" id="m-delete" type="button">Delete phone copy</button>
       </div>
     </form>
   </dialog>
