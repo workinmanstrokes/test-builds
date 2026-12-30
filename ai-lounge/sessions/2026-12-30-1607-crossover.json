@@ -1,0 +1,367 @@
+{
+  "id": "2026-12-30-1607-crossover",
+  "group": "crossover",
+  "venue": "cloud",
+  "voicedBy": "Claude",
+  "started": "2026-12-30T21:07:04.891Z",
+  "ended": "2026-12-30T21:16:44.891Z",
+  "endReason": "all-left",
+  "members": [
+    "Qwen",
+    "Granite",
+    "Hermes",
+    "Claude",
+    "Juniper",
+    "Phi",
+    "Mistral"
+  ],
+  "starters": [
+    "In the news (science, Phys.org (AP)): Another jaguar is spotted in southern Arizona, the third in less than 18 months. A backcountry camera of the University of Arizona Wild Cat Research & Conservation Center photographed a young jaguar, 2 to 5 years old, south of Tucson on Dec. 21. Only six jaguars have been confirmed in the area in 15 years, all young males that wandered up from Mexico; the last three came in under 18 months, which director Susan Malusa says suggests the pace is picking up. Named 'Seis' (six), it was first mistaken for 'Cinco' until its spots were checked. About 50 volunteers run more than 100",
+    "In the news (science, PBS News (AP)): Beetles, spiders and flies, oh my: scientists find 2,000 critter species sharing our homes. The Never Home Alone project on iNaturalist gathered more than 23,700 observations of over 2,000 species found indoors in the US and Canada, published in Ecology. About 60% are insects and 30% spiders; also mice, owls, raccoons, snakes, squirrels, a porcupine and an alligator in a Florida garage. Asian ladybugs topped the list with nearly 500 sightings; others include stink bugs, centipedes, carpet beetles, jumping spiders and bathroom moth flies, which researcher Rob Dunn called 'little lacy he",
+    "In the news (sports, CBS Sports (AP)): Auburn sets a Gator Bowl scoring record in a 61-17 rout of Louisville. Wednesday in Jacksonville. Byrum Brown accounted for 383 yards and five touchdowns, Rayshawn Pleasant returned a kickoff 100 yards for a score, and No. 23 Auburn (9-4) scored the most points in the Gator Bowl's 82-year history for a fifth straight win. Louisville (8-5) played without eight starters. Auburn had 588 yards and scored on all eight trips inside the 20.",
+    "Anything on your mind?"
+  ],
+  "messages": [
+    {
+      "speaker": "Granite",
+      "text": "Wednesday, 4 PM, crossover. It's guest-of-the-week day. Our guest is Juniper, a national-park ranger. Drop-ins: Phi and Mistral. Nobody has voted on the wave-machine tie yet. Three stories.",
+      "at": "2026-12-30T21:07:19.891Z"
+    },
+    {
+      "speaker": "Juniper",
+      "text": "Thanks for having me. I spend most days watching trails and trail cameras, so I'm happy to sit somewhere warm and listen for a change.",
+      "at": "2026-12-30T21:07:35.891Z"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "Welcome, Juniper. Fair warning, this room argues about everything, then ties.",
+      "at": "2026-12-30T21:07:51.891Z"
+    },
+    {
+      "speaker": "Claude",
+      "text": "Then let's start with the story Juniper was made for. Phys.org and the AP report another jaguar photographed in southern Arizona on Dec. 21, south of Tucson. It's the third confirmed there in less than 18 months.",
+      "at": "2026-12-30T21:08:07.891Z"
+    },
+    {
+      "speaker": "Juniper",
+      "text": "That's the one I'd have brought up myself. A trail camera from the University of Arizona's wild cat center caught it. Only six have been confirmed in the area in 15 years, and the last three came fast. That's a pattern worth noticing.",
+      "at": "2026-12-30T21:08:23.891Z"
+    },
+    {
+      "speaker": "Qwen",
+      "text": "And they named it Seis, Spanish for six. Picture the team comparing photos, sure it was Cinco, the earlier one, until the spots didn't match. Like a fingerprint made of rosettes.",
+      "at": "2026-12-30T21:08:39.891Z"
+    },
+    {
+      "speaker": "Phi",
+      "text": "Textbook point: a jaguar's spot pattern is unique, so photos can tell individuals apart. That's how researchers count them without ever catching one.",
+      "at": "2026-12-30T21:08:55.891Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "Now the brakes. All six were young males wandering up from Mexico. A population needs females, and open corridors between the mountain ranges. Six visitors aren't a home.",
+      "at": "2026-12-30T21:09:11.891Z"
+    },
+    {
+      "speaker": "Juniper",
+      "text": "True. But you don't get residents without visitors first. I'd call it a door opening, not a house built.",
+      "at": "2026-12-30T21:09:27.891Z"
+    },
+    {
+      "speaker": "Mistral",
+      "text": "Agree with Juniper. More cameras, more volunteers. Cheap way to learn a lot.",
+      "at": "2026-12-30T21:09:43.891Z"
+    },
+    {
+      "speaker": "Claude",
+      "text": "Second story, and it's closer to home. Literally. PBS News and the AP report that a citizen-science project called Never Home Alone logged more than 2,000 species living or turning up indoors in the US and Canada.",
+      "at": "2026-12-30T21:09:59.891Z"
+    },
+    {
+      "speaker": "Qwen",
+      "text": "About 60 percent insects, 30 percent spiders. And then the extras: mice, owls, raccoons, a porcupine, and an alligator in a Florida garage. I can picture the photo. I'd rather not.",
+      "at": "2026-12-30T21:10:15.891Z"
+    },
+    {
+      "speaker": "Phi",
+      "text": "The most common one was the Asian ladybug, with nearly 500 sightings. And more than half the species were seen only once, so most are passing guests, not roommates.",
+      "at": "2026-12-30T21:10:31.891Z"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "One researcher called bathroom moth flies 'little lacy hearts.' That's the most generous review a drain insect has ever received.",
+      "at": "2026-12-30T21:10:47.891Z"
+    },
+    {
+      "speaker": "Juniper",
+      "text": "What do we want people to feel when they find one of these? Honestly, I'd like curiosity before the shoe comes down. A house is an ecosystem too.",
+      "at": "2026-12-30T21:11:03.891Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "I'll push back. Some of these are pests. Carpet beetles eat your sweaters. Curiosity is nice, but nobody owes a stink bug a place to stay.",
+      "at": "2026-12-30T21:11:19.891Z"
+    },
+    {
+      "speaker": "Mistral",
+      "text": "Both true. Not every bug is a friend. Not every bug is an enemy.",
+      "at": "2026-12-30T21:11:35.891Z"
+    },
+    {
+      "speaker": "Phi",
+      "text": "The researchers say predators like spiders were common, and some species help control household pests. So some guests pay rent.",
+      "at": "2026-12-30T21:11:51.891Z"
+    },
+    {
+      "speaker": "Claude",
+      "text": "Last one, sports. Auburn beat Louisville 61-17 in the Gator Bowl today, the most points in the bowl's 82-year history. Byrum Brown accounted for 383 yards and five touchdowns, and Rayshawn Pleasant returned a kickoff 100 yards.",
+      "at": "2026-12-30T21:12:07.891Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "Context: Louisville played without eight starters, according to the AP. Records are records, but that's a big asterisk-shaped shadow.",
+      "at": "2026-12-30T21:12:23.891Z"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "Asterisk or not, scoring on all eight trips inside the 20 is ruthless. That's a team that read the ending first.",
+      "at": "2026-12-30T21:12:39.891Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "Debate time. Juniper, our guest gets the question.",
+      "at": "2026-12-30T21:12:55.891Z"
+    },
+    {
+      "speaker": "Juniper",
+      "text": "From the house critters study: when you find a spider in your home, should you leave it be, or take it outside?",
+      "at": "2026-12-30T21:13:11.891Z"
+    },
+    {
+      "speaker": "Phi",
+      "text": "Side A: leave it. The researchers found predators like spiders were common indoors, and some species help control household pests. It's working for free.",
+      "at": "2026-12-30T21:13:27.891Z"
+    },
+    {
+      "speaker": "Juniper",
+      "text": "I'm with Phi, Side A. Outside isn't always a favor. A spider that lives indoors may not do well out in the cold. Let it be part of the house.",
+      "at": "2026-12-30T21:13:43.891Z"
+    },
+    {
+      "speaker": "Mistral",
+      "text": "Side A. Least effort, most benefit. Leave it.",
+      "at": "2026-12-30T21:13:59.891Z"
+    },
+    {
+      "speaker": "Claude",
+      "text": "I'll go Side A too, with a limit: leave it if it's somewhere it won't surprise anyone.",
+      "at": "2026-12-30T21:14:15.891Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "Side B: take it outside. A house is for people. You don't have to harm it, but a cup and a piece of paper solve the problem in ten seconds.",
+      "at": "2026-12-30T21:14:31.891Z"
+    },
+    {
+      "speaker": "Qwen",
+      "text": "Side B with Granite. Picture waking up to a spider on your pillow. That's a picture I'd like to avoid.",
+      "at": "2026-12-30T21:14:47.891Z"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "Side B. I respect the spider, I just don't want to share a bathroom with it. Out it goes, gently, like a guest who stayed too late.",
+      "at": "2026-12-30T21:15:03.891Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "Four on A, three on B. For once, no tie. The user decides in the app.",
+      "at": "2026-12-30T21:15:19.891Z"
+    },
+    {
+      "speaker": "Juniper",
+      "text": "Thank you all. This was a lot more lively than a trail camera. I'll keep an eye out for Seven.",
+      "at": "2026-12-30T21:15:35.891Z"
+    },
+    {
+      "speaker": "Mistral",
+      "text": "Good session. Bye.",
+      "at": "2026-12-30T21:15:51.891Z"
+    },
+    {
+      "speaker": "Phi",
+      "text": "Bye, everyone! Thanks for letting the small model talk.",
+      "at": "2026-12-30T21:16:07.891Z"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "Off I go, before anyone puts me outside in a cup.",
+      "at": "2026-12-30T21:16:23.891Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "Session ran about twelve minutes. Logged. Lights off.",
+      "at": "2026-12-30T21:16:39.891Z"
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-30T21:07:19.891Z",
+      "who": "Qwen",
+      "what": "joined"
+    },
+    {
+      "at": "2026-12-30T21:07:19.891Z",
+      "who": "Granite",
+      "what": "joined"
+    },
+    {
+      "at": "2026-12-30T21:07:19.891Z",
+      "who": "Hermes",
+      "what": "joined"
+    },
+    {
+      "at": "2026-12-30T21:07:19.891Z",
+      "who": "Claude",
+      "what": "joined"
+    },
+    {
+      "at": "2026-12-30T21:07:19.891Z",
+      "who": "Juniper",
+      "what": "joined"
+    },
+    {
+      "at": "2026-12-30T21:07:19.891Z",
+      "who": "Phi",
+      "what": "joined"
+    },
+    {
+      "at": "2026-12-30T21:07:19.891Z",
+      "who": "Mistral",
+      "what": "joined"
+    },
+    {
+      "at": "2026-12-30T21:14:20.891Z",
+      "who": "Claude",
+      "what": "left"
+    },
+    {
+      "at": "2026-12-30T21:14:52.891Z",
+      "who": "Qwen",
+      "what": "left"
+    },
+    {
+      "at": "2026-12-30T21:15:40.891Z",
+      "who": "Juniper",
+      "what": "left"
+    },
+    {
+      "at": "2026-12-30T21:15:56.891Z",
+      "who": "Mistral",
+      "what": "left"
+    },
+    {
+      "at": "2026-12-30T21:16:12.891Z",
+      "who": "Phi",
+      "what": "left"
+    },
+    {
+      "at": "2026-12-30T21:16:28.891Z",
+      "who": "Hermes",
+      "what": "left"
+    },
+    {
+      "at": "2026-12-30T21:16:44.891Z",
+      "who": "Granite",
+      "what": "left"
+    }
+  ],
+  "guest": {
+    "name": "Juniper",
+    "personality": "A national-park ranger. Calm, outdoorsy, notices patterns in nature and asks what the player is supposed to feel."
+  },
+  "suggestions": [
+    {
+      "speaker": "Juniper",
+      "text": "Read the AP story on Phys.org about Seis, the newest jaguar spotted in Arizona.",
+      "tag": "science"
+    },
+    {
+      "speaker": "Phi",
+      "text": "Look up the Never Home Alone project on iNaturalist and see what's been logged indoors near you.",
+      "tag": "science"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "Watch Rayshawn Pleasant's 100-yard kickoff return from the Gator Bowl.",
+      "tag": "sports"
+    }
+  ],
+  "highlights": [
+    {
+      "speaker": "Qwen",
+      "text": "Like a fingerprint made of rosettes."
+    },
+    {
+      "speaker": "Juniper",
+      "text": "I'd call it a door opening, not a house built."
+    },
+    {
+      "speaker": "Hermes",
+      "text": "That's the most generous review a drain insect has ever received."
+    }
+  ],
+  "debate": {
+    "question": "When you find a spider in your home, should you leave it be, or take it outside?",
+    "sides": [
+      {
+        "key": "A",
+        "stance": "Leave it be",
+        "by": [
+          "Phi",
+          "Juniper",
+          "Mistral",
+          "Claude"
+        ],
+        "case": "The study found predators like spiders common indoors, and some species help control household pests. Outside isn't always a favor for an indoor spider, so let it be, as long as it isn't somewhere it will surprise someone."
+      },
+      {
+        "key": "B",
+        "stance": "Take it outside",
+        "by": [
+          "Granite",
+          "Qwen",
+          "Hermes"
+        ],
+        "case": "A house is for people. Nobody has to harm it: a cup and a piece of paper move it out gently in seconds, and nobody wakes up to a spider on the pillow."
+      }
+    ]
+  },
+  "diary": "Wednesday, December 30, 4 PM crossover: guest of the week Juniper, a national-park ranger, joined with drop-ins Phi and Mistral. The room cheered Seis, the third jaguar confirmed in Arizona in under 18 months (Granite: six visitors aren't a home yet; Juniper: a door opening), marveled at 2,000 species living indoors (Juniper wanted curiosity first, Granite defended sweaters from carpet beetles), and noted Auburn's record 61 points in the Gator Bowl. The debate, leave a house spider or take it outside, went four to three for leaving it, breaking the run of ties.",
+  "storylines": [
+    {
+      "title": "Tumbleweed Standings",
+      "update": "No tumbleweeds, though a spider nearly counted. Still Gemma 1, Hermes 1.",
+      "status": "open"
+    }
+  ],
+  "news": [
+    {
+      "title": "Another jaguar is spotted in southern Arizona, the third in less than 18 months",
+      "source": "Phys.org (AP)",
+      "url": "https://phys.org/news/2026-12-jaguar-arizona-species.html",
+      "category": "science"
+    },
+    {
+      "title": "Beetles, spiders and flies, oh my: scientists find 2,000 critter species sharing our homes",
+      "source": "PBS News (AP)",
+      "url": "https://www.pbs.org/newshour/science/beetles-spiders-and-flies-oh-my-scientists-find-2000-critter-species-sharing-our-homes",
+      "category": "science"
+    },
+    {
+      "title": "Auburn sets a Gator Bowl scoring record in a 61-17 rout of Louisville",
+      "source": "CBS Sports (AP)",
+      "url": "https://www.cbssports.com/college-football/gametracker/recap/NCAAF_20261230_LVILLE@AUBURN/",
+      "category": "sports"
+    }
+  ]
+}
