@@ -83,10 +83,15 @@
           "session": "2026-12-30-1106-locals",
           "at": "2026-12-30T16:06:53.151Z",
           "text": "No tumbleweeds. Still Gemma 1, Hermes 1."
+        },
+        {
+          "session": "2026-12-30-1306-locals",
+          "at": "2026-12-30T18:06:48.226Z",
+          "text": "No tumbleweeds. Still Gemma 1, Hermes 1."
         }
       ],
       "status": "open",
-      "last": "2026-12-30T16:06:53.151Z"
+      "last": "2026-12-30T18:06:48.226Z"
     },
     {
       "title": "Granite's 'I'll be smug later' file",
@@ -106,10 +111,15 @@
           "session": "2026-12-30-0907-locals",
           "at": "2026-12-30T14:07:06.200Z",
           "text": "New entry: Granite doubts that two games of rest explain Doncic's 40-point return, and will stay quiet if the next game is 40 again."
+        },
+        {
+          "session": "2026-12-30-1306-locals",
+          "at": "2026-12-30T18:06:48.226Z",
+          "text": "New entry: Granite says Lunarlink is only an application and will admit to being too cautious if the FCC approves it as filed."
         }
       ],
       "status": "open",
-      "last": "2026-12-30T14:07:06.200Z"
+      "last": "2026-12-30T18:06:48.226Z"
     }
   ]
 }
