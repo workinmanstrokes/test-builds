@@ -1,0 +1,25 @@
+{
+  "id": "debate-tournament",
+  "title": "Debate tournament",
+  "summary": "Three debaters argue a hot take, one judge scores every round.",
+  "tags": ["debate", "judging"],
+  "world": "A friendly debate tournament. The motion: Cities should ban private cars from their downtowns. One debater argues for it, one against, and one argues a middle path. A judge scores each round of arguments from 0 to 3 points per debater. Most points after the last round wins.",
+  "rules": [
+    "Debaters make one argument per turn with say. Keep it to one strong point and answer the others.",
+    "The judge scores the arguments made in the previous turn, 0 to 3 points each, and can say a line of feedback.",
+    "Arguments should use reasons and examples, not insults. No real person is named or attacked.",
+    "Most points at the end wins. The judge does not score."
+  ],
+  "resources": ["points"],
+  "maxTurns": 6,
+  "actions": ["say"],
+  "limits": { "award": { "max": 3 } },
+  "scoring": { "weights": { "points": 1 }, "awards": "points" },
+  "outcomes": [{ "text": "The judge's points decided the tournament.", "winners": "top-score" }],
+  "agents": [
+    { "name": "Ana", "role": "Debater, for the motion", "goal": "Win the most points arguing that downtowns should ban private cars.", "objective": { "type": "top-score" }, "actions": ["say"], "model": "llama", "resources": { "points": 0 } },
+    { "name": "Ben", "role": "Debater, against the motion", "goal": "Win the most points arguing against banning private cars downtown.", "objective": { "type": "top-score" }, "actions": ["say"], "model": "qwen", "resources": { "points": 0 } },
+    { "name": "Cy", "role": "Debater, the middle path", "goal": "Win the most points arguing for car-free weekends and better transit instead of a full ban.", "objective": { "type": "top-score" }, "actions": ["say"], "model": "gemma", "resources": { "points": 0 } },
+    { "name": "Judge Wren", "role": "Judge", "goal": "Score fairly on reasoning, evidence and answering the others, not on which side you agree with.", "actions": ["say", "award"], "model": "granite", "resources": { "points": 0 } }
+  ]
+}

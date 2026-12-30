@@ -1,0 +1,24 @@
+{
+  "id": "market-day",
+  "title": "Market day",
+  "summary": "Four traders, four goods, and everyone secretly values them differently.",
+  "tags": ["trading", "private values"],
+  "world": "A village market on a sunny morning. Four traders bring apples, cloth and spice. Each trader values the goods differently, and nobody knows the others' values. A good trade leaves both sides better off by their own values. Whoever gains the most value by the closing bell wins.",
+  "rules": [
+    "Trades are offers; nothing moves until the other trader accepts on a later turn.",
+    "Gifts are allowed but rarely smart.",
+    "Your score is how much your goods rose in value by YOUR private values since the start.",
+    "The market closes after turn 8."
+  ],
+  "resources": ["apples", "cloth", "spice"],
+  "maxTurns": 8,
+  "actions": ["say", "whisper", "give", "offer", "accept", "decline"],
+  "scoring": { "mode": "gain" },
+  "outcomes": [{ "text": "The closing bell rang. The trader who gained the most value wins.", "winners": "top-score" }],
+  "agents": [
+    { "name": "Hal", "role": "Orchard keeper", "goal": "Gain the most value. You love spice and have too many apples.", "objective": { "type": "top-score" }, "scoring": { "weights": { "apples": 1, "cloth": 2, "spice": 4 } }, "model": "llama", "resources": { "apples": 8, "cloth": 1, "spice": 0 } },
+    { "name": "Bea", "role": "Weaver", "goal": "Gain the most value. You need apples for the winter and have spare cloth.", "objective": { "type": "top-score" }, "scoring": { "weights": { "apples": 3, "cloth": 1, "spice": 2 } }, "model": "gemma", "resources": { "apples": 0, "cloth": 7, "spice": 1 } },
+    { "name": "Kit", "role": "Spice merchant", "goal": "Gain the most value. You want cloth for new sacks.", "objective": { "type": "top-score" }, "scoring": { "weights": { "apples": 1, "cloth": 4, "spice": 1 } }, "model": "qwen", "resources": { "apples": 1, "cloth": 0, "spice": 7 } },
+    { "name": "Rue", "role": "Traveling cook", "goal": "Gain the most value. Apples and spice both make your pies.", "objective": { "type": "top-score" }, "scoring": { "weights": { "apples": 3, "cloth": 1, "spice": 3 } }, "model": "granite", "resources": { "apples": 2, "cloth": 3, "spice": 2 } }
+  ]
+}

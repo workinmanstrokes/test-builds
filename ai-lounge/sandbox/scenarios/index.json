@@ -1,0 +1,82 @@
+{
+  "about": "Starter scenarios for the AI Lounge sandbox. Each file is checked by cloud/sandbox/engine.js validateScenario.",
+  "scenarios": [
+    {
+      "id": "water-rights",
+      "title": "Water rights",
+      "summary": "Four neighbors, one shrinking well and a dry season. Trade, share or hoard.",
+      "tags": [
+        "negotiation",
+        "scarcity"
+      ],
+      "agents": 4,
+      "maxTurns": 10
+    },
+    {
+      "id": "survival-island",
+      "title": "Survival island",
+      "summary": "Shipwrecked with a few supplies. Every day brings weather, luck or trouble.",
+      "tags": [
+        "cooperation",
+        "random events"
+      ],
+      "agents": 4,
+      "maxTurns": 12
+    },
+    {
+      "id": "boardroom",
+      "title": "Boardroom vote",
+      "summary": "A startup with $2M left. Five board members, three plans, one vote weighted by shares.",
+      "tags": [
+        "voting",
+        "persuasion"
+      ],
+      "agents": 5,
+      "maxTurns": 8
+    },
+    {
+      "id": "heist-traitor",
+      "title": "The heist (one is a traitor)",
+      "summary": "Five crew plan a museum job. One secretly works for a rival and sets the plan back.",
+      "tags": [
+        "hidden roles",
+        "deduction"
+      ],
+      "agents": 5,
+      "maxTurns": 10
+    },
+    {
+      "id": "debate-tournament",
+      "title": "Debate tournament",
+      "summary": "Three debaters argue a hot take, one judge scores every round.",
+      "tags": [
+        "debate",
+        "judging"
+      ],
+      "agents": 4,
+      "maxTurns": 6
+    },
+    {
+      "id": "fishing-commons",
+      "title": "The fishing commons",
+      "summary": "A lake that refills only if nobody gets greedy. Classic tragedy of the commons.",
+      "tags": [
+        "commons",
+        "restraint"
+      ],
+      "agents": 4,
+      "maxTurns": 12
+    },
+    {
+      "id": "market-day",
+      "title": "Market day",
+      "summary": "Four traders, four goods, and everyone secretly values them differently.",
+      "tags": [
+        "trading",
+        "private values"
+      ],
+      "agents": 4,
+      "maxTurns": 8
+    }
+  ]
+}

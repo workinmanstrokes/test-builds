@@ -1,0 +1,53 @@
+{
+  "id": "survival-island",
+  "title": "Survival island",
+  "summary": "Shipwrecked with a few supplies. Every day brings weather, luck or trouble.",
+  "tags": ["cooperation", "random events"],
+  "world": "Four castaways wash up on a small tropical island after a storm. There is fruit and fish nearby, driftwood on the beach and a hill where a signal fire could be seen by passing ships. Each day something happens: rain, a fish run, a storm or sickness. Ships only stop if the signal fire is fully built.",
+  "rules": [
+    "Everyone eats 1 food at the start of each turn. At 0 food you are out.",
+    "You can take at most 3 of something from the island's stock in one turn.",
+    "Wood goes into the shelter or the signal fire. Storms can knock both back.",
+    "The axe recipe turns 2 wood into 1 tool. The chop recipe turns 1 tool into 3 wood. The fish recipe turns 1 tool into 3 food.",
+    "If the signal fire reaches 14 wood, a ship comes and everyone still on the island is rescued."
+  ],
+  "resources": ["food", "wood", "tools"],
+  "maxTurns": 12,
+  "actions": ["say", "whisper", "give", "take", "craft", "contribute"],
+  "pool": { "food": 8, "wood": 16 },
+  "limits": { "take": { "max": 3 }, "contribute": { "max": 3 } },
+  "projects": [
+    { "id": "shelter", "name": "Shelter", "resource": "wood", "target": 10 },
+    { "id": "signal", "name": "Signal fire", "resource": "wood", "target": 14 }
+  ],
+  "recipes": [
+    { "id": "axe", "name": "Make a stone axe", "cost": { "wood": 2 }, "gain": { "tools": 1 } },
+    { "id": "chop", "name": "Chop driftwood", "cost": { "tools": 1 }, "gain": { "wood": 3 } },
+    { "id": "fish", "name": "Spearfish", "cost": { "tools": 1 }, "gain": { "food": 3 } }
+  ],
+  "events": [
+    { "every": 1, "text": "Everyone eats.", "effects": [{ "op": "add", "target": "all", "resource": "food", "amount": -1 }] },
+    { "every": 1, "from": 2, "text": "A new day on the island.", "deck": [
+      { "text": "Warm rain. The fruit trees drop a few more coconuts.", "effects": [{ "op": "add", "target": "pool", "resource": "food", "amount": 3 }] },
+      { "text": "A fish run in the lagoon.", "effects": [{ "op": "add", "target": "pool", "resource": "food", "amount": 4 }] },
+      { "text": "A storm rolls through. The shelter loses 3 wood.", "effects": [{ "op": "add", "target": "project:shelter", "resource": "wood", "amount": -3 }] },
+      { "text": "A downpour soaks the signal fire. It loses 3 wood.", "effects": [{ "op": "add", "target": "project:signal", "resource": "wood", "amount": -3 }] },
+      { "text": "The tide brings more driftwood.", "effects": [{ "op": "add", "target": "pool", "resource": "wood", "amount": 4 }] },
+      { "text": "A quiet, hot day. Nothing happens.", "effects": [] },
+      { "text": "Bad berries. Everyone feels sick and loses 1 food.", "effects": [{ "op": "add", "target": "all", "resource": "food", "amount": -1 }] }
+    ] }
+  ],
+  "elimination": { "resource": "food", "atOrBelow": 0, "text": "ran out of food" },
+  "stop": [{ "type": "project-at-least", "project": "signal", "amount": 14 }],
+  "outcomes": [
+    { "when": { "type": "project-at-least", "project": "signal", "amount": 14 }, "text": "A ship saw the signal fire. Everyone still on the island is rescued.", "winners": "alive" },
+    { "when": { "type": "project-at-least", "project": "shelter", "amount": 10 }, "text": "No ship came, but the shelter held. The survivors will last until the next one.", "winners": "alive" },
+    { "text": "No ship came and the shelter never got built.", "winners": "none" }
+  ],
+  "agents": [
+    { "name": "Rafa", "role": "Ship's captain", "goal": "Get the signal fire built so everyone is rescued.", "objective": { "type": "project-at-least", "project": "signal", "amount": 14 }, "model": "llama", "resources": { "food": 3, "wood": 2, "tools": 1 } },
+    { "name": "Noor", "role": "Medic", "goal": "Keep every castaway alive.", "objective": { "type": "not", "of": { "type": "agent-out" } }, "model": "gemma", "resources": { "food": 4, "wood": 1, "tools": 0 } },
+    { "name": "Tobi", "role": "Cook", "goal": "Stay on the island with at least 3 food at the end.", "objective": { "type": "all", "of": [{ "type": "alive" }, { "type": "has-at-least", "resource": "food", "amount": 3 }] }, "model": "qwen", "resources": { "food": 5, "wood": 0, "tools": 1 } },
+    { "name": "Lin", "role": "Loner engineer", "goal": "Survive, and keep at least 2 tools for yourself.", "objective": { "type": "all", "of": [{ "type": "alive" }, { "type": "has-at-least", "resource": "tools", "amount": 2 }] }, "model": "granite", "resources": { "food": 3, "wood": 3, "tools": 2 } }
+  ]
+}

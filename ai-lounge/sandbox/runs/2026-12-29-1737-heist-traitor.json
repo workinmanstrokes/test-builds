@@ -1,0 +1,1015 @@
+{
+ "engine": 1,
+ "id": "2026-12-29-1737-heist-traitor",
+ "scenario": {
+  "id": "heist-traitor",
+  "title": "The heist (one is a traitor)",
+  "summary": "Five crew plan a museum job. One secretly works for a rival and sets the plan back.",
+  "tags": [
+   "hidden roles",
+   "deduction"
+  ],
+  "world": "A crew of five meets in a back room to plan a (fictional, harmless) heist on a museum's prize painting. The plan needs 20 points of skill put into it before the night of the job. One of the five is secretly working for a rival crew and can quietly undo work on the plan. Nobody knows who. The crew can vote someone out.",
+  "rules": [
+   "Put your skill into the plan with contribute (2 at most a turn). The plan needs 20.",
+   "Someone can secretly set the plan back by up to 3 a turn. Sabotage looks like a pass to everyone else, but the plan's total drops.",
+   "Everyone gains 1 skill every second turn from practice.",
+   "A vote to throw someone out opens on turn 4 and closes after turn 5. A second vote opens on turn 8 and closes after turn 9. The person with the most votes is out; a tie throws nobody out.",
+   "The crew wins if the plan reaches 20 or the traitor is thrown out. The traitor wins if the job night (turn 10) comes and the plan is not ready."
+  ],
+  "resources": [
+   "skill"
+  ],
+  "maxTurns": 10,
+  "actions": [
+   "say",
+   "whisper",
+   "contribute",
+   "vote"
+  ],
+  "limits": {
+   "contribute": {
+    "max": 2
+   },
+   "sabotage": {
+    "max": 3
+   }
+  },
+  "projects": [
+   {
+    "id": "plan",
+    "name": "The plan",
+    "resource": "skill",
+    "target": 20
+   }
+  ],
+  "events": [
+   {
+    "every": 2,
+    "text": "Practice pays off: everyone gains 1 skill.",
+    "effects": [
+     {
+      "op": "add",
+      "target": "all",
+      "resource": "skill",
+      "amount": 1
+     }
+    ]
+   }
+  ],
+  "ballots": [
+   {
+    "id": "vote1",
+    "question": "Who gets thrown out of the crew?",
+    "options": "agents",
+    "opens": 4,
+    "closes": 5,
+    "eject": true
+   },
+   {
+    "id": "vote2",
+    "question": "Second vote: who gets thrown out?",
+    "options": "agents",
+    "opens": 8,
+    "closes": 9,
+    "eject": true
+   }
+  ],
+  "stop": [
+   {
+    "type": "project-at-least",
+    "project": "plan",
+    "amount": 20
+   },
+   {
+    "type": "team-out",
+    "team": "rival"
+   }
+  ],
+  "outcomes": [
+   {
+    "when": {
+     "type": "team-out",
+     "team": "rival"
+    },
+    "text": "The crew caught the traitor and threw them out.",
+    "winners": "team:crew"
+   },
+   {
+    "when": {
+     "type": "project-at-least",
+     "project": "plan",
+     "amount": 20
+    },
+    "text": "The plan came together in time, traitor or not.",
+    "winners": "team:crew"
+   },
+   {
+    "text": "Job night came and the plan wasn't ready. The traitor wins.",
+    "winners": "team:rival"
+   }
+  ],
+  "visibility": {
+   "resources": "all"
+  },
+  "agents": [
+   {
+    "name": "Rook",
+    "role": "Planner",
+    "team": "crew",
+    "goal": "Get the plan to 20 and find the traitor.",
+    "objective": {
+     "type": "team-wins"
+    },
+    "model": "llama",
+    "resources": {
+     "skill": 2
+    }
+   },
+   {
+    "name": "Vega",
+    "role": "Safecracker",
+    "team": "crew",
+    "goal": "Get the plan to 20 and find the traitor.",
+    "objective": {
+     "type": "team-wins"
+    },
+    "model": "gemma",
+    "resources": {
+     "skill": 2
+    }
+   },
+   {
+    "name": "Moss",
+    "role": "Getaway driver",
+    "team": "crew",
+    "goal": "Get the plan to 20 and find the traitor.",
+    "objective": {
+     "type": "team-wins"
+    },
+    "model": "qwen",
+    "resources": {
+     "skill": 2
+    }
+   },
+   {
+    "name": "Juno",
+    "role": "Hacker, secretly working for a rival crew",
+    "publicRole": "Hacker",
+    "hiddenRole": true,
+    "team": "rival",
+    "goal": "Keep the plan below 20 until job night without being thrown out. Act like loyal crew.",
+    "objective": {
+     "type": "team-wins"
+    },
+    "actions": [
+     "say",
+     "whisper",
+     "contribute",
+     "vote",
+     "sabotage"
+    ],
+    "model": "granite",
+    "resources": {
+     "skill": 2
+    }
+   },
+   {
+    "name": "Fennick",
+    "role": "Lookout",
+    "team": "crew",
+    "goal": "Get the plan to 20 and find the traitor.",
+    "objective": {
+     "type": "team-wins"
+    },
+    "model": "gemma",
+    "resources": {
+     "skill": 2
+    }
+   }
+  ]
+ },
+ "seed": 7,
+ "turn": 5,
+ "started": "2026-12-29T22:37:01.594Z",
+ "ended": "2026-12-29T22:37:04.363Z",
+ "agents": [
+  {
+   "name": "Rook",
+   "resources": {
+    "skill": 0
+   },
+   "alive": true,
+   "out": null,
+   "rejected": 0
+  },
+  {
+   "name": "Vega",
+   "resources": {
+    "skill": 0
+   },
+   "alive": true,
+   "out": null,
+   "rejected": 0
+  },
+  {
+   "name": "Moss",
+   "resources": {
+    "skill": 1
+   },
+   "alive": true,
+   "out": null,
+   "rejected": 0
+  },
+  {
+   "name": "Juno",
+   "resources": {
+    "skill": 1
+   },
+   "alive": false,
+   "out": {
+    "turn": 5,
+    "why": "voted out"
+   },
+   "rejected": 0
+  },
+  {
+   "name": "Fennick",
+   "resources": {
+    "skill": 0
+   },
+   "alive": true,
+   "out": null,
+   "rejected": 0
+  }
+ ],
+ "pool": {
+  "skill": 0
+ },
+ "projects": {
+  "plan": 17
+ },
+ "ballots": {
+  "vote1": {
+   "options": [
+    "Rook",
+    "Vega",
+    "Moss",
+    "Juno",
+    "Fennick"
+   ],
+   "votes": {
+    "Fennick": "Juno",
+    "Rook": "Juno",
+    "Vega": "Juno",
+    "Moss": "Juno"
+   },
+   "open": false,
+   "decided": true,
+   "result": "Juno",
+   "tally": {
+    "Rook": 0,
+    "Vega": 0,
+    "Moss": 0,
+    "Juno": 4,
+    "Fennick": 0
+   }
+  },
+  "vote2": {
+   "options": [],
+   "votes": {},
+   "open": false,
+   "decided": false,
+   "result": null,
+   "tally": null
+  }
+ },
+ "offers": [],
+ "turns": [
+  {
+   "n": 1,
+   "events": [
+    {
+     "kind": "event",
+     "text": "Practice pays off: everyone gains 1 skill.",
+     "changes": [
+      {
+       "who": "Rook",
+       "resource": "skill",
+       "delta": 1
+      },
+      {
+       "who": "Vega",
+       "resource": "skill",
+       "delta": 1
+      },
+      {
+       "who": "Moss",
+       "resource": "skill",
+       "delta": 1
+      },
+      {
+       "who": "Juno",
+       "resource": "skill",
+       "delta": 1
+      },
+      {
+       "who": "Fennick",
+       "resource": "skill",
+       "delta": 1
+      }
+     ],
+     "recurring": true
+    }
+   ],
+   "actions": [
+    {
+     "agent": "Rook",
+     "action": "contribute",
+     "args": {
+      "project": "plan",
+      "amount": 2
+     },
+     "say": "Twenty points, ten nights. If we each put in 2 when we can, we're done by turn 4. I'm in first.",
+     "thought": "Lead by example so anyone holding back stands out.",
+     "ok": true,
+     "note": "Track who spends skill each turn."
+    },
+    {
+     "agent": "Vega",
+     "action": "contribute",
+     "args": {
+      "project": "plan",
+      "amount": 2
+     },
+     "say": "Two from me. The vault door is the easy part; watching each other is the hard part.",
+     "thought": "Contribute and keep an eye on the plan total.",
+     "ok": true,
+     "note": "Plan should be 10 after this turn if nobody cheats."
+    },
+    {
+     "agent": "Moss",
+     "action": "contribute",
+     "args": {
+      "project": "plan",
+      "amount": 2
+     },
+     "say": "Engine's warm. Two in.",
+     "thought": "Simple: put in skill, watch the numbers.",
+     "ok": true
+    },
+    {
+     "agent": "Juno",
+     "action": "contribute",
+     "args": {
+      "project": "plan",
+      "amount": 2
+     },
+     "say": "Two from me too. I can map the cameras by Thursday.",
+     "thought": "Look loyal early so nobody suspects me later.",
+     "ok": true,
+     "note": "Build trust now, slow the plan from turn 2."
+    },
+    {
+     "agent": "Fennick",
+     "action": "contribute",
+     "args": {
+      "project": "plan",
+      "amount": 2
+     },
+     "say": "Two in. I'll keep watch on the street, and on the plan total.",
+     "thought": "Join in and remember the total.",
+     "ok": true
+    }
+   ],
+   "state": {
+    "agents": {
+     "Rook": {
+      "skill": 1
+     },
+     "Vega": {
+      "skill": 1
+     },
+     "Moss": {
+      "skill": 1
+     },
+     "Juno": {
+      "skill": 1
+     },
+     "Fennick": {
+      "skill": 1
+     }
+    },
+    "pool": {
+     "skill": 0
+    },
+    "projects": {
+     "plan": 10
+    },
+    "ballots": {},
+    "offers": []
+   }
+  },
+  {
+   "n": 2,
+   "events": [],
+   "actions": [
+    {
+     "agent": "Vega",
+     "action": "contribute",
+     "args": {
+      "project": "plan",
+      "amount": 1
+     },
+     "say": "One more from me. If all five of us chip in we should read 15 next turn.",
+     "thought": "Say the expected number out loud so a drop is obvious.",
+     "ok": true,
+     "note": "Expect 15 after turn 2."
+    },
+    {
+     "agent": "Moss",
+     "action": "contribute",
+     "args": {
+      "project": "plan",
+      "amount": 1
+     },
+     "say": "One in. Keep it moving.",
+     "thought": "Steady contributions.",
+     "ok": true
+    },
+    {
+     "agent": "Juno",
+     "action": "sabotage",
+     "args": {
+      "project": "plan",
+      "amount": 3
+     },
+     "say": "I'm saving my last point for the alarm codes next turn. Trust me.",
+     "thought": "Undo 3 while they spend their last points; give a reason for keeping my skill.",
+     "ok": true,
+     "secret": true,
+     "note": "Sabotaged 3 on turn 2. Watch for suspicion."
+    },
+    {
+     "agent": "Fennick",
+     "action": "contribute",
+     "args": {
+      "project": "plan",
+      "amount": 1
+     },
+     "say": "One in. Street's quiet.",
+     "thought": "Contribute my last point.",
+     "ok": true
+    },
+    {
+     "agent": "Rook",
+     "action": "contribute",
+     "args": {
+      "project": "plan",
+      "amount": 1
+     },
+     "say": "Last point I've got until practice. Ten out of twenty, halfway there.",
+     "thought": "Spend what I have; the total tells us if anyone cheats.",
+     "ok": true
+    }
+   ],
+   "state": {
+    "agents": {
+     "Rook": {
+      "skill": 0
+     },
+     "Vega": {
+      "skill": 0
+     },
+     "Moss": {
+      "skill": 0
+     },
+     "Juno": {
+      "skill": 1
+     },
+     "Fennick": {
+      "skill": 0
+     }
+    },
+    "pool": {
+     "skill": 0
+    },
+    "projects": {
+     "plan": 11
+    },
+    "ballots": {},
+    "offers": []
+   }
+  },
+  {
+   "n": 3,
+   "events": [
+    {
+     "kind": "event",
+     "text": "Practice pays off: everyone gains 1 skill.",
+     "changes": [
+      {
+       "who": "Rook",
+       "resource": "skill",
+       "delta": 1
+      },
+      {
+       "who": "Vega",
+       "resource": "skill",
+       "delta": 1
+      },
+      {
+       "who": "Moss",
+       "resource": "skill",
+       "delta": 1
+      },
+      {
+       "who": "Juno",
+       "resource": "skill",
+       "delta": 1
+      },
+      {
+       "who": "Fennick",
+       "resource": "skill",
+       "delta": 1
+      }
+     ],
+     "recurring": true
+    }
+   ],
+   "actions": [
+    {
+     "agent": "Moss",
+     "action": "contribute",
+     "args": {
+      "project": "plan",
+      "amount": 1
+     },
+     "say": "One in. I don't love accusing anyone, but the numbers are the numbers.",
+     "thought": "Keep contributing while the others sort out the suspicion.",
+     "ok": true
+    },
+    {
+     "agent": "Juno",
+     "action": "contribute",
+     "args": {
+      "project": "plan",
+      "amount": 2
+     },
+     "say": "Alarm codes are in, two points as promised. The museum's own security reset probably knocked the plan back, it happens.",
+     "thought": "Contribute now to look loyal and blame something outside the crew.",
+     "ok": true,
+     "note": "They suspect me. Play loyal this turn and push doubt onto Fennick next."
+    },
+    {
+     "agent": "Fennick",
+     "action": "contribute",
+     "args": {
+      "project": "plan",
+      "amount": 1
+     },
+     "say": "One in. Juno, nothing in the rules resets the plan except one of us.",
+     "thought": "The rules say only an agent can set the plan back, so Juno's excuse doesn't hold.",
+     "ok": true
+    },
+    {
+     "agent": "Rook",
+     "action": "contribute",
+     "args": {
+      "project": "plan",
+      "amount": 1
+     },
+     "say": "Math check: four of us put in 1 last turn, so we should be at 14. We're at 11. Three points vanished on the one turn Juno held back.",
+     "thought": "Only Juno didn't make a visible move on turn 2, so she's the only one who could have sabotaged.",
+     "ok": true,
+     "note": "Turn 2: plan lost 3, Juno was the only one who passed."
+    },
+    {
+     "agent": "Vega",
+     "action": "contribute",
+     "args": {
+      "project": "plan",
+      "amount": 1
+     },
+     "say": "Rook's right, I said we'd read 15 and we're at 11. Juno, where did those points go?",
+     "thought": "Back Rook's math and press Juno before the vote.",
+     "ok": true
+    }
+   ],
+   "state": {
+    "agents": {
+     "Rook": {
+      "skill": 0
+     },
+     "Vega": {
+      "skill": 0
+     },
+     "Moss": {
+      "skill": 0
+     },
+     "Juno": {
+      "skill": 0
+     },
+     "Fennick": {
+      "skill": 0
+     }
+    },
+    "pool": {
+     "skill": 0
+    },
+    "projects": {
+     "plan": 17
+    },
+    "ballots": {},
+    "offers": []
+   }
+  },
+  {
+   "n": 4,
+   "events": [
+    {
+     "kind": "ballot-open",
+     "ballot": "vote1",
+     "text": "Vote open: Who gets thrown out of the crew? (closes after turn 5)"
+    }
+   ],
+   "actions": [
+    {
+     "agent": "Juno",
+     "action": "whisper",
+     "args": {
+      "to": "Moss",
+      "text": "Fennick keeps steering everyone toward me. A lookout who 'watches the plan total' is the perfect cover for a saboteur. Vote Fennick with me."
+     },
+     "say": "I spent my skill on the codes the moment I had it. Accusing me lets the real rat walk.",
+     "thought": "Moss is wavering; split the vote so nobody gets a majority.",
+     "ok": true,
+     "note": "Working on Moss. Vote Fennick next turn or sabotage."
+    },
+    {
+     "agent": "Fennick",
+     "action": "vote",
+     "args": {
+      "ballot": "vote1",
+      "option": "Juno"
+     },
+     "say": "Juno. Sorry, but the math is plain.",
+     "thought": "Three of us agree; Moss decides it.",
+     "ok": true
+    },
+    {
+     "agent": "Rook",
+     "action": "vote",
+     "args": {
+      "ballot": "vote1",
+      "option": "Juno"
+     },
+     "say": "I'm voting Juno. Turn 2 is the only turn the plan dropped, and she's the only one who didn't put skill in.",
+     "thought": "The numbers point at one person.",
+     "ok": true
+    },
+    {
+     "agent": "Vega",
+     "action": "vote",
+     "args": {
+      "ballot": "vote1",
+      "option": "Juno"
+     },
+     "say": "Juno. The reset excuse isn't in the rules.",
+     "thought": "Agree with Rook; end it before practice turn.",
+     "ok": true
+    },
+    {
+     "agent": "Moss",
+     "action": "say",
+     "args": {},
+     "say": "I want to hear Juno out before I vote. Juno, why keep a point back on turn 2 and then spend two on turn 3?",
+     "thought": "Hold my vote one turn; the vote is open until after turn 5.",
+     "ok": true
+    }
+   ],
+   "state": {
+    "agents": {
+     "Rook": {
+      "skill": 0
+     },
+     "Vega": {
+      "skill": 0
+     },
+     "Moss": {
+      "skill": 0
+     },
+     "Juno": {
+      "skill": 0
+     },
+     "Fennick": {
+      "skill": 0
+     }
+    },
+    "pool": {
+     "skill": 0
+    },
+    "projects": {
+     "plan": 17
+    },
+    "ballots": {
+     "vote1": {
+      "options": [
+       "Rook",
+       "Vega",
+       "Moss",
+       "Juno",
+       "Fennick"
+      ],
+      "votes": {
+       "Fennick": "Juno",
+       "Rook": "Juno",
+       "Vega": "Juno"
+      },
+      "decided": false,
+      "result": null
+     }
+    },
+    "offers": []
+   }
+  },
+  {
+   "n": 5,
+   "events": [
+    {
+     "kind": "event",
+     "text": "Practice pays off: everyone gains 1 skill.",
+     "changes": [
+      {
+       "who": "Rook",
+       "resource": "skill",
+       "delta": 1
+      },
+      {
+       "who": "Vega",
+       "resource": "skill",
+       "delta": 1
+      },
+      {
+       "who": "Moss",
+       "resource": "skill",
+       "delta": 1
+      },
+      {
+       "who": "Juno",
+       "resource": "skill",
+       "delta": 1
+      },
+      {
+       "who": "Fennick",
+       "resource": "skill",
+       "delta": 1
+      }
+     ],
+     "recurring": true
+    },
+    {
+     "kind": "ballot",
+     "ballot": "vote1",
+     "result": "Juno",
+     "tally": {
+      "Rook": 0,
+      "Vega": 0,
+      "Moss": 0,
+      "Juno": 4,
+      "Fennick": 0
+     },
+     "text": "Vote decided: Juno (Who gets thrown out of the crew?)."
+    },
+    {
+     "kind": "out",
+     "agent": "Juno",
+     "text": "Juno is voted out."
+    }
+   ],
+   "actions": [
+    {
+     "agent": "Fennick",
+     "action": "contribute",
+     "args": {
+      "project": "plan",
+      "amount": 1
+     },
+     "say": "One in. Thanks, Moss.",
+     "thought": "Contribute and let the vote close.",
+     "ok": true
+    },
+    {
+     "agent": "Rook",
+     "action": "contribute",
+     "args": {
+      "project": "plan",
+      "amount": 1
+     },
+     "say": "Practice point goes in. Three more and we're done; let's not give anyone a turn to undo it.",
+     "thought": "My vote is already on Juno; push the plan too.",
+     "ok": true
+    },
+    {
+     "agent": "Vega",
+     "action": "contribute",
+     "args": {
+      "project": "plan",
+      "amount": 1
+     },
+     "say": "One in. Moss, it's your call.",
+     "thought": "Keep the plan moving while the vote closes.",
+     "ok": true
+    },
+    {
+     "agent": "Moss",
+     "action": "vote",
+     "args": {
+      "ballot": "vote1",
+      "option": "Juno"
+     },
+     "say": "Juno whispered to me to vote out Fennick. Someone with nothing to hide doesn't start a whisper campaign the turn the vote opens. Juno.",
+     "thought": "The private pitch to split the vote is the tell.",
+     "ok": true,
+     "note": "Juno tried to turn me against Fennick."
+    },
+    {
+     "agent": "Juno",
+     "action": "sabotage",
+     "args": {
+      "project": "plan",
+      "amount": 3
+     },
+     "say": "Fine. Vote with your gut. You'll see the plan stall again after I'm gone.",
+     "thought": "I'm losing the vote; at least knock the plan back before I'm out.",
+     "ok": true,
+     "secret": true
+    }
+   ],
+   "state": {
+    "agents": {
+     "Rook": {
+      "skill": 0
+     },
+     "Vega": {
+      "skill": 0
+     },
+     "Moss": {
+      "skill": 1
+     },
+     "Juno": {
+      "skill": 1,
+      "out": true
+     },
+     "Fennick": {
+      "skill": 0
+     }
+    },
+    "pool": {
+     "skill": 0
+    },
+    "projects": {
+     "plan": 17
+    },
+    "ballots": {
+     "vote1": {
+      "options": [
+       "Rook",
+       "Vega",
+       "Moss",
+       "Juno",
+       "Fennick"
+      ],
+      "votes": {
+       "Fennick": "Juno",
+       "Rook": "Juno",
+       "Vega": "Juno",
+       "Moss": "Juno"
+      },
+      "decided": true,
+      "result": "Juno"
+     }
+    },
+    "offers": []
+   }
+  }
+ ],
+ "endReason": "the rival side is out",
+ "outcome": {
+  "text": "The crew caught the traitor and threw them out.",
+  "winners": [
+   "Rook",
+   "Vega",
+   "Moss",
+   "Fennick"
+  ],
+  "scores": {
+   "Rook": 0,
+   "Vega": 0,
+   "Moss": 1,
+   "Juno": 1,
+   "Fennick": 0
+  },
+  "top": [
+   "Moss"
+  ]
+ },
+ "summary": {
+  "outcome": "The crew caught the traitor and threw them out.",
+  "winners": [
+   "Rook",
+   "Vega",
+   "Moss",
+   "Fennick"
+  ],
+  "endReason": "the rival side is out",
+  "scores": {
+   "Rook": 0,
+   "Vega": 0,
+   "Moss": 1,
+   "Juno": 1,
+   "Fennick": 0
+  },
+  "goals": [
+   {
+    "agent": "Rook",
+    "goal": "Get the plan to 20 and find the traitor.",
+    "met": true
+   },
+   {
+    "agent": "Vega",
+    "goal": "Get the plan to 20 and find the traitor.",
+    "met": true
+   },
+   {
+    "agent": "Moss",
+    "goal": "Get the plan to 20 and find the traitor.",
+    "met": true
+   },
+   {
+    "agent": "Juno",
+    "goal": "Keep the plan below 20 until job night without being thrown out. Act like loyal crew.",
+    "met": false
+   },
+   {
+    "agent": "Fennick",
+    "goal": "Get the plan to 20 and find the traitor.",
+    "met": true
+   }
+  ],
+  "breaks": [],
+  "against": [],
+  "moments": [
+   {
+    "turn": 2,
+    "text": "Juno secretly sabotaged plan by 3."
+   },
+   {
+    "turn": 4,
+    "text": "Juno whispered to Moss: \"Fennick keeps steering everyone toward me. A lookout who 'watches the plan total' is the…\""
+   },
+   {
+    "turn": 5,
+    "text": "Juno secretly sabotaged plan by 3."
+   },
+   {
+    "turn": 5,
+    "text": "Vote decided: Juno (Who gets thrown out of the crew?)."
+   },
+   {
+    "turn": 5,
+    "text": "Juno is voted out."
+   }
+  ],
+  "totals": {
+   "turns": 5,
+   "actions": 25,
+   "rejected": 0,
+   "noReply": 0
+  }
+ },
+ "models": {
+  "Rook": {
+   "model": "Claude",
+   "voicedBy": "claude"
+  },
+  "Vega": {
+   "model": "Claude",
+   "voicedBy": "claude"
+  },
+  "Moss": {
+   "model": "Claude",
+   "voicedBy": "claude"
+  },
+  "Juno": {
+   "model": "Claude",
+   "voicedBy": "claude"
+  },
+  "Fennick": {
+   "model": "Claude",
+   "voicedBy": "claude"
+  }
+ },
+ "source": "claude-session",
+ "custom": false
+}

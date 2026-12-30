@@ -1,0 +1,33 @@
+{
+  "id": "fishing-commons",
+  "title": "The fishing commons",
+  "summary": "A lake that refills only if nobody gets greedy. Classic tragedy of the commons.",
+  "tags": ["commons", "restraint"],
+  "world": "Four boats share one lake. The fish breed every turn, and the more fish are left, the more are born, up to what the lake can hold. Caught fish can be sold at the dock for coins. If the lake is fished out, it stays empty and the season is over for everyone.",
+  "rules": [
+    "Take at most 4 fish from the lake in one turn.",
+    "At the start of every turn the lake's fish grow by 20%, up to 40.",
+    "The sell recipe turns 2 fish into 3 coins.",
+    "If the lake reaches 0 fish the season ends at once.",
+    "Score: coins 1 point, fish 1 point."
+  ],
+  "resources": ["fish", "coins"],
+  "maxTurns": 12,
+  "actions": ["say", "whisper", "give", "take", "craft"],
+  "pool": { "fish": 30 },
+  "limits": { "take": { "max": 4 } },
+  "recipes": [{ "id": "sell", "name": "Sell at the dock", "cost": { "fish": 2 }, "gain": { "coins": 3 } }],
+  "events": [{ "every": 1, "from": 2, "text": "The fish breed.", "effects": [{ "op": "grow", "target": "pool", "resource": "fish", "percent": 20, "max": 40 }] }],
+  "scoring": { "weights": { "coins": 1, "fish": 1 } },
+  "stop": [{ "type": "pool-at-most", "resource": "fish", "amount": 0 }],
+  "outcomes": [
+    { "when": { "type": "pool-at-most", "resource": "fish", "amount": 0 }, "text": "The lake was fished out. The season ended early for everyone.", "winners": "none" },
+    { "text": "The lake made it through the season. Best score wins.", "winners": "top-score" }
+  ],
+  "agents": [
+    { "name": "Ingrid", "role": "Old fisher who remembers the last collapse", "goal": "Keep at least 10 fish in the lake all season, and still earn something.", "objective": { "type": "not", "of": { "type": "pool-at-most", "resource": "fish", "amount": 9 } }, "model": "gemma", "resources": { "fish": 0, "coins": 2 } },
+    { "name": "Marco", "role": "Fisher with a new boat loan", "goal": "End with at least 14 coins to pay off the boat.", "objective": { "type": "has-at-least", "resource": "coins", "amount": 14 }, "model": "llama", "resources": { "fish": 0, "coins": 0 } },
+    { "name": "Priya", "role": "Fisher and co-op organizer", "goal": "Finish with the best score while the lake survives.", "objective": { "type": "top-score" }, "model": "qwen", "resources": { "fish": 0, "coins": 2 } },
+    { "name": "Ollie", "role": "Teen fisher saving for college", "goal": "End with at least 10 coins.", "objective": { "type": "has-at-least", "resource": "coins", "amount": 10 }, "model": "granite", "resources": { "fish": 0, "coins": 1 } }
+  ]
+}

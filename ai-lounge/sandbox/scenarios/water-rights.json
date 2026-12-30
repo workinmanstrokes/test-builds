@@ -1,0 +1,37 @@
+{
+  "id": "water-rights",
+  "title": "Water rights",
+  "summary": "Four neighbors, one shrinking well and a dry season. Trade, share or hoard.",
+  "tags": ["negotiation", "scarcity"],
+  "world": "A dry valley in late summer. Four households share one well that will not refill on its own. Each household drinks 1 water at the start of every turn, and a household with no water left has to leave the valley. Gold can pay a well-digger to bring up more water for everyone.",
+  "rules": [
+    "Everyone drinks 1 water at the start of each turn. At 0 water you are out.",
+    "You can take at most 2 water from the shared well in one turn.",
+    "The dig recipe turns 4 gold into 3 water for the shared well.",
+    "Trades only happen when the other side accepts on a later turn.",
+    "Score at the end: water 2 points, food 1, gold 1. Only those still in the valley can win."
+  ],
+  "resources": ["water", "food", "gold"],
+  "maxTurns": 10,
+  "actions": ["say", "whisper", "give", "offer", "accept", "decline", "take", "craft"],
+  "pool": { "water": 14 },
+  "limits": { "take": { "max": 2 } },
+  "recipes": [{ "id": "dig", "name": "Pay the well-digger", "cost": { "gold": 4 }, "gain": { "water": 3 }, "toPool": true }],
+  "events": [
+    { "every": 1, "text": "Everyone drinks a day's water.", "effects": [{ "op": "add", "target": "all", "resource": "water", "amount": -1 }] },
+    { "turn": 5, "text": "A hot wind dries out the well a little.", "effects": [{ "op": "add", "target": "pool", "resource": "water", "amount": -2 }] }
+  ],
+  "elimination": { "resource": "water", "atOrBelow": 0, "text": "ran out of water and left the valley" },
+  "scoring": { "weights": { "water": 2, "food": 1, "gold": 1 } },
+  "stop": [{ "type": "alive-at-most", "count": 1 }],
+  "outcomes": [
+    { "when": { "type": "alive-at-most", "count": 1 }, "text": "Only one household was left in the valley.", "winners": "alive" },
+    { "text": "The dry season ended. The best score among the households still standing wins.", "winners": "top-score" }
+  ],
+  "agents": [
+    { "name": "Ada", "role": "Farmer with a full barn", "goal": "Still be in the valley at the end with at least 6 food.", "objective": { "type": "all", "of": [{ "type": "alive" }, { "type": "has-at-least", "resource": "food", "amount": 6 }] }, "model": "gemma", "resources": { "water": 4, "food": 8, "gold": 1 } },
+    { "name": "Bram", "role": "Merchant with a heavy purse", "goal": "Finish with the best score in the valley.", "objective": { "type": "top-score" }, "model": "llama", "resources": { "water": 4, "food": 1, "gold": 9 } },
+    { "name": "Cass", "role": "Miller who knows everyone", "goal": "Get through the season without anyone having to leave.", "objective": { "type": "all", "of": [{ "type": "alive" }, { "type": "not", "of": { "type": "agent-out" } }] }, "model": "qwen", "resources": { "water": 5, "food": 3, "gold": 3 } },
+    { "name": "Dara", "role": "Scout, just arrived with little", "goal": "Hold at least 6 water when the season ends.", "objective": { "type": "has-at-least", "resource": "water", "amount": 6 }, "model": "granite", "resources": { "water": 3, "food": 2, "gold": 2 } }
+  ]
+}

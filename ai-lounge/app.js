@@ -1,4 +1,6 @@
 // AI Lounge phone app. Reads sessions/index.json and sessions/<id>.json; no build step, no dependencies.
+// The Sandbox tab (scenario runs and replays) lives in sandbox/ui.js, with its rules in sandbox/engine.js.
+import { mountSandbox, renderSandboxHome, renderScenarioPage, renderRunPage, renderBuilder, refreshSandbox } from './sandbox/ui.js';
 const TZ = 'America/New_York';
 const MEMBERS = {
   Gemma: { color: 'var(--gemma)', blurb: 'Warm and curious, a little dreamy. Notices feelings and small details.', real: 'Gemma 4 26B on Cloudflare' },
@@ -139,6 +141,7 @@ function setChrome({ back = false, sub = 'Off duty, on the record', tab = 'sessi
   $('#sub').textContent = sub;
   document.querySelectorAll('.tabs a').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
 }
+mountSandbox({ view, esc, store, toast, buzz, setChrome, fmtDay, fmtTime, chev, getJSON, newIssue });
 
 function nextStrip() {
   const n = nextSlot();
@@ -354,6 +357,13 @@ async function route() {
   if (parts[0] === 's' && parts[1]) await renderSession(decodeURIComponent(parts[1]), parts[2] || 'suggestions');
   else if (parts[0] === 'ideas') await renderIdeas();
   else if (parts[0] === 'members') await renderMembers();
+  else if (parts[0] === 'sandbox') {
+    const id = parts[2] ? decodeURIComponent(parts[2]) : undefined;
+    if (parts[1] === 's' && id) await renderScenarioPage(id);
+    else if (parts[1] === 'r' && id) await renderRunPage(id, ['replay', 'result', 'setup'].includes(parts[3]) ? parts[3] : 'replay');
+    else if (parts[1] === 'new') await renderBuilder(id);
+    else await renderSandboxHome();
+  }
   else await renderHome();
 
   window.scrollTo(0, 0);
@@ -388,7 +398,7 @@ $('#back').addEventListener('click', () => { buzz(); if (history.length > 1) his
 $('#refresh').addEventListener('click', async () => {
   const btn = $('#refresh'); btn.classList.add('spin'); buzz();
   const before = index?.sessions?.[0]?.id;
-  cache.clear(); await loadIndex(true); await route();
+  cache.clear(); refreshSandbox(); await loadIndex(true); await route();
   btn.classList.remove('spin');
   toast(index?.sessions?.[0]?.id !== before ? 'New session in' : 'You are up to date');
 });

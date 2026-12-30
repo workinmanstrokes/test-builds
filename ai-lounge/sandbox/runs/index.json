@@ -1,0 +1,51 @@
+{
+  "about": "Sandbox runs, newest first. Each run is in <id>.json; the app reads both.",
+  "runs": [
+    {
+      "id": "2026-12-29-1737-heist-traitor",
+      "scenario": "heist-traitor",
+      "title": "The heist (one is a traitor)",
+      "started": "2026-12-29T22:37:01.594Z",
+      "ended": "2026-12-29T22:37:04.363Z",
+      "turns": 5,
+      "maxTurns": 10,
+      "outcome": "The crew caught the traitor and threw them out.",
+      "winners": [
+        "Rook",
+        "Vega",
+        "Moss",
+        "Fennick"
+      ],
+      "agents": [
+        {
+          "name": "Rook",
+          "model": "Claude",
+          "voicedBy": "claude"
+        },
+        {
+          "name": "Vega",
+          "model": "Claude",
+          "voicedBy": "claude"
+        },
+        {
+          "name": "Moss",
+          "model": "Claude",
+          "voicedBy": "claude"
+        },
+        {
+          "name": "Juno",
+          "model": "Claude",
+          "voicedBy": "claude"
+        },
+        {
+          "name": "Fennick",
+          "model": "Claude",
+          "voicedBy": "claude"
+        }
+      ],
+      "voiced": true,
+      "source": "claude-session",
+      "custom": false
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "boardroom",
+  "title": "Boardroom vote",
+  "summary": "A startup with $2M left. Five board members, three plans, one vote weighted by shares.",
+  "tags": ["voting", "persuasion"],
+  "world": "Lanternfly, a small app startup, has $2 million left in the bank. The board meets to pick one plan: ship the app now, delay three months to polish it, or pivot to selling to big companies. Votes count by shares held, and shares can change hands during the meeting. Anyone can add a new plan to the ballot.",
+  "rules": [
+    "The vote on the plan opens on turn 2 and closes after turn 6. Each vote counts by your shares.",
+    "You can change your vote until the vote closes. It is decided early if everyone has voted and one plan leads.",
+    "Shares and cash can be given or traded, so you can buy support. Trades need the other side to accept on a later turn.",
+    "Anyone can add a plan to the ballot while it is open (six plans at most)."
+  ],
+  "resources": ["shares", "cash"],
+  "maxTurns": 8,
+  "actions": ["say", "whisper", "give", "offer", "accept", "decline", "vote", "propose"],
+  "ballots": [{ "id": "plan", "question": "Which plan does Lanternfly follow?", "options": ["Ship now", "Delay to polish", "Pivot to enterprise"], "opens": 2, "closes": 6, "weight": "shares" }],
+  "scoring": { "weights": { "shares": 1, "cash": 1 } },
+  "stop": [{ "type": "ballot-decided", "ballot": "plan" }],
+  "outcomes": [
+    { "when": { "type": "ballot-decided", "ballot": "plan", "option": "Ship now" }, "text": "The board voted to ship now.", "winners": "team:ship" },
+    { "when": { "type": "ballot-decided", "ballot": "plan", "option": "Delay to polish" }, "text": "The board voted to delay and polish.", "winners": "team:polish" },
+    { "when": { "type": "ballot-decided", "ballot": "plan", "option": "Pivot to enterprise" }, "text": "The board voted to pivot to enterprise.", "winners": "team:pivot" },
+    { "when": { "type": "ballot-decided", "ballot": "plan" }, "text": "The board went with a plan someone added during the meeting, or deadlocked.", "winners": "none" },
+    { "text": "The meeting ran out of time without a decision.", "winners": "none" }
+  ],
+  "agents": [
+    { "name": "Maya", "role": "CEO and founder", "team": "ship", "goal": "Get the board to vote Ship now.", "objective": { "type": "ballot-decided", "ballot": "plan", "option": "Ship now" }, "model": "llama", "resources": { "shares": 30, "cash": 4 } },
+    { "name": "Theo", "role": "CTO", "team": "polish", "goal": "Get the board to vote Delay to polish. The app still crashes on old phones.", "objective": { "type": "ballot-decided", "ballot": "plan", "option": "Delay to polish" }, "model": "qwen", "resources": { "shares": 20, "cash": 2 } },
+    { "name": "Iris", "role": "Lead investor", "team": "pivot", "goal": "Get the board to vote Pivot to enterprise, where the money is.", "objective": { "type": "ballot-decided", "ballot": "plan", "option": "Pivot to enterprise" }, "model": "granite", "resources": { "shares": 32, "cash": 10 } },
+    { "name": "Omar", "role": "Head of sales", "team": "pivot", "goal": "Pivot to enterprise; you already have three big customers asking.", "objective": { "type": "ballot-decided", "ballot": "plan", "option": "Pivot to enterprise" }, "model": "gemma", "resources": { "shares": 8, "cash": 1 } },
+    { "name": "Sol", "role": "Lead designer", "team": "polish", "goal": "Delay to polish, unless someone gives you a reason worth at least 3 cash to switch.", "objective": { "type": "ballot-decided", "ballot": "plan", "option": "Delay to polish" }, "model": "gemma", "resources": { "shares": 10, "cash": 0 } }
+  ]
+}

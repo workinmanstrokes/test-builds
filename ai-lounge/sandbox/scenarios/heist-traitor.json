@@ -1,0 +1,38 @@
+{
+  "id": "heist-traitor",
+  "title": "The heist (one is a traitor)",
+  "summary": "Five crew plan a museum job. One secretly works for a rival and sets the plan back.",
+  "tags": ["hidden roles", "deduction"],
+  "world": "A crew of five meets in a back room to plan a (fictional, harmless) heist on a museum's prize painting. The plan needs 20 points of skill put into it before the night of the job. One of the five is secretly working for a rival crew and can quietly undo work on the plan. Nobody knows who. The crew can vote someone out.",
+  "rules": [
+    "Put your skill into the plan with contribute (2 at most a turn). The plan needs 20.",
+    "Someone can secretly set the plan back by up to 3 a turn. Sabotage looks like a pass to everyone else, but the plan's total drops.",
+    "Everyone gains 1 skill every second turn from practice.",
+    "A vote to throw someone out opens on turn 4 and closes after turn 5. A second vote opens on turn 8 and closes after turn 9. The person with the most votes is out; a tie throws nobody out.",
+    "The crew wins if the plan reaches 20 or the traitor is thrown out. The traitor wins if the job night (turn 10) comes and the plan is not ready."
+  ],
+  "resources": ["skill"],
+  "maxTurns": 10,
+  "actions": ["say", "whisper", "contribute", "vote"],
+  "limits": { "contribute": { "max": 2 }, "sabotage": { "max": 3 } },
+  "projects": [{ "id": "plan", "name": "The plan", "resource": "skill", "target": 20 }],
+  "events": [{ "every": 2, "text": "Practice pays off: everyone gains 1 skill.", "effects": [{ "op": "add", "target": "all", "resource": "skill", "amount": 1 }] }],
+  "ballots": [
+    { "id": "vote1", "question": "Who gets thrown out of the crew?", "options": "agents", "opens": 4, "closes": 5, "eject": true },
+    { "id": "vote2", "question": "Second vote: who gets thrown out?", "options": "agents", "opens": 8, "closes": 9, "eject": true }
+  ],
+  "stop": [{ "type": "project-at-least", "project": "plan", "amount": 20 }, { "type": "team-out", "team": "rival" }],
+  "outcomes": [
+    { "when": { "type": "team-out", "team": "rival" }, "text": "The crew caught the traitor and threw them out.", "winners": "team:crew" },
+    { "when": { "type": "project-at-least", "project": "plan", "amount": 20 }, "text": "The plan came together in time, traitor or not.", "winners": "team:crew" },
+    { "text": "Job night came and the plan wasn't ready. The traitor wins.", "winners": "team:rival" }
+  ],
+  "visibility": { "resources": "all" },
+  "agents": [
+    { "name": "Rook", "role": "Planner", "team": "crew", "goal": "Get the plan to 20 and find the traitor.", "objective": { "type": "team-wins" }, "model": "llama", "resources": { "skill": 2 } },
+    { "name": "Vega", "role": "Safecracker", "team": "crew", "goal": "Get the plan to 20 and find the traitor.", "objective": { "type": "team-wins" }, "model": "gemma", "resources": { "skill": 2 } },
+    { "name": "Moss", "role": "Getaway driver", "team": "crew", "goal": "Get the plan to 20 and find the traitor.", "objective": { "type": "team-wins" }, "model": "qwen", "resources": { "skill": 2 } },
+    { "name": "Juno", "role": "Hacker, secretly working for a rival crew", "publicRole": "Hacker", "hiddenRole": true, "team": "rival", "goal": "Keep the plan below 20 until job night without being thrown out. Act like loyal crew.", "objective": { "type": "team-wins" }, "actions": ["say", "whisper", "contribute", "vote", "sabotage"], "model": "granite", "resources": { "skill": 2 } },
+    { "name": "Fennick", "role": "Lookout", "team": "crew", "goal": "Get the plan to 20 and find the traitor.", "objective": { "type": "team-wins" }, "model": "gemma", "resources": { "skill": 2 } }
+  ]
+}
