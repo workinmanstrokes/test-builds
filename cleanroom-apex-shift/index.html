@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Apex Shift</title>
+  <link rel="stylesheet" href="mobile.css" />
+</head>
+<body>
+  <div id="boot-splash" class="boot-splash">
+    <div class="splash-card">
+      <div class="splash-emblem">AS</div>
+      <div class="splash-title">APEX SHIFT</div>
+      <div class="splash-sub">Loading Garage &amp; Dyno Telemetry…</div>
+      <div class="splash-bar"><div class="splash-fill"></div></div>
+    </div>
+  </div>
+
+  <div id="app" class="app-shell">
+    <header class="top-bar">
+      <div class="brand-row">
+        <div class="brand-left">
+          <div class="emblem-badge">AS</div>
+          <div class="title-group">
+            <h1 class="app-title">Apex Shift</h1>
+            <p id="hdr-car-subtitle" class="app-sub">T1 · Vortex GT-4 · FWD</p>
+          </div>
+        </div>
+        <div class="pill-row">
+          <span class="stat-pill tabular"><span id="hdr-pp">PP 206</span> · <span id="hdr-ep" class="pill-green">+32 EP</span></span>
+          <span class="stat-pill tabular">Cash: <span id="hdr-cash" class="pill-amber">$18,500</span></span>
+          <span class="stat-pill tabular"><span id="hdr-record">0W-0L</span></span>
+          <button id="btn-audio" type="button" class="btn-chip">Audio: ON</button>
+          <button id="btn-haptics" type="button" class="btn-chip">Haptics: ON</button>
+          <button id="btn-reset-save" type="button" class="btn-chip">Reset</button>
+        </div>
+      </div>
+      <nav class="nav-strip" aria-label="Game modes">
+        <button data-tab="showroom" class="nav-tab is-active" type="button">Showroom</button>
+        <button data-tab="upgrades" class="nav-tab" type="button">Upgrades</button>
+        <button data-tab="dyno" class="nav-tab" type="button">Dyno Bench</button>
+        <button data-tab="race" class="nav-tab" type="button">Race Strip</button>
+      </nav>
+    </header>
+
+    <section id="panel-showroom" class="panel">
+      <div class="studio-grid">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-sub">Studio Turntable (Drag to Rotate)</span>
+            <div class="cam-row">
+              <button data-cam="profile" class="cam-btn" type="button">Profile</button>
+              <button data-cam="studio" class="cam-btn" type="button">3/4 Studio</button>
+              <button data-cam="rear" class="cam-btn" type="button">Aero Rear</button>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="showroom-canvas" class="showroom-canvas"></canvas>
+          </div>
+          <div class="metrics-4">
+            <div class="metric-box"><div class="metric-lbl">Peak Power</div><div id="stat-hp" class="metric-val tabular">-- HP</div></div>
+            <div class="metric-box"><div class="metric-lbl">Peak Torque</div><div id="stat-tq" class="metric-val tabular">-- Nm</div></div>
+            <div class="metric-box"><div class="metric-lbl">Curb Weight</div><div id="stat-wt" class="metric-val tabular">-- kg</div></div>
+            <div class="metric-box"><div class="metric-lbl">Tire Grip</div><div id="stat-grip" class="metric-val tabular">-- μ</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Finish Studio</h2>
+          <div class="swatch-group"><div class="card-sub">Metallic Body Coat</div><div id="swatches-paint" class="swatch-row"></div></div>
+          <div class="swatch-group"><div class="card-sub">Forged Rim Alloy</div><div id="swatches-rim" class="swatch-row"></div></div>
+          <div class="swatch-group"><div class="card-sub">Brake Calipers</div><div id="swatches-caliper" class="swatch-row"></div></div>
+          <button id="btn-go-upgrades" type="button" class="btn-secondary">Open Upgrades Bay</button>
+          <button id="btn-go-race" type="button" class="btn-primary">Go to Race Strip</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Dealership &amp; Garage Roster (Tiers 1–5)</h2>
+          <span class="card-sub">Auto-saved offline</span>
+        </div>
+        <div id="car-roster-grid" class="roster-grid"></div>
+      </div>
+    </section>
+
+    <section id="panel-upgrades" class="panel is-hidden">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Performance Upgrades Bay</h2>
+            <p class="card-sub">Install Stage 1–5 parts to raise PP, cut weight, boost grip, and speed up shifts.</p>
+          </div>
+          <span id="upg-summary" class="badge-tag tabular"></span>
+        </div>
+      </div>
+      <div id="upgrades-grid" class="upg-grid"></div>
+    </section>
+
+    <section id="panel-dyno" class="panel is-hidden">
+      <div class="dyno-grid">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Tuning Bench</h2>
+            <button id="btn-tune-reset" type="button" class="btn-ghost">Reset Stock</button>
+          </div>
+          <div class="tune-group">
+            <div class="tune-head"><span>Nitrous Mix (Power vs Duration)</span><span id="tune-n2o-val" class="pill-amber tabular">--</span></div>
+            <input id="slider-n2o" type="range" min="0" max="100" value="50" class="tune-range" />
+          </div>
+          <div class="tune-group">
+            <div class="tune-head"><span>Final Drive Ratio</span><span id="tune-fd-val" class="pill-sky tabular">--</span></div>
+            <input id="slider-fd" type="range" min="220" max="500" value="392" class="tune-range" />
+          </div>
+          <div class="tune-group">
+            <div class="tune-head"><span>Tire Pressure (PSI)</span><span id="tune-psi-val" class="pill-green tabular">--</span></div>
+            <input id="slider-psi" type="range" min="14" max="52" value="28" class="tune-range" />
+          </div>
+          <button id="btn-run-dyno" type="button" class="btn-primary">Run Dyno Simulation</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Torque (Amber) &amp; Power (Sky) Curve</h2>
+            <span class="card-sub">Live Telemetry</span>
+          </div>
+          <div class="canvas-wrap"><canvas id="dyno-canvas" class="dyno-canvas"></canvas></div>
+          <div class="metrics-5">
+            <div class="metric-box"><div class="metric-lbl">0–60 mph</div><div id="dyno-060" class="metric-val tabular">--</div></div>
+            <div class="metric-box"><div class="metric-lbl">1/4 Mile ET</div><div id="dyno-q-et" class="metric-val tabular">--</div></div>
+            <div class="metric-box"><div class="metric-lbl">1/4 Trap</div><div id="dyno-q-mph" class="metric-val tabular">--</div></div>
+            <div class="metric-box"><div class="metric-lbl">1/2 Mile ET</div><div id="dyno-h-et" class="metric-val tabular">--</div></div>
+            <div class="metric-box"><div class="metric-lbl">1/2 Trap</div><div id="dyno-h-mph" class="metric-val tabular">--</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-race" class="panel is-hidden">
+      <div id="race-lobby" class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Street &amp; Crew Events</h2>
+            <p class="card-sub">Pick a Regulation, Ladder, or Crew Boss race to enter the strip.</p>
+          </div>
+          <span id="race-selected-info" class="pill-amber badge-tag"></span>
+        </div>
+        <div id="events-grid" class="events-grid"></div>
+      </div>
+
+      <div id="race-arena" class="strip-panel is-hidden">
+        <div class="strip-head">
+          <div>
+            <strong id="strip-event-title">Harbor Docks Qualifier</strong>
+            <span id="strip-distance-badge" class="stat-pill">1/4 MILE</span>
+          </div>
+          <div class="pill-row">
+            <span class="tabular">Elapsed: <strong id="strip-timer">0.000s</strong></span>
+            <button id="btn-abort-race" type="button" class="btn-ghost">Exit Strip</button>
+          </div>
+        </div>
+
+        <div class="minimap-wrap">
+          <div class="minimap-meta tabular">
+            <span>Start (0m)</span>
+            <span id="strip-gap-readout">Staged on Line</span>
+            <span id="strip-finish-label">Finish (402m)</span>
+          </div>
+          <div class="minimap-track">
+            <div id="minimap-rival" class="minimap-rival" style="width:0%"></div>
+            <div id="minimap-player" class="minimap-player" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="strip-stage">
+          <div class="canvas-wrap">
+            <canvas id="strip-canvas" class="strip-canvas"></canvas>
+            <div id="strip-callout" class="strip-callout is-hidden"></div>
+          </div>
+
+          <div class="tach-card">
+            <div class="card-head">
+              <span class="card-sub">Tachometer</span>
+              <span id="hud-grip-badge" class="stat-pill">GRIP OK</span>
+            </div>
+            <canvas id="tach-canvas" class="tach-canvas"></canvas>
+            <div class="hud-3">
+              <div class="metric-box"><div class="metric-lbl">Speed</div><div id="hud-mph" class="metric-val tabular">0 MPH</div></div>
+              <div class="metric-box"><div class="metric-lbl">Gear</div><div id="hud-gear" class="metric-val tabular">N</div></div>
+              <div class="metric-box"><div class="metric-lbl">N2O</div><div id="hud-n2o-pct" class="metric-val tabular">100%</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pedal-grid">
+          <button id="btn-gas" type="button" class="btn-action btn-primary">HOLD GAS / LAUNCH</button>
+          <button id="btn-shift-down" type="button" class="btn-action btn-secondary">SHIFT -</button>
+          <button id="btn-shift-up" type="button" class="btn-action btn-emerald">SHIFT +</button>
+          <button id="btn-n2o" type="button" class="btn-action btn-sky">FIRE N2O</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="timeslip-modal" class="modal-backdrop is-hidden">
+      <div class="modal-sheet">
+        <div class="slip-head">
+          <h2 id="slip-outcome" class="card-title">VICTORY!</h2>
+          <span id="slip-reward" class="pill-amber tabular">+$4,200</span>
+        </div>
+        <div class="slip-grid">
+          <div class="slip-row-lbl">Metric</div>
+          <div class="slip-you">You</div>
+          <div class="slip-rival">Rival</div>
+          <div class="slip-row-lbl">Elapsed Time</div>
+          <div id="slip-p-et" class="tabular">--</div>
+          <div id="slip-r-et" class="tabular">--</div>
+          <div class="slip-row-lbl">Trap Speed</div>
+          <div id="slip-p-mph" class="tabular">--</div>
+          <div id="slip-r-mph" class="tabular">--</div>
+          <div class="slip-row-lbl">0–60 mph</div>
+          <div id="slip-p-060" class="tabular">--</div>
+          <div id="slip-r-060" class="tabular">--</div>
+          <div class="slip-row-lbl">Launch</div>
+          <div id="slip-p-launch">--</div>
+          <div>Auto</div>
+          <div class="slip-row-lbl">Perfect Shifts</div>
+          <div id="slip-p-shifts" class="tabular">--</div>
+          <div>--</div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-rematch" type="button" class="btn-primary">Rematch</button>
+          <button id="btn-slip-garage" type="button" class="btn-secondary">Back to Garage</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="reset-modal" class="modal-backdrop is-hidden">
+      <div class="modal-sheet">
+        <div class="slip-head">
+          <h2 class="card-title">Reset Career Save?</h2>
+        </div>
+        <p class="card-sub">This clears your cars, cash, upgrades, and boss wins back to a fresh Tier 1 starter garage.</p>
+        <div class="modal-actions">
+          <button id="btn-reset-cancel" type="button" class="btn-secondary">Cancel</button>
+          <button id="btn-reset-confirm" type="button" class="btn-action btn-danger">Reset Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="app.js"></script>
+</body>
+</html>
