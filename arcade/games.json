@@ -7,7 +7,7 @@
    "title": "Neon Harvest Survivors",
    "kind": "game",
    "genre": "Survivors / Roguelite",
-   "desc": "Drag to move, your blaster auto-fires. Harvest XP gems, pick 1-of-3 upgrades, merge into evolutions, survive 3 minutes and kill the Harvest Warden.",
+   "desc": "v3: canvas-drawn neon swarm, telegraphed dashes, elite affixes, synergy drafts, adaptive music. Drag to move, auto-fire, evolve weapons, survive 3 minutes and kill the Harvest Warden.",
    "icon": "\ud83c\udf0c",
    "art": null,
    "artPos": null,
