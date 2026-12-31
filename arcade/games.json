@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-31",
- "count": 57,
+ "generated": "2026-12-31T05:58:00-05:00",
+ "count": 58,
  "games": [
   {
    "id": "neon-harvest-survivors",
@@ -912,6 +912,22 @@
    "repo": null,
    "added": "2026-12-28",
    "updated": "2026-12-28",
+   "isNew": true
+  },
+  {
+   "id": "ww1-trench-warfare",
+   "title": "Trenchline 1917",
+   "kind": "game",
+   "genre": "Shooter",
+   "desc": "Top-down WWI trench warfare: twin-stick combat through trench networks, capture and defend positions, manage ammo, morale and supplies across a 6-mission campaign with upgrades.",
+   "icon": "\ud83e\ude96",
+   "art": null,
+   "artPos": null,
+   "play": "../ww1-trench-warfare/",
+   "apk": null,
+   "repo": null,
+   "added": "2026-12-31",
+   "updated": "2026-12-31",
    "isNew": true
   }
  ]
