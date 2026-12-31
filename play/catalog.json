@@ -1,0 +1,1951 @@
+{
+ "generated": "2026-12-31",
+ "repoCount": 75,
+ "accounts": [
+  "Scofather",
+  "workinmanstrokes"
+ ],
+ "entries": [
+  {
+   "id": "plus-one-aura",
+   "title": "+1 Aura: Tap to Ascend",
+   "kind": "game",
+   "genre": "Idle clicker",
+   "desc": "Hyper-casual tap grinder. Stack aura, unlock tiers and ascend.",
+   "play": "../plus-one-aura/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/PlusOneAura.apk?v=20261111",
+   "icon": "../plus-one-aura/icon-512.png",
+   "art": "../arcade/art/plus-one-aura.jpg",
+   "updated": "2026-12-01",
+   "added": "2026-10-15",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/plus-one-aura"
+   ],
+   "private": true,
+   "cover": "covers/plus-one-aura.jpg"
+  },
+  {
+   "id": "nhl94-remake",
+   "title": "94 Ice Legends",
+   "kind": "game",
+   "genre": "Sports",
+   "desc": "Retro arcade hockey with big hits, one-timers and fast breaks.",
+   "play": "../nhl94-remake/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/IceLegends94-debug.apk?v=20261115",
+   "icon": "../nhl94-remake/icon-512.png",
+   "art": "../arcade/art/nhl94-remake.jpg",
+   "updated": "2026-11-15",
+   "added": "2026-11-06",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/NHL94-Remake"
+   ],
+   "private": false,
+   "cover": "covers/nhl94-remake.jpg"
+  },
+  {
+   "id": "cleanroom-abyssal-rift",
+   "updated": null,
+   "added": null,
+   "art": null,
+   "icon": null,
+   "apk": "https://github.com/Scofather/cleanroom-mobile-arcade/raw/main/apks/AbyssalRift-v1.9.0-release.apk",
+   "title": "Abyssal Rift: Immortal",
+   "kind": "game",
+   "genre": "Action RPG",
+   "play": "../cleanroom-abyssal-rift/",
+   "desc": "Isometric action RPG with three hero classes, skill cooldowns, slotted gems, legendary gear and scaling rift tiers.",
+   "orient": "portrait",
+   "repos": [
+    "Scofather/cleanroom-mobile-arcade"
+   ],
+   "private": false,
+   "cover": "covers/cleanroom-abyssal-rift.jpg"
+  },
+  {
+   "id": "aerial-combat-sim",
+   "title": "Aerial Combat Sim",
+   "kind": "game",
+   "genre": "Flight Sim",
+   "desc": "Archipelago Flight Sandbox: 3D flight physics sandbox — 5 aircraft, runway/carrier/mountain takeoffs and landings, sky rings, challenges, ghost replays, live gravity/wind/weather. Touch stick + throttle, portrait or landscape.",
+   "play": "../aerial-combat-sim/",
+   "apk": null,
+   "icon": "../aerial-combat-sim/icons/icon.svg",
+   "art": null,
+   "updated": "2026-12-21",
+   "added": "2026-12-21",
+   "orient": "landscape",
+   "repos": [
+    "Scofather/aerial-combat-sim"
+   ],
+   "private": false,
+   "cover": "covers/aerial-combat-sim.jpg"
+  },
+  {
+   "id": "aether-surge",
+   "title": "Aether Surge",
+   "kind": "game",
+   "genre": "Survivor RPG",
+   "desc": "8-minute neon survivor run: dodge swarms, pick 1 of 3 upgrades as you level, evolve maxed weapon+passive pairs, and destroy or outlast the Rift Sentinel from 7:00. Unlock journal tracks your weapons and evolutions.",
+   "play": "../aether-surge/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/AetherSurge-latest.apk?v=20261111",
+   "icon": "../aether-surge/icon-512.png",
+   "art": "../arcade/art/aether-surge.jpg",
+   "updated": "2026-12-21",
+   "added": "2026-10-06",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/aether-surge"
+   ],
+   "private": true,
+   "cover": "covers/aether-surge.jpg"
+  },
+  {
+   "id": "aether-surge-darkrift",
+   "title": "Aether Surge: Dark Rift",
+   "kind": "game",
+   "genre": null,
+   "desc": "Preview of the Dark Rift update: new rift zone, enemies and loot.",
+   "play": "../aether-surge-darkrift/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/AetherSurge-darkrift.apk?v=20261030",
+   "icon": "../aether-surge-darkrift/icon-512.png",
+   "art": "../arcade/art/aether-surge-darkrift.jpg",
+   "updated": "2026-10-24",
+   "added": "2026-10-24",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/aether-surge"
+   ],
+   "private": true,
+   "cover": "covers/aether-surge-darkrift.jpg"
+  },
+  {
+   "id": "ai-chatbot-lab",
+   "title": "AI Chatbot Lab",
+   "kind": "app",
+   "genre": "AI / Education",
+   "desc": "Compare a keyword rule-based bot against a language model side by side and learn how chatbots work.",
+   "play": "../ai-chatbot-lab/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-20",
+   "added": "2026-12-20",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/ai-chatbot-lab.jpg"
+  },
+  {
+   "id": "ai-lounge",
+   "updated": null,
+   "added": null,
+   "art": null,
+   "icon": "../ai-lounge/icons/icon-192.png",
+   "apk": null,
+   "title": "AI Lounge",
+   "kind": "app",
+   "genre": "AI",
+   "play": "../ai-lounge/",
+   "desc": "AI members meet seven times a day to argue about the news, vote, pitch ideas and run scenarios in the Sandbox.",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/ai-lounge"
+   ],
+   "private": true,
+   "cover": "covers/ai-lounge.jpg"
+  },
+  {
+   "id": "cleanroom-apex-shift",
+   "updated": null,
+   "added": null,
+   "art": null,
+   "icon": null,
+   "apk": "https://github.com/Scofather/cleanroom-mobile-arcade/raw/main/apks/ApexShift-v1.9.0-release.apk",
+   "title": "Apex Shift: Street Drag",
+   "kind": "game",
+   "genre": "Racing",
+   "play": "../cleanroom-apex-shift/",
+   "desc": "Quarter and half-mile street drags with launch control, shift zones, nitrous, garage upgrades, dyno tuning and boss racers.",
+   "orient": "portrait",
+   "repos": [
+    "Scofather/cleanroom-mobile-arcade"
+   ],
+   "private": false,
+   "cover": "covers/cleanroom-apex-shift.jpg"
+  },
+  {
+   "id": "artifacts-shelf",
+   "updated": null,
+   "added": null,
+   "art": null,
+   "icon": null,
+   "apk": null,
+   "title": "Artifacts Shelf",
+   "kind": "app",
+   "genre": "Pages",
+   "play": "https://workinmanstrokes.github.io/artifacts/",
+   "desc": "Pages published from Claude artifacts: launch guides, privacy pages, Prism Grade and early game builds.",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/artifacts"
+   ],
+   "private": false,
+   "cover": null
+  },
+  {
+   "id": "ashen-saga-web",
+   "title": "Ashen Saga",
+   "kind": "game",
+   "genre": "RPG",
+   "desc": "Viking RPG, Act I — Skardvik, Norway 900 AD. The fjord froze a month early and the dead walk in daylight.",
+   "play": "../ashen-saga-web/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-20",
+   "added": "2026-12-20",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/ashen-saga"
+   ],
+   "private": false,
+   "cover": "covers/ashen-saga-web.jpg"
+  },
+  {
+   "id": "big-win-dynasty",
+   "title": "Big Win Dynasty",
+   "kind": "game",
+   "genre": "Sports GM",
+   "desc": "4-sport arcade GM card sim: football, basketball, baseball and hockey lineups, coins and upgrades. Scofather build, phone-friendly touch UI.",
+   "play": "https://scofather.github.io/big-win-dynasty/",
+   "apk": "https://github.com/Scofather/big-win-dynasty/raw/gh-pages/BigWinDynasty-S25Ultra.apk",
+   "icon": "https://scofather.github.io/big-win-dynasty/icon-192.png",
+   "art": null,
+   "updated": "2026-12-27",
+   "added": "2026-12-27",
+   "orient": "portrait",
+   "repos": [
+    "Scofather/big-win-dynasty"
+   ],
+   "private": false,
+   "cover": "covers/big-win-dynasty.jpg"
+  },
+  {
+   "id": "cleanroom-blokemons",
+   "updated": null,
+   "added": null,
+   "art": null,
+   "icon": null,
+   "apk": "https://github.com/Scofather/cleanroom-mobile-arcade/raw/main/apks/Blokemons-v1.9.0-release.apk",
+   "title": "Blokemons",
+   "kind": "game",
+   "genre": "Creature catcher",
+   "play": "../cleanroom-blokemons/",
+   "desc": "Street-map creature catcher: explore four city districts, catch and evolve 13 illustrated species and build your squad. Fully offline.",
+   "orient": "portrait",
+   "repos": [
+    "Scofather/cleanroom-mobile-arcade"
+   ],
+   "private": false,
+   "cover": "covers/cleanroom-blokemons.jpg"
+  },
+  {
+   "id": "brainrot-tactical-aura-rush-tester-fix-update",
+   "title": "Brainrot Tactical Aura Rush Tester Fix Update",
+   "kind": "game",
+   "genre": null,
+   "desc": "Fresh from the DowntownDiddlerrr workshop.",
+   "play": "../brainrot-tactical-aura-rush-tester-fix-update/",
+   "apk": null,
+   "icon": null,
+   "art": "../arcade/art/brainrot-tactical-aura-rush-tester-fix-update.jpg",
+   "updated": "2026-11-27",
+   "added": "2026-11-20",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/brainrot-tactical-aura-rush-tester-fix-update"
+   ],
+   "private": false,
+   "cover": "covers/brainrot-tactical-aura-rush-tester-fix-update.jpg"
+  },
+  {
+   "id": "brainrot-aura-rush",
+   "title": "Brainrot: Tactical Aura Rush",
+   "kind": "game",
+   "genre": "Action runner",
+   "desc": "Third-person aura runner with armored bosses and power-ups.",
+   "play": "../brainrot-aura-rush/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/BrainrotAuraRush.apk?v=20261111",
+   "icon": "../brainrot-aura-rush/icon-512.png",
+   "art": "../arcade/art/brainrot-aura-rush.jpg",
+   "updated": "2026-11-29",
+   "added": "2026-10-17",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/brainrot-aura-rush",
+    "Scofather/desktop-tutorial"
+   ],
+   "private": true,
+   "cover": "covers/brainrot-aura-rush.jpg"
+  },
+  {
+   "id": "bronze-and-blood",
+   "title": "Bronze & Blood",
+   "kind": "game",
+   "genre": "Real-time strategy",
+   "desc": "Hold your city together as the Bronze Age collapses.",
+   "play": "../bronze-and-blood/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/BronzeAndBlood.apk?v=20261116",
+   "icon": "../bronze-and-blood/icon-512.png",
+   "art": "../arcade/art/bronze-and-blood.jpg",
+   "updated": "2026-11-23",
+   "added": "2026-11-15",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/bronze-and-blood",
+    "Scofather/bronze-and-blood"
+   ],
+   "private": true,
+   "cover": "covers/bronze-and-blood.jpg"
+  },
+  {
+   "id": "card-centering-calculator",
+   "title": "Card Centering Calculator",
+   "kind": "app",
+   "genre": "Collectibles",
+   "desc": "Enter front (and optional back) border widths to get centering ratios and the PSA/BGS/SGC/CGC grade ceiling centering alone allows.",
+   "play": "../card-centering-calculator/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-28",
+   "added": "2026-12-28",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/card-centering-calculator.jpg"
+  },
+  {
+   "id": "card-scanner",
+   "title": "Card Scanner",
+   "kind": "app",
+   "genre": "Collectibles",
+   "desc": "Scan sports cards, pre-grade corners, edges and centering, and check comps.",
+   "play": "../card-scanner/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/CardScanner.apk?v=20261115",
+   "icon": "../card-scanner/icon-512.png",
+   "art": "../arcade/art/card-scanner.jpg",
+   "updated": "2026-11-26",
+   "added": "2026-10-13",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/card-scanner"
+   ],
+   "private": true,
+   "cover": "covers/card-scanner.jpg"
+  },
+  {
+   "id": "cleanroom-card-vault",
+   "updated": null,
+   "added": null,
+   "art": null,
+   "icon": null,
+   "apk": "https://github.com/Scofather/cleanroom-mobile-arcade/raw/main/apks/CardVaultScanner-v1.1.0-release.apk",
+   "title": "Card Vault Scanner",
+   "kind": "app",
+   "genre": "Collectibles",
+   "play": null,
+   "desc": "Cleanroom card collection scanner. Android only.",
+   "orient": "portrait",
+   "repos": [
+    "Scofather/cleanroom-mobile-arcade"
+   ],
+   "private": false,
+   "cover": null
+  },
+  {
+   "id": "classic-arcade",
+   "updated": null,
+   "added": null,
+   "art": null,
+   "icon": null,
+   "apk": null,
+   "title": "Classic Arcade",
+   "kind": "app",
+   "genre": "Launcher",
+   "play": "../arcade/",
+   "desc": "The original Diddlerrr Arcade launcher, kept as it was.",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/test-builds"
+   ],
+   "private": false,
+   "cover": "covers/classic-arcade.jpg"
+  },
+  {
+   "id": "comanche-rpg",
+   "updated": null,
+   "added": null,
+   "art": null,
+   "icon": "../comanche-rpg/icon-192.png",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/ComancheRPG.apk?v=20261114",
+   "title": "Comanche RPG",
+   "kind": "game",
+   "genre": "Action RPG",
+   "play": null,
+   "desc": "Trail of the Stolen Herd: track the rustlers into the mesas at dusk, fight two waves of outlaws and face the Apache rival. Godot, built for the S25 Ultra.",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/comanche-rpg"
+   ],
+   "private": true,
+   "cover": null
+  },
+  {
+   "id": "deep-charge",
+   "title": "Deep Charge",
+   "kind": "game",
+   "genre": "Puzzle",
+   "desc": "Mining swap-and-blast puzzle: drag ore crates sideways to line up three and blow them before the rising stack hits the hazard line. Chains, cave-in slabs, a detonator, 24 jobs across 4 mines, endless Deep Shift and a 2-minute Blast Clock. Portrait, one thumb, works offline.",
+   "play": "../deep-charge/",
+   "apk": null,
+   "icon": "../deep-charge/icons/icon-192.png",
+   "art": null,
+   "updated": "2026-12-26",
+   "added": "2026-12-26",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/deep-charge.jpg"
+  },
+  {
+   "id": "diddler-deals-listing-tool",
+   "title": "Diddler Deals Listing Tool",
+   "kind": "app",
+   "genre": "Resale",
+   "desc": "Build a searchable listing title, work the photo-order checklist, anchor price from sold comps, and track relist dates. Saves on your device; nothing publishes from here.",
+   "play": "../diddler-deals-listing-tool/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-28",
+   "added": "2026-12-28",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/diddler-deals-listing-tool.jpg"
+  },
+  {
+   "id": "dirttrack",
+   "title": "DirtTrack",
+   "kind": "app",
+   "genre": "Pricing",
+   "desc": "Bulk topsoil price and stock tracker.",
+   "play": "../dirttrack/",
+   "apk": null,
+   "icon": "../dirttrack/icons/icon-512.png",
+   "art": "../arcade/art/dirttrack.jpg",
+   "updated": "2026-11-27",
+   "added": "2026-10-24",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/dirttrack"
+   ],
+   "private": true,
+   "cover": "covers/dirttrack.jpg"
+  },
+  {
+   "id": "dust-and-lead",
+   "title": "Dust & Lead",
+   "kind": "game",
+   "genre": "Shooter",
+   "desc": "Western tap shooter: six-shooter rhythm, 30-second wanted-poster showdowns with a new rule each round, 5 bounties and 5 undead bosses up to the Pale Rider, quick-draw duels, Gunsmith upgrades, Standoff and Daily Bounty. Portrait, one thumb, works offline.",
+   "play": "../dust-and-lead/",
+   "apk": null,
+   "icon": "../dust-and-lead/icons/icon-192.png",
+   "art": null,
+   "updated": "2026-12-21",
+   "added": "2026-12-21",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/dust-and-lead.jpg"
+  },
+  {
+   "id": "sunken-spire",
+   "title": "Echoes of the Sunken Spire",
+   "kind": "game",
+   "genre": "Roguelite",
+   "desc": "Portrait turn-based roguelite. Dive the drowned tower floor by floor.",
+   "play": "../sunken-spire/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/SunkenSpire-rift.apk?v=20261111",
+   "icon": "../sunken-spire/icons/icon-512.png",
+   "art": "../arcade/art/sunken-spire.jpg",
+   "updated": "2026-11-29",
+   "added": "2026-10-24",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/sunken-spire"
+   ],
+   "private": true,
+   "cover": "covers/sunken-spire.jpg"
+  },
+  {
+   "id": "filterfit",
+   "title": "Filterfit",
+   "kind": "game",
+   "genre": null,
+   "desc": "Fresh from the DowntownDiddlerrr workshop.",
+   "play": "../filterfit/",
+   "apk": null,
+   "icon": null,
+   "art": "../arcade/art/filterfit.jpg",
+   "updated": "2026-11-25",
+   "added": "2026-11-20",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/filterfit"
+   ],
+   "private": false,
+   "cover": "covers/filterfit.jpg"
+  },
+  {
+   "id": "final-cast",
+   "title": "Final Cast",
+   "kind": "game",
+   "genre": "Fishing",
+   "desc": "Pixel-art idle fishing. Your line fishes for you until the big one bites.",
+   "play": "../final-cast/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/FinalCast-M2.apk?v=20261111",
+   "icon": "../final-cast/icons/icon-512.png",
+   "art": "../arcade/art/final-cast.jpg",
+   "updated": "2026-12-02",
+   "added": "2026-10-26",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/final-cast"
+   ],
+   "private": true,
+   "cover": "covers/final-cast.jpg"
+  },
+  {
+   "id": "final-cast-v0-2",
+   "updated": null,
+   "added": null,
+   "art": null,
+   "icon": "../final-cast-v0-2/icon.svg",
+   "apk": null,
+   "title": "Final Cast v0.2",
+   "kind": "game",
+   "genre": "Fishing",
+   "play": "../final-cast-v0-2/",
+   "desc": "The tuned update to Final Cast: your line fishes for you, and when something big bites you take the rod and fight it by hand.",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/final-cast-v0-2"
+   ],
+   "private": false,
+   "cover": "covers/final-cast-v0-2.jpg"
+  },
+  {
+   "id": "fishing-almanac",
+   "title": "Fishing Almanac",
+   "kind": "app",
+   "genre": "Outdoors",
+   "desc": "Solunar tables, stream gauges, lake depth maps and fishing reports.",
+   "play": "../fishing-almanac/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/FishingAlmanac.apk?v=20261111",
+   "icon": "../fishing-almanac/icons/icon-512.png",
+   "art": "../arcade/art/fishing-almanac.jpg",
+   "updated": "2026-11-25",
+   "added": "2026-10-17",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/fishing-almanac"
+   ],
+   "private": true,
+   "cover": "covers/fishing-almanac.jpg"
+  },
+  {
+   "id": "head-ang-ers-n-eather",
+   "title": "Head Ang Ers N Eather",
+   "kind": "game",
+   "genre": null,
+   "desc": "SumthinGood",
+   "play": "../head-ang-ers-n-eather/",
+   "apk": null,
+   "icon": null,
+   "art": "../arcade/art/head-ang-ers-n-eather.jpg",
+   "updated": "2026-11-15",
+   "added": "2026-11-15",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/head-ang-ers-n-eather.jpg"
+  },
+  {
+   "id": "helios-tether",
+   "title": "Helios Tether",
+   "kind": "game",
+   "genre": "Arena Roguelite",
+   "desc": "Tactical dual-body plasma tether arena roguelite: whip the Helios Core, surf thermal overclock, clear waves. Scofather build, landscape arena; keyboard/mouse-first, touch unproven.",
+   "play": "https://scofather.github.io/helios-tether/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-27",
+   "added": "2026-12-27",
+   "orient": "portrait",
+   "repos": [
+    "Scofather/helios-tether"
+   ],
+   "private": false,
+   "cover": "covers/helios-tether.jpg"
+  },
+  {
+   "id": "hunterduel",
+   "title": "Hunter Duel",
+   "kind": "game",
+   "genre": "Marksman",
+   "desc": "Precision foam-dart duels against plush wild animals.",
+   "play": "../hunterduel/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/HunterDuel-test.apk?v=20261030",
+   "icon": "../hunterduel/icons/icon-512.png",
+   "art": null,
+   "updated": "2026-11-29",
+   "added": "2026-10-26",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/hunterduel"
+   ],
+   "private": true,
+   "cover": "covers/hunterduel.jpg"
+  },
+  {
+   "id": "hydraulic-press",
+   "title": "Hydraulic Press & Foundry",
+   "kind": "game",
+   "genre": "Idle",
+   "desc": "Run the press and foundry: take orders, crush scrap into ingots, watch the stress gauge, deliver for cash.",
+   "play": "../hydraulic-press/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-20",
+   "added": "2026-12-20",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/hydraulic-press-foundry"
+   ],
+   "private": false,
+   "cover": "covers/hydraulic-press.jpg"
+  },
+  {
+   "id": "leonida-field-guide",
+   "title": "Leonida Field Guide",
+   "kind": "app",
+   "genre": "Guide",
+   "desc": "Chapter-by-chapter GTA VI campaign navigator: walkthrough, missables, and Point of No Return radar with progress tracking.",
+   "play": "../leonida-field-guide.html",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-20",
+   "added": "2026-12-20",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/leonida-field-guide.html",
+    "Scofather/leonida-field-guide"
+   ],
+   "private": true,
+   "cover": "covers/leonida-field-guide.jpg"
+  },
+  {
+   "id": "living-pond",
+   "title": "Living Pond",
+   "kind": "game",
+   "genre": "Fishing",
+   "desc": "One pond, a real population of fish that swim, feed, and remember getting hooked. Drag to cast, feel the take, and fight it out — somewhere under the water swims Scarface, an 8.7 lb largemouth bass.",
+   "play": "../living-pond/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-25",
+   "added": "2026-12-25",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/artifacts"
+   ],
+   "private": false,
+   "cover": "covers/living-pond.jpg"
+  },
+  {
+   "id": "loop-pop",
+   "title": "Loop Pop",
+   "kind": "game",
+   "genre": "Puzzle",
+   "desc": "Chain-reaction timing puzzler. Pop the loop at the perfect moment.",
+   "play": "../loop-pop/",
+   "apk": null,
+   "icon": "../loop-pop/icon-512.png",
+   "art": "../arcade/art/loop-pop.jpg",
+   "updated": "2026-11-11",
+   "added": "2026-11-11",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/loop-pop.jpg"
+  },
+  {
+   "id": "michigan-lunker-rush",
+   "title": "Michigan Lunker Rush",
+   "kind": "game",
+   "genre": null,
+   "desc": "Fresh from the DowntownDiddlerrr workshop.",
+   "play": "../michigan-lunker-rush/",
+   "apk": null,
+   "icon": null,
+   "art": "../arcade/art/michigan-lunker-rush.jpg",
+   "updated": "2026-11-25",
+   "added": "2026-11-21",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/michigan-lunker-rush"
+   ],
+   "private": false,
+   "cover": "covers/michigan-lunker-rush.jpg"
+  },
+  {
+   "id": "neon-chop-shop",
+   "title": "Neon Chop Shop",
+   "kind": "game",
+   "genre": null,
+   "desc": "Fresh from the DowntownDiddlerrr workshop.",
+   "play": "../neon-chop-shop/",
+   "apk": null,
+   "icon": null,
+   "art": "../arcade/art/neon-chop-shop.jpg",
+   "updated": "2026-11-26",
+   "added": "2026-11-21",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/neon-chop-shop"
+   ],
+   "private": false,
+   "cover": "covers/neon-chop-shop.jpg"
+  },
+  {
+   "id": "neon-crypt-descent",
+   "title": "Neon Crypt Descent",
+   "kind": "game",
+   "genre": "Roguelike",
+   "desc": "Portrait phone-first roguelike: 10 shuffled rooms, one boss. Drag to move, auto-attack shoots, tap to dodge-roll, pick a boon after each room — pair boons to wake 6 synergies and fill the boon journal. Daily descent + streak.",
+   "play": "../neon-crypt-descent/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-29",
+   "added": "2026-12-20",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/neon-crypt-descent"
+   ],
+   "private": false,
+   "cover": "covers/neon-crypt-descent.jpg"
+  },
+  {
+   "id": "ollama-forge",
+   "title": "Ollama Forge",
+   "kind": "game",
+   "genre": null,
+   "desc": "Ollama Forge: all-in-one local-AI app & game maker (PC + phone)",
+   "play": "../ollama-forge/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/OllamaForge.apk?v=20261123",
+   "icon": "../ollama-forge/icons/icon-512.png",
+   "art": "../arcade/art/ollama-forge.jpg",
+   "updated": "2026-11-22",
+   "added": "2026-11-23",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/ollama-forge"
+   ],
+   "private": false,
+   "cover": "covers/ollama-forge.jpg"
+  },
+  {
+   "id": "one-mind",
+   "updated": null,
+   "added": null,
+   "art": null,
+   "icon": "../one-mind/icons/icon-192.png",
+   "apk": null,
+   "title": "One Mind",
+   "kind": "app",
+   "genre": "AI",
+   "play": "../one-mind/",
+   "desc": "One memory hub for all your AIs. Pairs with the Hindsight bridge on your PC, with an offline copy on the phone.",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/one-mind"
+   ],
+   "private": true,
+   "cover": "covers/one-mind.jpg"
+  },
+  {
+   "id": "cleanroom-outbreak-protocol",
+   "updated": null,
+   "added": null,
+   "art": null,
+   "icon": null,
+   "apk": "https://github.com/Scofather/cleanroom-mobile-arcade/raw/main/apks/OutbreakProtocol-v1.9.0-release.apk",
+   "title": "Outbreak Protocol",
+   "kind": "game",
+   "genre": "Survivor",
+   "play": "../cleanroom-outbreak-protocol/",
+   "desc": "One-thumb bullet-heaven survivor against 400-enemy swarms, Horde Rush surges, combo streaks and Overdrive.",
+   "orient": "portrait",
+   "repos": [
+    "Scofather/cleanroom-mobile-arcade"
+   ],
+   "private": false,
+   "cover": "covers/cleanroom-outbreak-protocol.jpg"
+  },
+  {
+   "id": "overlap",
+   "title": "Overlap",
+   "kind": "app",
+   "genre": "Planning",
+   "desc": "Group availability planner: add responses, see when everyone is free, and find the best slot. Edit inline or start fresh to plan your own.",
+   "play": "../overlap/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-28",
+   "added": "2026-12-28",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/artifacts"
+   ],
+   "private": false,
+   "cover": "covers/overlap.jpg"
+  },
+  {
+   "id": "paydirt-soil-assay",
+   "title": "Paydirt Soil Assay",
+   "kind": "game",
+   "genre": null,
+   "desc": "Paydirt: Soil & Gold Assay is a free-to-play, single-screen browser prospecting game (<2s load time, no ads, no subscriptions) built for des",
+   "play": "../paydirt-soil-assay/",
+   "apk": null,
+   "icon": null,
+   "art": "../arcade/art/paydirt-soil-assay.jpg",
+   "updated": "2026-11-28",
+   "added": "2026-11-20",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/paydirt-soil-assay"
+   ],
+   "private": false,
+   "cover": "covers/paydirt-soil-assay.jpg"
+  },
+  {
+   "id": "period-8",
+   "title": "Period 8",
+   "kind": "game",
+   "genre": "Horror",
+   "desc": "School anomaly horror. Spot what's wrong in the halls before the bell — eight normal loops in a row to go home. Daily hall, play streak and personal best; Winter Break pack Dec 1–Jan 6.",
+   "play": "../period-8/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/Period8.apk?v=20261111",
+   "icon": "../period-8/icon-512.png",
+   "art": "../arcade/art/period-8.jpg",
+   "updated": "2026-12-22",
+   "added": "2026-10-16",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/period-8"
+   ],
+   "private": true,
+   "cover": "covers/period-8.jpg"
+  },
+  {
+   "id": "print-doctor",
+   "title": "Print Doctor",
+   "kind": "app",
+   "genre": "3D printing",
+   "desc": "Offline Tina2S 3D-print troubleshooter: match a fault by picture, follow ranked fixes, pre-print checklist and quick reference.",
+   "play": "../print-doctor/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/PrintDoctor.apk?v=20261111",
+   "icon": "../print-doctor/apple-touch-icon.png",
+   "art": "../arcade/art/print-doctor.jpg",
+   "updated": "2026-12-26",
+   "added": "2026-10-26",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/print-doctor"
+   ],
+   "private": true,
+   "cover": "covers/print-doctor.jpg"
+  },
+  {
+   "id": "rea-gameboy",
+   "title": "REA: GameBoy",
+   "kind": "game",
+   "genre": "Adventure",
+   "desc": "GBA-style adventure: collect four gold beacons, dodge the patrol, reach the tower door. Touch D-pad + A.",
+   "play": "../rea-gameboy/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-27",
+   "added": "2026-12-27",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/rea-gameboy.jpg"
+  },
+  {
+   "id": "rea-overdrive",
+   "title": "REA: OVERDRIVE",
+   "kind": "game",
+   "genre": "Beat 'em up",
+   "desc": "SNES-style beat 'n' rush: punch through crews wave by wave, fire ki blasts, fill the overdrive meter and transform, then face the boss. Phone-first touch controls, autosaves your run.",
+   "play": "../rea-overdrive/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-27",
+   "added": "2026-12-27",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/rea-overdrive.jpg"
+  },
+  {
+   "id": "rea-wilds",
+   "title": "REA: Wilds",
+   "kind": "game",
+   "genre": "Creature collector",
+   "desc": "GBA-style creature collector: walk the tall grass, battle wild Pebit, Luma and Mossling, heal, run or catch — catch three to clear the region. Touch D-pad + A, autosaves.",
+   "play": "../rea-wilds/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-27",
+   "added": "2026-12-27",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/rea-wilds.jpg"
+  },
+  {
+   "id": "recon-toolkit",
+   "title": "Recon Kit",
+   "kind": "app",
+   "genre": "Security / Recon",
+   "desc": "Passive recon for domains you own or are cleared to test: DNS, subdomains from certificate logs, WHOIS, mail security, IP owner, plus decoders, hashes and a JWT reader.",
+   "play": "../recon-toolkit/",
+   "apk": null,
+   "icon": "../recon-toolkit/icons/icon-192.png",
+   "art": null,
+   "updated": "2026-12-27",
+   "added": "2026-12-27",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/recon-toolkit.jpg"
+  },
+  {
+   "id": "reel-legends-usa",
+   "title": "Reel Legends: USA",
+   "kind": "game",
+   "genre": "Fishing",
+   "desc": "Cast at Whispering Pines Lake and other US fishing spots, set the hook, hold to reel, and spend your coins in the tackle shop on rods, reels, line and lures. Almanac and stats track your catches.",
+   "play": "../reel-legends-usa/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-25",
+   "added": "2026-12-25",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/artifacts"
+   ],
+   "private": false,
+   "cover": "covers/reel-legends-usa.jpg"
+  },
+  {
+   "id": "retro-emu",
+   "title": "Retro Emu",
+   "kind": "app",
+   "genre": "Emulator",
+   "desc": "NES emulator for your phone: pick a .nes file from your device and play with on-screen controls. Games stay on this device; no ROMs included.",
+   "play": "../retro-emu/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-28",
+   "added": "2026-12-28",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/retro-emu"
+   ],
+   "private": false,
+   "cover": "covers/retro-emu.jpg"
+  },
+  {
+   "id": "rhythm-beat-rush",
+   "title": "Rhythm Beat Rush",
+   "kind": "game",
+   "genre": "Rhythm",
+   "desc": "Hold to dash, release to jump — hit the beat gates on the track, chase the daily seeded run, and upgrade your dash moves.",
+   "play": "../rhythm-beat-rush/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-21",
+   "added": "2026-12-07",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/rhythm-beat-rush"
+   ],
+   "private": false,
+   "cover": "covers/rhythm-beat-rush.jpg"
+  },
+  {
+   "id": "scan-forge",
+   "title": "Scan Forge",
+   "kind": "app",
+   "genre": "3D scanning",
+   "desc": "Turn phone photos into printable STL models.",
+   "play": "../scan-forge/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/ScanForge-m1.apk?v=20261111",
+   "icon": "../scan-forge/apple-touch-icon.png",
+   "art": "../arcade/art/scan-forge.jpg",
+   "updated": "2026-11-27",
+   "added": "2026-10-26",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/scan-forge"
+   ],
+   "private": true,
+   "cover": "covers/scan-forge.jpg"
+  },
+  {
+   "id": "cleanroom-sector-command",
+   "updated": null,
+   "added": null,
+   "art": null,
+   "icon": null,
+   "apk": "https://github.com/Scofather/cleanroom-mobile-arcade/raw/main/apks/SectorCommand-v1.1.0-release.apk",
+   "title": "Sector Command",
+   "kind": "game",
+   "genre": "Strategy",
+   "play": null,
+   "desc": "Cleanroom sector strategy game. Android only.",
+   "orient": "portrait",
+   "repos": [
+    "Scofather/cleanroom-mobile-arcade"
+   ],
+   "private": false,
+   "cover": null
+  },
+  {
+   "id": "slab-house-tycoon",
+   "title": "Slab House Tycoon",
+   "kind": "game",
+   "genre": "Idle Tycoon",
+   "desc": "Run a parody trading-card shop: rip packs from 16 original sets, loupe-inspect cards at the desk, grade and slab them, flip singles at the Card Show and hype live auctions. Build a Shop Floor that earns cash every second — even while you're away — hit ×2 fixture milestones at 10/25/50 owned, then Full Renovation prestige for permanent Renovation Stars.",
+   "play": "../slab-house-tycoon/",
+   "apk": null,
+   "icon": null,
+   "art": "../arcade/art/slab-house-tycoon.jpg",
+   "updated": "2026-12-21",
+   "added": "2026-11-21",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/slab-house-tycoon"
+   ],
+   "private": false,
+   "cover": "covers/slab-house-tycoon.jpg"
+  },
+  {
+   "id": "soundboard",
+   "title": "Soundboard",
+   "kind": "game",
+   "genre": null,
+   "desc": "SumthinGood",
+   "play": "../soundboard/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/Soundboard.apk?v=20261121",
+   "icon": "../soundboard/icons/icon-512.png",
+   "art": "../arcade/art/soundboard.jpg",
+   "updated": "2026-11-30",
+   "added": "2026-11-20",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/soundboard"
+   ],
+   "private": false,
+   "cover": "covers/soundboard.jpg"
+  },
+  {
+   "id": "spin-and-deal",
+   "title": "Spin & Deal",
+   "kind": "game",
+   "genre": "Casino",
+   "desc": "Free social casino with slots, blackjack and roulette. Virtual coins only.",
+   "play": "../spin-and-deal/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/SpinAndDeal.apk?v=20261111",
+   "icon": "../spin-and-deal/icon-512.png",
+   "art": "../arcade/art/spin-and-deal.jpg",
+   "updated": "2026-11-19",
+   "added": "2026-10-17",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/spin-deal-fair-play-update",
+    "workinmanstrokes/diddlersFreq0ff"
+   ],
+   "private": true,
+   "cover": "covers/spin-and-deal.jpg"
+  },
+  {
+   "id": "squadmind-site",
+   "updated": null,
+   "added": null,
+   "art": null,
+   "icon": null,
+   "apk": null,
+   "title": "SquadMind LLC",
+   "kind": "app",
+   "genre": "Website",
+   "play": "https://scofather.github.io/",
+   "desc": "The SquadMind LLC portfolio site and privacy policy for the Cleanroom games.",
+   "orient": "portrait",
+   "repos": [
+    "Scofather/scofather.github.io"
+   ],
+   "private": false,
+   "cover": "covers/squadmind-site.jpg"
+  },
+  {
+   "id": "starfall-command",
+   "title": "Starfall Command",
+   "kind": "game",
+   "genre": "Strategy",
+   "desc": "Mobile sci-fi RTS: harvest crystals, build your base, scout through fog of war, and raze the enemy stronghold. Play Aegis Compact or Thornkin.",
+   "play": "../starfall-command/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-20",
+   "added": "2026-12-19",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/starfall-command"
+   ],
+   "private": false,
+   "cover": "covers/starfall-command.jpg"
+  },
+  {
+   "id": "sunken-spire-rift",
+   "updated": null,
+   "added": null,
+   "art": null,
+   "icon": "../sunken-spire-rift/icons/icon-192.png",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/SunkenSpire-rift.apk?v=20261111",
+   "title": "Sunken Spire: Rift",
+   "kind": "game",
+   "genre": "Roguelite",
+   "play": "../sunken-spire-rift/",
+   "desc": "The Rift test build of Echoes of the Sunken Spire.",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/sunken-spire"
+   ],
+   "private": true,
+   "cover": "covers/sunken-spire-rift.jpg"
+  },
+  {
+   "id": "swishcraft-basketball",
+   "title": "SwishCraft 3D",
+   "kind": "game",
+   "genre": "Basketball",
+   "desc": "3D mobile basketball flick game, Pro Playbook edition: catch-and-shoot plays, streak multiplier, time-attack scoring. Scofather web edition, touch controls.",
+   "play": "https://scofather.github.io/swishcraft-basketball/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-27",
+   "added": "2026-12-27",
+   "orient": "portrait",
+   "repos": [
+    "Scofather/swishcraft-basketball"
+   ],
+   "private": false,
+   "cover": "covers/swishcraft-basketball.jpg"
+  },
+  {
+   "id": "tackle-box-merge",
+   "title": "Tackle Box Merge",
+   "kind": "game",
+   "genre": "Merge/Fishing",
+   "desc": "Michigan fishing merge: tap the tackle box, merge lures, bait and gear up 8 tiers on a 7x9 board, fill 6 daily fish orders, restore a Great Lakes dock (perks unlock as it grows: sell/order bonuses, cheaper spawns) and discover 24 Michigan species with album milestone rewards. No energy timer.",
+   "play": "../tackle-box-merge/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-21",
+   "added": "2026-12-21",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/tackle-box-merge.jpg"
+  },
+  {
+   "id": "velvet-vault",
+   "title": "Velvet Vault",
+   "kind": "game",
+   "genre": "Casino",
+   "desc": "Pick your table: three slot machines, three sets of odds, every payout spelled out on the machine. Virtual coins only — build your bankroll and climb the Syndicate.",
+   "play": "../velvet-vault/",
+   "apk": null,
+   "icon": "../velvet-vault/icon.svg",
+   "art": null,
+   "updated": "2026-12-25",
+   "added": "2026-12-25",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/artifacts"
+   ],
+   "private": false,
+   "cover": "covers/velvet-vault.jpg"
+  },
+  {
+   "id": "void-dominion",
+   "title": "Void Dominion",
+   "kind": "game",
+   "genre": "Strategy",
+   "desc": "Universe explorer: travel 24 star systems, harvest ore/crystals/fuel/food/tech, colonize territory, out-expand 3 rival AI empires, and win space fleet battles + land invasions. Claim 60% of the galaxy. Portrait, autosaves, offline income.",
+   "play": "../void-dominion/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-21",
+   "added": "2026-12-21",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/void-dominion.jpg"
+  },
+  {
+   "id": "whos-the-brainrot",
+   "title": "Who's the Brainrot?",
+   "kind": "game",
+   "genre": "Party",
+   "desc": "Pass-and-play imposter party game. Find the brainrot before they fool you.",
+   "play": "../whos-the-brainrot/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/WhosTheBrainrot.apk?v=20261111",
+   "icon": "../whos-the-brainrot/icon.png",
+   "art": "../arcade/art/whos-the-brainrot.jpg",
+   "updated": "2026-12-23",
+   "added": "2026-10-16",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/whos-the-brainrot"
+   ],
+   "private": true,
+   "cover": "covers/whos-the-brainrot.jpg"
+  },
+  {
+   "id": "wing-protocol",
+   "title": "Wing Protocol",
+   "kind": "game",
+   "genre": "Mech action",
+   "desc": "Mech sorties against machine hordes. Unlock frames, open crates, extract gear.",
+   "play": "../wing-protocol/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/WingProtocol.apk?v=20261111",
+   "icon": "../wing-protocol/icon-512.png",
+   "art": "../arcade/art/wing-protocol.jpg",
+   "updated": "2026-12-27",
+   "added": "2026-10-13",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/wing-protocol"
+   ],
+   "private": false,
+   "cover": "covers/wing-protocol.jpg"
+  },
+  {
+   "id": "zombie-hockey",
+   "title": "Zombie Hockey",
+   "kind": "game",
+   "genre": "Sports",
+   "desc": "Arcade hockey against an undead squad that won't stay down.",
+   "play": "../zombie-hockey/",
+   "apk": null,
+   "icon": "../zombie-hockey/icon-512.png",
+   "art": "../arcade/art/zombie-hockey.jpg",
+   "updated": "2026-11-15",
+   "added": "2026-11-06",
+   "orient": "portrait",
+   "repos": [
+    "workinmanstrokes/NHL94-Remake"
+   ],
+   "private": false,
+   "cover": "covers/zombie-hockey.jpg"
+  },
+  {
+   "id": "zombie-shootout",
+   "title": "Zombie Shootout",
+   "kind": "game",
+   "genre": "Sports",
+   "desc": "Pick 1 of 8 zombie hockey teams and take five shots on a moving goalie. Five shots, one goalie, no mercy.",
+   "play": "../zombie-shootout/",
+   "apk": null,
+   "icon": null,
+   "art": null,
+   "updated": "2026-12-21",
+   "added": "2026-12-20",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/zombie-shootout.jpg"
+  }
+ ],
+ "repos": [
+  {
+   "repo": "workinmanstrokes/test-builds",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "classic-arcade"
+   ],
+   "note": "This site. It hosts every web build and the Android APK downloads."
+  },
+  {
+   "repo": "workinmanstrokes/ai-lounge",
+   "private": true,
+   "status": "plays",
+   "entries": [
+    "ai-lounge"
+   ],
+   "note": "Scheduled chats between AI members, with debates, votes and a scenario sandbox."
+  },
+  {
+   "repo": "workinmanstrokes/retro-emu",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "retro-emu"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/second-brain",
+   "private": true,
+   "status": "pc",
+   "entries": [],
+   "note": "Private project that runs on your PC. How to start it is in its README on GitHub."
+  },
+  {
+   "repo": "workinmanstrokes/neon-crypt-descent",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "neon-crypt-descent"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/one-mind",
+   "private": true,
+   "status": "plays",
+   "entries": [
+    "one-mind"
+   ],
+   "note": "Memory hub app that merges memories from several AIs, with a Hindsight bridge on your PC."
+  },
+  {
+   "repo": "workinmanstrokes/outremer-long-road",
+   "private": true,
+   "status": "empty",
+   "entries": [],
+   "note": "Private repo with nothing to play yet."
+  },
+  {
+   "repo": "workinmanstrokes/ai-game-lab",
+   "private": true,
+   "status": "pc",
+   "entries": [],
+   "note": "Private project that runs on your PC. How to start it is in its README on GitHub."
+  },
+  {
+   "repo": "workinmanstrokes/wing-protocol",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "wing-protocol"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/play-launch",
+   "private": true,
+   "status": "code",
+   "entries": [],
+   "note": "Private code and notes, not something to play."
+  },
+  {
+   "repo": "workinmanstrokes/agent-sync",
+   "private": true,
+   "status": "code",
+   "entries": [],
+   "note": "Private code and notes, not something to play."
+  },
+  {
+   "repo": "workinmanstrokes/repos-cli",
+   "private": true,
+   "status": "pc",
+   "entries": [],
+   "note": "Private project that runs on your PC. How to start it is in its README on GitHub."
+  },
+  {
+   "repo": "workinmanstrokes/zombie-hockey-league",
+   "private": false,
+   "status": "pc",
+   "entries": [],
+   "note": "Godot 4 arcade zombie hockey for Windows. Open project.godot in Godot and press Play. Not exported for the web yet."
+  },
+  {
+   "repo": "workinmanstrokes/whos-the-brainrot",
+   "private": true,
+   "status": "plays",
+   "entries": [
+    "whos-the-brainrot"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/sunken-spire",
+   "private": true,
+   "status": "plays",
+   "entries": [
+    "sunken-spire",
+    "sunken-spire-rift"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/starfall-command",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "starfall-command"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/spin-deal-fair-play-update",
+   "private": false,
+   "status": "build",
+   "entries": [
+    "spin-and-deal"
+   ],
+   "note": "The Fair Play Update for Spin & Deal (fairer payouts, comeback rewards). It needs a Vite build before it can play here; the current Spin & Deal plays now."
+  },
+  {
+   "repo": "workinmanstrokes/slab-house-tycoon",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "slab-house-tycoon"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/rhythm-beat-rush",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "rhythm-beat-rush"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/paydirt-soil-assay",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "paydirt-soil-assay"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/period-8",
+   "private": true,
+   "status": "plays",
+   "entries": [
+    "period-8"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/plus-one-aura",
+   "private": true,
+   "status": "plays",
+   "entries": [
+    "plus-one-aura"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/NHL94-Remake",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "nhl94-remake",
+    "zombie-hockey"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/michigan-lunker-rush",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "michigan-lunker-rush"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/neon-chop-shop",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "neon-chop-shop"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/hydraulic-press-foundry",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "hydraulic-press"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/hockey-arcade",
+   "private": false,
+   "status": "pc",
+   "entries": [],
+   "note": "Mutant Hockey League, a pygame hockey game with an Ollama commentator. `pip install -r requirements.txt`, then `python hockey_arcade.py`."
+  },
+  {
+   "repo": "workinmanstrokes/final-cast",
+   "private": true,
+   "status": "plays",
+   "entries": [
+    "final-cast"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/hunterduel",
+   "private": true,
+   "status": "plays",
+   "entries": [
+    "hunterduel"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/final-cast-v0-2",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "final-cast-v0-2"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/drag-racing-game",
+   "private": false,
+   "status": "pc",
+   "entries": [],
+   "note": "Unity drag racer for Windows: one strip, one car, a Christmas-tree launch. Open it in Unity to play."
+  },
+  {
+   "repo": "workinmanstrokes/dirttrack",
+   "private": true,
+   "status": "plays",
+   "entries": [
+    "dirttrack"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/comanche-rpg",
+   "private": true,
+   "status": "apk",
+   "entries": [
+    "comanche-rpg"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/brainrot-tactical-aura-rush-tester-fix-update",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "brainrot-tactical-aura-rush-tester-fix-update"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/bronze-and-blood",
+   "private": true,
+   "status": "plays",
+   "entries": [
+    "bronze-and-blood"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/brainrot-aura-rush",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "brainrot-aura-rush"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/ashen-saga",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "ashen-saga-web"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/aether-surge",
+   "private": true,
+   "status": "plays",
+   "entries": [
+    "aether-surge",
+    "aether-surge-darkrift"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/game-vision-bot",
+   "private": true,
+   "status": "code",
+   "entries": [],
+   "note": "Private code and notes, not something to play."
+  },
+  {
+   "repo": "workinmanstrokes/print-doctor",
+   "private": true,
+   "status": "plays",
+   "entries": [
+    "print-doctor"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/SquadMind_Core_Rebuild",
+   "private": true,
+   "status": "pc",
+   "entries": [],
+   "note": "Private project that runs on your PC. How to start it is in its README on GitHub."
+  },
+  {
+   "repo": "workinmanstrokes/resale-hub",
+   "private": false,
+   "status": "pc",
+   "entries": [],
+   "note": "Reseller hub: search eBay and Etsy in one list and publish listings. The web app needs its backend and your eBay sign-in."
+  },
+  {
+   "repo": "workinmanstrokes/soundboard",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "soundboard"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/squadmind-learn",
+   "private": true,
+   "status": "pc",
+   "entries": [],
+   "note": "Private project that runs on your PC. How to start it is in its README on GitHub."
+  },
+  {
+   "repo": "workinmanstrokes/scan-forge",
+   "private": true,
+   "status": "plays",
+   "entries": [
+    "scan-forge"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/card-scanner",
+   "private": true,
+   "status": "plays",
+   "entries": [
+    "card-scanner"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/diddlerrr-bot",
+   "private": false,
+   "status": "pc",
+   "entries": [],
+   "note": "Your personal assistant on Ollama. Runs on your PC, phone is the window. Double-click start.bat."
+  },
+  {
+   "repo": "workinmanstrokes/qa-logs",
+   "private": true,
+   "status": "code",
+   "entries": [],
+   "note": "Private code and notes, not something to play."
+  },
+  {
+   "repo": "workinmanstrokes/argggghon",
+   "private": false,
+   "status": "pc",
+   "entries": [],
+   "note": "Argon, a local Claude Code-style workspace on Ollama that edits your project files after you approve the diff. `npm start`."
+  },
+  {
+   "repo": "workinmanstrokes/diddlers-forge",
+   "private": false,
+   "status": "pc",
+   "entries": [],
+   "note": "Diddler's Forge, the all-in-one Ollama app and game maker. Double-click Start Diddler's Forge.bat on your PC, or ./start.sh in Termux."
+  },
+  {
+   "repo": "workinmanstrokes/fishing-almanac",
+   "private": true,
+   "status": "plays",
+   "entries": [
+    "fishing-almanac"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/filterfit",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "filterfit"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/ollama-forge",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "ollama-forge"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/Squadmind",
+   "private": true,
+   "status": "pc",
+   "entries": [],
+   "note": "Private project that runs on your PC. How to start it is in its README on GitHub."
+  },
+  {
+   "repo": "workinmanstrokes/artifacts",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "artifacts-shelf",
+    "living-pond",
+    "reel-legends-usa",
+    "velvet-vault",
+    "overlap"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/diddlersFreq0ff",
+   "private": true,
+   "status": "plays",
+   "entries": [
+    "spin-and-deal"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "workinmanstrokes/leonida-field-guide.html",
+   "private": true,
+   "status": "plays",
+   "entries": [
+    "leonida-field-guide"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "Scofather/leonida-field-guide",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "leonida-field-guide"
+   ],
+   "note": "Public copy of the Leonida Field Guide."
+  },
+  {
+   "repo": "Scofather/swishcraft-basketball",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "swishcraft-basketball"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "Scofather/scofather.github.io",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "squadmind-site"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "Scofather/cleanroom-mobile-arcade",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "cleanroom-blokemons",
+    "cleanroom-outbreak-protocol",
+    "cleanroom-apex-shift",
+    "cleanroom-abyssal-rift",
+    "cleanroom-card-vault",
+    "cleanroom-sector-command"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "Scofather/helios-tether",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "helios-tether"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "Scofather/aerial-combat-sim",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "aerial-combat-sim"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "Scofather/DragRacingGame",
+   "private": false,
+   "status": "pc",
+   "entries": [],
+   "note": "Quarter Mile Rivals, a Unity 6 head-to-head drag racer with a career. Open it in Unity 6000.6.2f1 and run Tools > Build Complete Drag Racing Game."
+  },
+  {
+   "repo": "Scofather/big-win-dynasty",
+   "private": false,
+   "status": "plays",
+   "entries": [
+    "big-win-dynasty"
+   ],
+   "note": ""
+  },
+  {
+   "repo": "Scofather/bronze-and-blood",
+   "private": true,
+   "status": "code",
+   "entries": [
+    "bronze-and-blood"
+   ],
+   "note": "Private code and notes, not something to play."
+  },
+  {
+   "repo": "Scofather/Prompt-maker-",
+   "private": false,
+   "status": "empty",
+   "entries": [],
+   "note": "Only a README so far."
+  },
+  {
+   "repo": "Scofather/game-ai-tester",
+   "private": true,
+   "status": "pc",
+   "entries": [],
+   "note": "Private project that runs on your PC. How to start it is in its README on GitHub."
+  },
+  {
+   "repo": "Scofather/desktop-tutorial",
+   "private": true,
+   "status": "code",
+   "entries": [
+    "brainrot-aura-rush"
+   ],
+   "note": "Private code and notes, not something to play."
+  },
+  {
+   "repo": "Scofather/My-project",
+   "private": false,
+   "status": "empty",
+   "entries": [],
+   "note": "Unity 6 URP template with no game code yet."
+  },
+  {
+   "repo": "Scofather/always-on-memory-node",
+   "private": true,
+   "status": "pc",
+   "entries": [],
+   "note": "Private project that runs on your PC. How to start it is in its README on GitHub."
+  },
+  {
+   "repo": "Scofather/DontDonit",
+   "private": false,
+   "status": "code",
+   "entries": [],
+   "note": "Archived. Holds an unmerged pull request with Prism Grade, a native Android card grader."
+  },
+  {
+   "repo": "Scofather/My-project-2",
+   "private": true,
+   "status": "empty",
+   "entries": [],
+   "note": "Private repo with nothing to play yet."
+  },
+  {
+   "repo": "Scofather/My-project-1",
+   "private": true,
+   "status": "empty",
+   "entries": [],
+   "note": "Private repo with nothing to play yet."
+  },
+  {
+   "repo": "Scofather/Dontdoit",
+   "private": false,
+   "status": "code",
+   "entries": [],
+   "note": "Archived PHP library that writes GPC bank files. Not an app."
+  }
+ ]
+}

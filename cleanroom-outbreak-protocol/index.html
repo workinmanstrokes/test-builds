@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Outbreak Protocol</title>
+  <link rel="stylesheet" href="mobile.css" />
+</head>
+<body>
+  <div id="boot-splash" class="boot-splash">
+    <div class="splash-card">
+      <div class="splash-emblem"></div>
+      <div class="splash-title">OUTBREAK PROTOCOL</div>
+      <div class="splash-sub">Massive Horde Survival · 60 FPS</div>
+      <div class="splash-bar"><div class="splash-fill"></div></div>
+    </div>
+  </div>
+
+  <div id="app" class="app-shell">
+    <div class="hud-top">
+      <div class="xp-track"><div id="xp-fill" class="xp-fill"></div></div>
+      <div class="hud-row">
+        <div class="hud-left">
+          <span id="hud-lv" class="lv-badge tabular">LV 1</span>
+          <span id="hud-clock" class="clock-pill tabular">00:00</span>
+          <span id="hud-kills" class="stat-chip tabular">0 KO</span>
+          <span id="hud-gold" class="stat-chip gold-chip tabular">0 G</span>
+        </div>
+        <div class="hud-actions">
+          <button id="btn-armory" type="button" class="icon-btn">Armory</button>
+          <button id="btn-audio" type="button" class="icon-btn">SFX</button>
+          <button id="btn-haptics" type="button" class="icon-btn">VIB</button>
+        </div>
+      </div>
+      <div class="slot-strip">
+        <div id="active-slots" class="slot-group"></div>
+        <div id="passive-slots" class="slot-group passive-group"></div>
+      </div>
+    </div>
+
+    <div class="canvas-stage">
+      <canvas id="survivor-canvas"></canvas>
+
+      <div id="rush-vignette" class="rush-vignette"></div>
+
+      <div id="combo-hud" class="combo-hud is-hidden">
+        <div id="combo-count" class="combo-count tabular">12x</div>
+        <div id="combo-label" class="combo-label">COMBO</div>
+        <div class="combo-bar-track"><div id="combo-bar-fill" class="combo-bar-fill"></div></div>
+      </div>
+
+      <div id="horde-pill" class="horde-pill tabular">16 SWARM</div>
+
+      <div id="boss-banner" class="boss-banner is-hidden">
+        <div class="boss-banner-top">
+          <span id="boss-name" class="boss-name">IRONCLAD JUGGERNAUT</span>
+          <span id="boss-hp-text" class="boss-hp-text tabular">1650 / 1650</span>
+        </div>
+        <div class="boss-hp-track"><div id="boss-hp-fill" class="boss-hp-fill"></div></div>
+      </div>
+
+      <div id="event-toast" class="event-toast is-hidden"></div>
+      <div id="touch-hint" class="touch-hint">Drag anywhere to move · Auto-fires while dodging</div>
+
+      <div class="hp-hud">
+        <div class="hp-track"><div id="hp-fill" class="hp-fill"></div></div>
+        <div id="hp-text" class="hp-text tabular">260 / 260</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3-Card Level-Up Draft Modal -->
+  <div id="draft-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="Level Up Upgrade">
+    <div class="modal-panel draft-panel">
+      <div class="modal-header">
+        <div>
+          <h2 id="draft-title" class="modal-title">LEVEL UP</h2>
+          <p class="modal-sub">Choose 1 tactical upgrade or 6-star EVO breakthrough</p>
+        </div>
+        <span id="draft-lv-chip" class="lv-badge tabular">LV 2</span>
+      </div>
+      <div id="draft-cards" class="draft-list"></div>
+    </div>
+  </div>
+
+  <!-- Lucky Supply Chest Modal -->
+  <div id="chest-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="Lucky Supply Chest">
+    <div class="modal-panel chest-panel">
+      <div class="modal-header">
+        <div>
+          <h2 id="chest-title" class="modal-title amber-text">SUPPLY DROP CRATE</h2>
+          <p id="chest-sub" class="modal-sub">Boss eliminated! Tactical roll unlocked.</p>
+        </div>
+        <span id="chest-rolls-chip" class="rolls-badge tabular">x3</span>
+      </div>
+      <div id="chest-rewards" class="draft-list"></div>
+      <button id="btn-claim-chest" type="button" class="btn-deploy">Claim &amp; Resume</button>
+    </div>
+  </div>
+
+  <!-- Armory / Loadout / Chapter Select Modal -->
+  <div id="armory-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="Armory and Loadout">
+    <div class="modal-panel armory-panel">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">ARMORY &amp; LOADOUT</h2>
+          <p id="armory-meta-sub" class="modal-sub tabular">Gold: 400 · Blueprints: 5 · Wins: 0</p>
+        </div>
+        <button id="btn-close-armory" type="button" class="btn-ghost">Close</button>
+      </div>
+
+      <div class="section-label">Primary Weapon</div>
+      <div id="weapon-grid" class="weapon-grid"></div>
+
+      <div class="section-label">Deployment Chapter</div>
+      <div id="chapter-row" class="chapter-row"></div>
+
+      <div class="section-label">Armory Tech Upgrades</div>
+      <div id="armory-upgrades" class="upgrade-list"></div>
+
+      <div class="section-label">Survivor Talents</div>
+      <div id="talent-upgrades" class="upgrade-list"></div>
+
+      <div class="section-label">Save Backup (Offline JSON)</div>
+      <div class="backup-btn-row">
+        <button id="btn-export-save" type="button" class="btn-secondary">Export Save</button>
+        <button id="btn-import-save" type="button" class="btn-secondary">Import Save</button>
+      </div>
+
+      <div class="armory-footer">
+        <button id="btn-reset-save" type="button" class="btn-danger-sm">Reset Save</button>
+        <button id="btn-deploy-run" type="button" class="btn-deploy">Deploy Run</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save Export / Import Modal -->
+  <div id="backup-modal" class="modal-backdrop backup-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="Save Backup Export and Import">
+    <div class="modal-panel backup-panel">
+      <div class="modal-header">
+        <div>
+          <h2 id="backup-title" class="modal-title">EXPORT SAVE</h2>
+          <p id="backup-sub" class="modal-sub">Copy, share, or download your offline JSON progress.</p>
+        </div>
+        <button id="btn-close-backup" type="button" class="btn-ghost">Close</button>
+      </div>
+      <textarea id="backup-textarea" class="backup-textarea" spellcheck="false" autocomplete="off" placeholder="Paste exported Outbreak Protocol save JSON here..."></textarea>
+      <input id="backup-file-input" type="file" accept=".json,application/json" class="is-hidden" />
+      <div id="backup-status" class="backup-status is-hidden"></div>
+      <div id="backup-export-actions" class="summary-actions">
+        <button id="btn-backup-copy" type="button" class="btn-secondary">Copy JSON</button>
+        <button id="btn-backup-share" type="button" class="btn-deploy">Share / Download</button>
+      </div>
+      <div id="backup-import-actions" class="summary-actions is-hidden">
+        <button id="btn-backup-file" type="button" class="btn-secondary">Load .json File</button>
+        <button id="btn-backup-apply" type="button" class="btn-deploy">Import Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post-Run Summary Modal -->
+  <div id="summary-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="Mission Summary">
+    <div class="modal-panel summary-panel">
+      <div class="modal-header">
+        <div>
+          <h2 id="summary-title" class="modal-title">SECTOR CLEARED</h2>
+          <p id="summary-sub" class="modal-sub">District 9 Lockdown</p>
+        </div>
+        <span id="summary-badge" class="status-badge">VICTORY</span>
+      </div>
+      <div id="summary-stats" class="stats-grid"></div>
+      <div class="section-label">Weapon Damage Breakdown</div>
+      <div id="summary-dmg-bars" class="dmg-bars"></div>
+      <div class="summary-actions">
+        <button id="btn-summary-armory" type="button" class="btn-secondary">Open Armory</button>
+        <button id="btn-summary-replay" type="button" class="btn-deploy">Deploy Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Reset Modal -->
+  <div id="reset-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="Reset Save Data">
+    <div class="modal-panel reset-panel">
+      <h2 class="modal-title">Reset All Progress?</h2>
+      <p class="modal-sub">This clears Gold, Blueprints, Armory ranks, and unlocked chapters.</p>
+      <div class="summary-actions">
+        <button id="btn-reset-cancel" type="button" class="btn-secondary">Cancel</button>
+        <button id="btn-reset-confirm" type="button" class="btn-danger">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

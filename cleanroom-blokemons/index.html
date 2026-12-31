@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Blokemons</title>
+  <link rel="stylesheet" href="mobile.css" />
+</head>
+<body>
+  <div id="boot-splash" class="boot-splash">
+    <div class="splash-card">
+      <div class="splash-emblem"></div>
+      <div class="splash-title">BLOKEMONS</div>
+      <div class="splash-sub">City-Block Creature Catcher · Offline</div>
+      <div class="splash-bar"><div class="splash-fill"></div></div>
+    </div>
+  </div>
+
+  <div id="app" class="app-shell">
+    <div class="hud-top">
+      <div class="xp-track"><div id="xp-fill" class="xp-fill"></div></div>
+      <div class="hud-row">
+        <div class="hud-left">
+          <span id="hud-lv" class="lv-badge tabular">LV 1</span>
+          <span id="hud-flux" class="stat-chip amber-chip tabular">600 FLUX</span>
+          <span id="hud-dist" class="stat-chip cyan-chip tabular">0m</span>
+          <span id="hud-caught" class="stat-chip emerald-chip tabular">1 CAUGHT</span>
+        </div>
+        <div class="hud-actions">
+          <button id="btn-audio" type="button" class="icon-btn">SFX</button>
+          <button id="btn-vib" type="button" class="icon-btn">VIB</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="canvas-stage">
+      <canvas id="map-canvas"></canvas>
+
+      <div id="egg-pill" class="egg-pill tabular">EGG 0 / 250m</div>
+      <div id="district-pill" class="district-pill">PLAZA · BRICK/STEEL</div>
+      <button id="weather-pill" type="button" class="weather-pill">DUSK · BRICK/STEEL</button>
+      <div id="map-toast" class="map-toast is-hidden"></div>
+      <div id="map-hint" class="map-hint">Drag to roam · Tap creatures, Beacons, or Crane Tower</div>
+
+      <div class="bottom-dock">
+        <button id="btn-open-dex" type="button" class="dock-btn">
+          <span class="dock-icon">DEX</span>
+          <span class="dock-label">Squad</span>
+        </button>
+        <button id="btn-open-eggs" type="button" class="dock-btn">
+          <span class="dock-icon">EGG</span>
+          <span class="dock-label">Hatch</span>
+        </button>
+        <button id="btn-open-raid" type="button" class="dock-btn dock-btn-raid">
+          <span class="dock-icon">RAID</span>
+          <span class="dock-label">Tower</span>
+        </button>
+        <button id="btn-open-quests" type="button" class="dock-btn">
+          <span id="quest-dot" class="quest-ready-dot is-hidden"></span>
+          <span class="dock-icon">TASKS</span>
+          <span class="dock-label">Quests</span>
+        </button>
+        <button id="btn-open-bag" type="button" class="dock-btn">
+          <span class="dock-icon">BAG</span>
+          <span class="dock-label">Items</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Encounter / Curveball Catch Screen -->
+  <div id="encounter-modal" class="modal-backdrop encounter-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="Wild Encounter">
+    <div class="encounter-shell">
+      <div class="enc-top">
+        <div>
+          <div id="enc-name" class="enc-name">VOLTBOX</div>
+          <div id="enc-meta" class="enc-meta tabular">CP 345 · Spark · Wild</div>
+        </div>
+        <button id="btn-enc-flee" type="button" class="btn-ghost">Run</button>
+      </div>
+
+      <div id="enc-berry-badge" class="enc-berry-badge is-hidden">AMBER BERRY ACTIVE</div>
+      <div id="enc-toast" class="enc-toast is-hidden"></div>
+
+      <div class="enc-canvas-wrap">
+        <canvas id="encounter-canvas"></canvas>
+      </div>
+
+      <div id="enc-controls" class="enc-controls">
+        <div class="enc-row">
+          <button id="btn-berry-sweet" type="button" class="chip-btn">Amber <span id="cnt-berry-sweet" class="tabular">4</span></button>
+          <button id="btn-berry-gold" type="button" class="chip-btn chip-amber">Gilded <span id="cnt-berry-gold" class="tabular">2</span></button>
+        </div>
+        <div class="enc-row">
+          <button id="btn-orb-basic" type="button" class="orb-btn orb-basic is-selected">Block <span id="cnt-orb-basic" class="tabular">18</span></button>
+          <button id="btn-orb-ultra" type="button" class="orb-btn orb-ultra">Hydro <span id="cnt-orb-ultra" class="tabular">5</span></button>
+          <button id="btn-orb-apex" type="button" class="orb-btn orb-apex">Apex <span id="cnt-orb-apex" class="tabular">2</span></button>
+        </div>
+        <div class="enc-tip">Swipe up through the creature · Curve side-to-side for spin bonus!</div>
+      </div>
+
+      <div id="enc-result" class="enc-result is-hidden">
+        <div id="enc-result-title" class="enc-result-title">GOTCHA!</div>
+        <div id="enc-result-detail" class="enc-result-detail tabular">+100 Flux · +3 Shards · +135 XP</div>
+        <button id="btn-enc-done" type="button" class="btn-primary">Return to Map</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Raid Tower Battle Modal -->
+  <div id="raid-modal" class="modal-backdrop encounter-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="Raid Tower Battle">
+    <div class="encounter-shell">
+      <div class="enc-top">
+        <div>
+          <div id="raid-title" class="enc-name amber-text">IRONCRANE TITAN</div>
+          <div id="raid-sub" class="enc-meta tabular">Tier 1 · 75s left</div>
+        </div>
+        <button id="btn-raid-exit" type="button" class="btn-ghost">Leave</button>
+      </div>
+
+      <div class="raid-hp-box">
+        <div class="raid-hp-row">
+          <span>BOSS HP</span>
+          <span id="raid-boss-hp-text" class="tabular">520 / 520</span>
+        </div>
+        <div class="raid-hp-track"><div id="raid-boss-hp-fill" class="raid-boss-fill"></div></div>
+      </div>
+
+      <div id="raid-msg" class="raid-msg">Tap the boss to strike · Dodge glowing slams!</div>
+
+      <div class="raid-stage" id="raid-stage">
+        <div id="raid-boss-glow" class="raid-boss-glow"></div>
+        <img id="raid-boss-img" class="raid-boss-img" src="img/ironcrane.png" alt="Ironcrane Raid Boss" />
+        <img id="raid-champ-img" class="raid-champ-img" src="img/voltbox.png" alt="Active Champion" />
+      </div>
+
+      <div class="raid-hp-box">
+        <div class="raid-hp-row">
+          <span id="raid-champ-name">VOLTBOX</span>
+          <span id="raid-player-hp-text" class="tabular">96 / 96</span>
+        </div>
+        <div class="raid-hp-track"><div id="raid-player-hp-fill" class="raid-player-fill"></div></div>
+      </div>
+
+      <div id="raid-controls" class="raid-actions">
+        <button id="btn-raid-dodge" type="button" class="btn-secondary">Dodge</button>
+        <button id="btn-raid-strike" type="button" class="btn-strike">Strike</button>
+        <button id="btn-raid-charge" type="button" class="btn-charge" disabled>Charge 0%</button>
+      </div>
+
+      <div id="raid-result" class="enc-result is-hidden">
+        <div id="raid-result-title" class="enc-result-title">RAID CLEARED!</div>
+        <div id="raid-result-detail" class="enc-result-detail tabular">+420 Flux · +7 Ironcrane Shards</div>
+        <button id="btn-raid-catch" type="button" class="btn-primary">Catch Ironcrane</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3v3 Street League Battle Modal -->
+  <div id="league-modal" class="modal-backdrop encounter-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="Street League Battle">
+    <div class="encounter-shell">
+      <div class="enc-top">
+        <div>
+          <div id="league-title" class="enc-name cyan-text">COURIER KIP</div>
+          <div id="league-sub" class="enc-meta tabular">Crosswalk Rookie · Tier 1</div>
+        </div>
+        <button id="btn-league-exit" type="button" class="btn-ghost">Leave</button>
+      </div>
+
+      <div class="raid-hp-box">
+        <div class="raid-hp-row">
+          <span id="league-rival-name">PIGEONBOLT</span>
+          <span id="league-rival-hp-text" class="tabular">100 / 100</span>
+        </div>
+        <div class="raid-hp-track"><div id="league-rival-hp-fill" class="raid-boss-fill"></div></div>
+        <div id="league-rival-pips" class="league-pips"></div>
+      </div>
+
+      <div id="league-msg" class="raid-msg">Tap arena to strike · Shield Overcharges!</div>
+
+      <div class="raid-stage league-stage" id="league-stage">
+        <img id="league-rival-img" class="raid-boss-img" src="img/pigeonbolt.png" alt="Rival Blokemon" />
+        <img id="league-player-img" class="raid-champ-img" src="img/voltbox.png" alt="Player Blokemon" />
+      </div>
+
+      <div class="raid-hp-box">
+        <div class="raid-hp-row">
+          <span id="league-player-name">VOLTBOX</span>
+          <span id="league-player-hp-text" class="tabular">100 / 100</span>
+        </div>
+        <div class="raid-hp-track"><div id="league-player-hp-fill" class="raid-player-fill"></div></div>
+        <div id="league-switch-row" class="league-switch-row"></div>
+      </div>
+
+      <div id="league-controls" class="raid-actions">
+        <button id="btn-league-shield" type="button" class="btn-secondary">Shield (2)</button>
+        <button id="btn-league-strike" type="button" class="btn-strike">Strike</button>
+        <button id="btn-league-charge" type="button" class="btn-charge" disabled>Charge 0%</button>
+      </div>
+
+      <div id="league-result" class="enc-result is-hidden">
+        <div id="league-result-title" class="enc-result-title">VICTORY!</div>
+        <div id="league-result-detail" class="enc-result-detail tabular">+280 Flux · +2 Ultra Orbs</div>
+        <button id="btn-league-done" type="button" class="btn-primary">Return to League</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dex / Squad / Eggs / Bag Modal -->
+  <div id="hub-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="Squad and Hub">
+    <div class="modal-panel hub-panel">
+      <div class="modal-header">
+        <div>
+          <h2 id="hub-title" class="modal-title">SQUAD &amp; DEX</h2>
+          <p id="hub-sub" class="modal-sub tabular">Flux: 600 · Caught: 1 · Beacons: 0</p>
+        </div>
+        <button id="btn-close-hub" type="button" class="btn-ghost">Close</button>
+      </div>
+
+      <div class="hub-tabs hub-tabs-5">
+        <button id="tab-squad" type="button" class="tab-btn is-active">Squad</button>
+        <button id="tab-dex" type="button" class="tab-btn">Dex</button>
+        <button id="tab-eggs" type="button" class="tab-btn">Eggs</button>
+        <button id="tab-quests" type="button" class="tab-btn">Quests</button>
+        <button id="tab-bag" type="button" class="tab-btn">Bag</button>
+      </div>
+
+      <div id="hub-content" class="hub-content"></div>
+    </div>
+  </div>
+
+  <!-- Save Export / Import Modal (higher z-index than hub-modal) -->
+  <div id="backup-modal" class="modal-backdrop backup-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="Save Backup Export and Import">
+    <div class="modal-panel backup-panel">
+      <div class="modal-header">
+        <div>
+          <h2 id="backup-title" class="modal-title">EXPORT SAVE</h2>
+          <p id="backup-sub" class="modal-sub">Copy, share, or download your offline JSON progress.</p>
+        </div>
+        <button id="btn-close-backup" type="button" class="btn-ghost">Close</button>
+      </div>
+      <textarea id="backup-textarea" class="backup-textarea" spellcheck="false" autocomplete="off" placeholder="Paste exported Blokemons save JSON here..."></textarea>
+      <input id="backup-file-input" type="file" accept=".json,application/json" class="is-hidden" />
+      <div id="backup-status" class="backup-status is-hidden"></div>
+      <div id="backup-export-actions" class="summary-actions">
+        <button id="btn-backup-copy" type="button" class="btn-secondary">Copy JSON</button>
+        <button id="btn-backup-share" type="button" class="btn-primary">Share / Download</button>
+      </div>
+      <div id="backup-import-actions" class="summary-actions is-hidden">
+        <button id="btn-backup-file" type="button" class="btn-secondary">Load .json File</button>
+        <button id="btn-backup-apply" type="button" class="btn-primary">Import Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

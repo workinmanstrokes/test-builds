@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Abyssal Rift</title>
+  <link rel="stylesheet" href="mobile.css" />
+</head>
+<body>
+  <div id="boot-splash" class="boot-splash">
+    <div class="splash-card">
+      <div class="splash-emblem">AR</div>
+      <div class="splash-title">ABYSSAL RIFT</div>
+      <div class="splash-sub">Opening Sanctum &amp; Elder Rift…</div>
+      <div class="splash-bar"><div class="splash-fill"></div></div>
+    </div>
+  </div>
+
+  <div id="app" class="app-shell">
+    <header class="top-bar">
+      <div class="brand-row">
+        <div class="brand-left">
+          <div class="emblem-badge">AR</div>
+          <div class="title-group">
+            <h1 class="app-title">Abyssal Rift</h1>
+            <p id="hud-hero-sub" class="app-sub">Lv.1 Vanguard · CR 228</p>
+          </div>
+        </div>
+        <div class="pill-row">
+          <span class="stat-pill tabular">CR <span id="hud-cr" class="pill-amber">228</span></span>
+          <span class="stat-pill tabular">Rift <span id="hud-tier" class="pill-sky">Tier 1</span></span>
+          <span class="stat-pill tabular">Gold <span id="hud-gold" class="pill-amber">250</span></span>
+          <span class="stat-pill tabular">Scrap <span id="hud-scrap">20</span></span>
+          <button id="btn-drawer" type="button" class="btn-primary">Gear &amp; Forge (<span id="hud-bag-cnt">0</span>)</button>
+          <button id="btn-audio" type="button" class="btn-chip">Audio: ON</button>
+          <button id="btn-haptics" type="button" class="btn-chip">Haptics: ON</button>
+          <button id="btn-reset-save" type="button" class="btn-chip">Reset</button>
+        </div>
+      </div>
+
+      <div class="class-rift-row">
+        <div class="cls-row">
+          <button data-cls="vanguard" class="cls-btn is-active" type="button">Vanguard</button>
+          <button data-cls="arcanist" class="cls-btn" type="button">Arcanist</button>
+          <button data-cls="gravewarden" class="cls-btn" type="button">Gravewarden</button>
+        </div>
+        <div class="rift-meter">
+          <div class="rift-head tabular">
+            <span id="hud-rift-label">Elder Rift Tier 1</span>
+            <span id="hud-rift-pct">0%</span>
+          </div>
+          <div class="rift-track"><div id="hud-rift-bar" class="rift-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+    </header>
+
+    <main class="arena-stage">
+      <div id="boss-banner" class="boss-banner is-hidden">
+        <div class="boss-head">
+          <span id="boss-name">Malakor, Sovereign of Cinders</span>
+          <span id="boss-hp-txt" class="tabular">780 / 780</span>
+        </div>
+        <div class="boss-track"><div id="boss-fill" class="boss-fill" style="width:100%"></div></div>
+      </div>
+
+      <div class="hero-card">
+        <div class="section-head tabular">
+          <span>HP</span>
+          <span id="hud-hp-txt">640 / 640</span>
+        </div>
+        <div class="hp-track"><div id="hud-hp-bar" class="hp-fill" style="width:100%"></div></div>
+        <div class="xp-row tabular">
+          <span id="hud-lvl-txt">Lv.1 (0%)</span>
+          <span id="hud-ult-txt" class="pill-amber">Ult 0%</span>
+        </div>
+      </div>
+
+      <canvas id="arpg-canvas" class="arpg-canvas"></canvas>
+
+      <div id="upgrade-toast" class="upgrade-toast is-hidden">
+        <span id="toast-text" class="pill-amber">+CR Upgrade Found!</span>
+        <button id="btn-toast-equip" type="button" class="btn-emerald">Equip</button>
+        <button id="btn-toast-dismiss" type="button" class="btn-ghost">✕</button>
+      </div>
+
+      <div id="vstick-zone" class="vstick-zone">
+        <div id="vstick-knob" class="vstick-knob"></div>
+      </div>
+
+      <button id="btn-pickup" type="button" class="btn-pickup is-hidden">Loot Nearby</button>
+
+      <div class="action-wheel">
+        <div class="wheel-col">
+          <div class="wheel-top">
+            <button id="btn-potion" type="button" class="btn-potion">Flask (<span id="lbl-potions">3</span>)</button>
+            <button id="btn-ult" type="button" class="btn-ult">ULT</button>
+          </div>
+          <div class="skill-row">
+            <button data-skill="0" class="skill-btn" type="button"></button>
+            <button data-skill="1" class="skill-btn" type="button"></button>
+            <button data-skill="2" class="skill-btn" type="button"></button>
+            <button data-skill="3" class="skill-btn" type="button"></button>
+          </div>
+        </div>
+        <button id="btn-primary" type="button" class="btn-primary-atk">
+          <span id="lbl-primary-name">Attack</span>
+        </button>
+      </div>
+
+      <div id="gameover-overlay" class="gameover-overlay is-hidden">
+        <div class="modal-sheet">
+          <h2 class="sheet-title pill-red">Fallen in the Rift</h2>
+          <p class="sheet-sub">Revive at the Sanctum Checkpoint with all gear, XP, and Rift progress intact.</p>
+          <button id="btn-revive" type="button" class="btn-primary">Revive at Checkpoint</button>
+        </div>
+      </div>
+    </main>
+
+    <div id="gear-modal" class="modal-backdrop is-hidden">
+      <div class="drawer-sheet">
+        <div class="sheet-head">
+          <div>
+            <h2 class="sheet-title">Hero Arsenal, Gems &amp; Blacksmith</h2>
+            <p id="modal-stats-sub" class="sheet-sub">Combat Rating · Essences · Upgrade Ranks</p>
+          </div>
+          <button id="btn-close-drawer" type="button" class="btn-secondary">Resume Rift</button>
+        </div>
+
+        <div class="drawer-grid">
+          <div class="section-col">
+            <div class="section-head">
+              <span>6 Equipped Slots (+12 CR/rank)</span>
+              <span id="modal-scrap-lbl" class="pill-amber">Scrap: 20</span>
+            </div>
+            <div id="equipped-grid" class="gear-grid"></div>
+          </div>
+
+          <div class="section-col">
+            <div class="section-head">
+              <span>3 Socketed Legendary Gems</span>
+              <span id="modal-frags-lbl" class="pill-sky">Fragments: 6</span>
+            </div>
+            <div id="gems-grid" class="gem-list"></div>
+
+            <div class="section-head">
+              <span>Inventory Bag (<span id="modal-bag-count">0</span>)</span>
+              <button id="btn-salvage-all" type="button" class="btn-amber">Salvage All Bag</button>
+            </div>
+            <div id="bag-grid" class="bag-grid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="reset-modal" class="modal-backdrop is-hidden">
+      <div class="modal-sheet">
+        <div class="sheet-head"><h2 class="sheet-title">Reset All Heroes?</h2></div>
+        <p class="sheet-sub">Clears saved gear, gems, Rift tier, and gold for all 3 classes back to Level 1.</p>
+        <div class="modal-actions">
+          <button id="btn-reset-cancel" type="button" class="btn-secondary">Cancel</button>
+          <button id="btn-reset-confirm" type="button" class="btn-danger">Reset Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script defer src="app.js"></script>
+</body>
+</html>
