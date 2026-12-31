@@ -1,7 +1,23 @@
 {
- "generated": "2026-12-29",
- "count": 56,
+ "generated": "2026-12-31",
+ "count": 57,
  "games": [
+  {
+   "id": "neon-harvest-survivors",
+   "title": "Neon Harvest Survivors",
+   "kind": "game",
+   "genre": "Survivors / Roguelite",
+   "desc": "Drag to move, your blaster auto-fires. Harvest XP gems, pick 1-of-3 upgrades, merge into evolutions, survive 3 minutes and kill the Harvest Warden.",
+   "icon": "\ud83c\udf0c",
+   "art": null,
+   "artPos": null,
+   "play": "../neon-harvest-survivors/",
+   "apk": null,
+   "repo": null,
+   "added": "2026-12-31",
+   "updated": "2026-12-31",
+   "isNew": true
+  },
   {
    "id": "card-centering-calculator",
    "title": "Card Centering Calculator",
