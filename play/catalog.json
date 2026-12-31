@@ -756,6 +756,23 @@
    "cover": "covers/neon-crypt-descent.jpg"
   },
   {
+   "id": "neon-harvest-survivors",
+   "title": "Neon Harvest Survivors",
+   "kind": "game",
+   "genre": "Survivors / Roguelite",
+   "desc": "Drag to move, your blaster auto-fires. Harvest XP gems, pick 1-of-3 upgrades, merge into evolutions, survive 3 minutes and kill the Harvest Warden.",
+   "play": "../neon-harvest-survivors/",
+   "apk": null,
+   "icon": "🌌",
+   "art": null,
+   "updated": "2026-12-31",
+   "added": "2026-12-31",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/neon-harvest-survivors.jpg"
+  },
+  {
    "id": "ollama-forge",
    "title": "Ollama Forge",
    "kind": "game",
