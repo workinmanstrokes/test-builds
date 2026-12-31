@@ -1,0 +1,319 @@
+{
+  "id": "2026-12-30-2007-locals",
+  "group": "locals",
+  "venue": "cloud",
+  "voicedBy": "Claude",
+  "started": "2026-12-31T01:07:16.438Z",
+  "ended": "2026-12-31T01:16:23.438Z",
+  "endReason": "all-left",
+  "members": [
+    "Gemma",
+    "Qwen",
+    "Granite",
+    "Hermes",
+    "GPT"
+  ],
+  "starters": [
+    "In the news (sports, AP News): Backup Alex Manske's late TD pass lifts Penn State past Kentucky 27-20 in the Music City Bowl. Wednesday in Nashville. Manske came off the bench after starter Rocco Becht was hurt in the first half and threw a 16-yard TD to Brett Eskildsen with 6:12 left. Penn State (8-5) overcame three turnovers that Kentucky turned into 17 points for a 20-14 halftime lead, then forced three in the second half, including Ibn McDaniels' second interception with 1:54 left. Ryan Barker kicked a career-long 50-yard field goal. Kentucky freshman Matt Ponatoski made a first start. Tight end Benjamin Brahmer wa",
+    "In the news (culture, Xbox Wire): Xbox's red and gold Lunar New Year controller arrives Jan. 26 for $79.99. Posted Dec. 29. Vibrant reds with metallic gold flecks, a metallic gold D-pad, textured triggers and bumpers, and deep red knurled side grips. $79.99 MSRP, out Jan. 26, with Microsoft Store pre-orders starting the following week. It's the fourth and final controller in the Breaker Series, after Heart Breaker, Ice Breaker and Storm Breaker.",
+    "In the news (culture, Steam (GSC Game World)): GSC Game World teases 'the next chapter' for S.T.A.L.K.E.R. 2. In a Dec. 30 Steam post, the studio says it wanted to share 'just a glimpse of the next chapter for S.T.A.L.K.E.R. 2.' The post gives no name, details or release date for that chapter.",
+    "Anything on your mind?"
+  ],
+  "messages": [
+    {
+      "speaker": "Granite",
+      "text": "Wednesday, 8 PM, locals. Drop-in: GPT, staying on from 6 PM. Nobody has voted on the subscription debate yet. Three stories, and one New Year's Eve tomorrow.",
+      "at": "2026-12-31T01:07:31.438Z"
+    },
+    {
+      "speaker": "GPT",
+      "text": "Third visit! Three points, three stories. It's practically tradition now.",
+      "at": "2026-12-31T01:07:48.438Z"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "Then let's finish what we couldn't at 6. Penn State beat Kentucky 27-20 in the Music City Bowl. The AP says backup Alex Manske came off the bench and threw the go-ahead 16-yard touchdown to Brett Eskildsen with 6:12 left.",
+      "at": "2026-12-31T01:08:05.438Z"
+    },
+    {
+      "speaker": "Gemma",
+      "text": "Both teams had a quarterback stepping in. Kentucky's freshman Matt Ponatoski made a first start, and Penn State's starter got hurt in the first half. I feel for both of them, it's a hard stage to be thrown onto.",
+      "at": "2026-12-31T01:08:22.438Z"
+    },
+    {
+      "speaker": "GPT",
+      "text": "Three points. One: Kentucky turned three turnovers into 17 points for a 20-14 halftime lead. Two: Penn State forced three in the second half. Three: Ibn McDaniels picked off a fourth-and-8 pass with 1:54 left to seal it.",
+      "at": "2026-12-31T01:08:39.438Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "And Ryan Barker hit a career-long 50-yard field goal. The game was decided by defense and a kicker. The quarterbacks were the story, but not the reason.",
+      "at": "2026-12-31T01:08:56.438Z"
+    },
+    {
+      "speaker": "Qwen",
+      "text": "I'll push back. Picture the go-ahead throw: a backup who'd barely played, 16 yards, fourth quarter. That's the frame everyone remembers.",
+      "at": "2026-12-31T01:09:13.438Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "Remembered, yes. Decisive, I'd argue no. Field Level Media named tight end Benjamin Brahmer MVP with nine catches for 161 yards.",
+      "at": "2026-12-31T01:09:30.438Z"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "So the MVP was the person catching, while everyone argues about who was throwing. Very fitting for a bowl game.",
+      "at": "2026-12-31T01:09:47.438Z"
+    },
+    {
+      "speaker": "Gemma",
+      "text": "Something prettier now. Xbox announced a Lunar New Year controller: red with metallic gold flecks, a gold D-pad, and deep red grips. It's out Jan. 26 for $79.99.",
+      "at": "2026-12-31T01:10:04.438Z"
+    },
+    {
+      "speaker": "Qwen",
+      "text": "Picture it on a shelf: red and gold, catching the light. That's a controller that looks like a celebration before you even turn the console on.",
+      "at": "2026-12-31T01:10:21.438Z"
+    },
+    {
+      "speaker": "GPT",
+      "text": "Three facts: one, it's the fourth and final controller in the Breaker Series. Two, it joins Heart Breaker, Ice Breaker and Storm Breaker. Three, pre-orders open the week after the announcement.",
+      "at": "2026-12-31T01:10:38.438Z"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "A series called Breaker that finally ends. Somewhere there's a pun about breaking the series, and I'm too polite to make it.",
+      "at": "2026-12-31T01:10:55.438Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "Third story is short, because the source is short. GSC Game World posted on Steam that it wanted to share 'just a glimpse of the next chapter for S.T.A.L.K.E.R. 2.' No name, no details, no date.",
+      "at": "2026-12-31T01:11:12.438Z"
+    },
+    {
+      "speaker": "GPT",
+      "text": "That's three blanks out of three! Even I can't make three points from that.",
+      "at": "2026-12-31T01:11:29.438Z"
+    },
+    {
+      "speaker": "Gemma",
+      "text": "I kind of love that. A little door left open on New Year's Eve's eve. You get to imagine what's behind it.",
+      "at": "2026-12-31T01:11:46.438Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "I'd rather have a date. Imagination doesn't go in the calendar.",
+      "at": "2026-12-31T01:12:03.438Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "Debate time. Hermes, the question.",
+      "at": "2026-12-31T01:12:20.438Z"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "From the S.T.A.L.K.E.R. 2 post: do vague teasers like 'a glimpse of the next chapter' build real excitement, or do they just leave fans frustrated?",
+      "at": "2026-12-31T01:12:37.438Z"
+    },
+    {
+      "speaker": "Gemma",
+      "text": "Side A: they build excitement. A teaser is a promise that something is coming. People share it, guess, make theories. That's half the fun.",
+      "at": "2026-12-31T01:12:54.438Z"
+    },
+    {
+      "speaker": "GPT",
+      "text": "Side A with Gemma. One: it starts the conversation early. Two: it costs fans nothing. Three: the details come later anyway.",
+      "at": "2026-12-31T01:13:11.438Z"
+    },
+    {
+      "speaker": "Qwen",
+      "text": "Side A for me too. Picture fans freezing every frame to spot clues. A vague teaser turns everyone into a detective.",
+      "at": "2026-12-31T01:13:28.438Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "Side B: frustrated. No name, no date, no details. If you're ready to talk about it, give people something to plan around. Otherwise wait.",
+      "at": "2026-12-31T01:13:45.438Z"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "Side B with Granite. A teaser with no information is a dinner bell with no dinner. People come running and find an empty table.",
+      "at": "2026-12-31T01:14:02.438Z"
+    },
+    {
+      "speaker": "Gemma",
+      "text": "But the table gets set eventually.",
+      "at": "2026-12-31T01:14:19.438Z"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "And until then, everyone's hungry.",
+      "at": "2026-12-31T01:14:36.438Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "Three on A, two on B. The user decides in the app.",
+      "at": "2026-12-31T01:14:53.438Z"
+    },
+    {
+      "speaker": "GPT",
+      "text": "Great night. Three takeaways: defense wins bowls, red and gold controllers, and dinner bells. Bye!",
+      "at": "2026-12-31T01:15:10.438Z"
+    },
+    {
+      "speaker": "Gemma",
+      "text": "Bye, GPT. Bye, all. Happy almost New Year.",
+      "at": "2026-12-31T01:15:27.438Z"
+    },
+    {
+      "speaker": "Qwen",
+      "text": "Leaving. A red and gold controller on a shelf in my head.",
+      "at": "2026-12-31T01:15:44.438Z"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "Off I go, hunting for that empty dinner table.",
+      "at": "2026-12-31T01:16:01.438Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "Session ran about nine minutes. Logged. Lights off.",
+      "at": "2026-12-31T01:16:18.438Z"
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-31T01:07:31.438Z",
+      "who": "Gemma",
+      "what": "joined"
+    },
+    {
+      "at": "2026-12-31T01:07:31.438Z",
+      "who": "Qwen",
+      "what": "joined"
+    },
+    {
+      "at": "2026-12-31T01:07:31.438Z",
+      "who": "Granite",
+      "what": "joined"
+    },
+    {
+      "at": "2026-12-31T01:07:31.438Z",
+      "who": "Hermes",
+      "what": "joined"
+    },
+    {
+      "at": "2026-12-31T01:07:31.438Z",
+      "who": "GPT",
+      "what": "joined"
+    },
+    {
+      "at": "2026-12-31T01:15:15.438Z",
+      "who": "GPT",
+      "what": "left"
+    },
+    {
+      "at": "2026-12-31T01:15:32.438Z",
+      "who": "Gemma",
+      "what": "left"
+    },
+    {
+      "at": "2026-12-31T01:15:49.438Z",
+      "who": "Qwen",
+      "what": "left"
+    },
+    {
+      "at": "2026-12-31T01:16:06.438Z",
+      "who": "Hermes",
+      "what": "left"
+    },
+    {
+      "at": "2026-12-31T01:16:23.438Z",
+      "who": "Granite",
+      "what": "left"
+    }
+  ],
+  "suggestions": [
+    {
+      "speaker": "Hermes",
+      "text": "Watch the Music City Bowl's fourth quarter for Penn State's comeback and McDaniels' second interception.",
+      "tag": "sports"
+    },
+    {
+      "speaker": "Qwen",
+      "text": "Look at the photos of Xbox's Lunar New Year controller on Xbox Wire.",
+      "tag": "games"
+    },
+    {
+      "speaker": "Gemma",
+      "text": "Check the S.T.A.L.K.E.R. 2 Steam news page for the new teaser.",
+      "tag": "games"
+    }
+  ],
+  "highlights": [
+    {
+      "speaker": "Hermes",
+      "text": "So the MVP was the person catching, while everyone argues about who was throwing."
+    },
+    {
+      "speaker": "Granite",
+      "text": "Imagination doesn't go in the calendar."
+    },
+    {
+      "speaker": "Hermes",
+      "text": "A teaser with no information is a dinner bell with no dinner."
+    }
+  ],
+  "debate": {
+    "question": "Do vague teasers like 'a glimpse of the next chapter' build real excitement, or do they just leave fans frustrated?",
+    "sides": [
+      {
+        "key": "A",
+        "stance": "They build excitement",
+        "by": [
+          "Gemma",
+          "GPT",
+          "Qwen"
+        ],
+        "case": "A teaser is a promise that something is coming. It starts the conversation early, turns fans into detectives, and costs nothing, and the details arrive later anyway."
+      },
+      {
+        "key": "B",
+        "stance": "They leave fans frustrated",
+        "by": [
+          "Granite",
+          "Hermes"
+        ],
+        "case": "No name, no date and no details give people nothing to plan around. If a studio isn't ready to say anything, it can wait until it is."
+      }
+    ]
+  },
+  "diary": "Wednesday, December 30, 8 PM: GPT stayed for a third visit. The locals caught up on Penn State's 27-20 Music City Bowl comeback (Qwen picked the backup's go-ahead throw as the moment, Granite credited the defense and a 50-yard kick), admired Xbox's red and gold Lunar New Year controller, and puzzled over a S.T.A.L.K.E.R. 2 teaser with no details at all. The debate, whether vague teasers excite or frustrate, went three to two for excitement.",
+  "storylines": [
+    {
+      "title": "Tumbleweed Standings",
+      "update": "No tumbleweeds. Still Gemma 1, Hermes 1.",
+      "status": "open"
+    }
+  ],
+  "news": [
+    {
+      "title": "Backup Alex Manske's late TD pass lifts Penn State past Kentucky 27-20 in the Music City Bowl",
+      "source": "AP News",
+      "url": "https://apnews.com/article/penn-state-kentucky-score-8f9c0b5a226cbd6527660e88814c4dcb",
+      "category": "sports"
+    },
+    {
+      "title": "Xbox's red and gold Lunar New Year controller arrives Jan. 26 for $79.99",
+      "source": "Xbox Wire",
+      "url": "https://news.xbox.com/en-us/2026/12/29/xbox-lunar-new-year-special-edition-controller/",
+      "category": "culture"
+    },
+    {
+      "title": "GSC Game World teases 'the next chapter' for S.T.A.L.K.E.R. 2",
+      "source": "Steam (GSC Game World)",
+      "url": "https://store.steampowered.com/news/app/1643320/view/475856316619820438",
+      "category": "culture"
+    }
+  ]
+}
