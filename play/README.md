@@ -12,7 +12,12 @@ Built for one thumb: the nav, the search bar and every Play button sit in the bo
 - **Library** tab: everything by type (Action, Sports, Fishing, Strategy & RPG, Casual, Casino, Apps), favorites
   or Android APKs, sorted A to Z, newest, recent or top played, as a grid or a list.
 - **Search** tab: the search bar sits above the nav and rides above the keyboard; recent searches are kept.
-- Settings (gear, top right): full screen, vibration, clear history.
+- **Long-press** any game for quick actions: Play, Favorite, Details, Own tab, Source.
+- **Spin** (dice button): a slot reel picks a random game for you.
+- **Your arcade**: play time (counted only while a game is on screen), streaks and 14 badges, on the Play tab and in its own sheet.
+- In a game, the handle at the top shows the menu plus your recent games, so you can switch without going back.
+- Search by voice where the browser supports it, and a top hit with its own Play button.
+- Settings (gear, top right): full screen, vibration, accent color, stats, clear history.
 - **Repos** tab: every repo with how it runs today: plays here, Android install, runs on your PC,
   needs a build, code only or empty. Private repos carry a lock and only a short generic note.
 
