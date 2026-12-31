@@ -113,3 +113,17 @@ body.season-winter .screen { background: radial-gradient(ellipse at center, rgba
 .card.pause .p-sub { opacity: 0.8; font-size: 14px; }
 .card.pause .btn { min-height: 52px; text-align: left; padding-left: 20px; border-radius: 14px; }
 .card.pause .btn.primary { text-align: center; box-shadow: 0 6px 18px rgba(242, 201, 76, 0.25); }
+
+/* impeccable-polish 2026-12-31: refinement only, no gameplay/save changes */
+body{font-variant-numeric:tabular-nums}
+.dim{opacity:.78}
+.foot{opacity:.75;font-size:12.5px}
+.notebook{font-size:13px}
+.notebook li.unseen{opacity:.6}
+.btn.diff small{opacity:.82}
+.hint{min-height:44px;padding:10px 14px}
+.menu{gap:12px}
+h1,h2,.logo{text-wrap:balance}
+p{text-wrap:pretty}
+::selection{background:var(--gold);color:#1a1408}
+@media (prefers-reduced-motion:reduce){.btn,.choice,.icon{transition:none}.btn:active,.choice:active,.icon:active{transform:none}}

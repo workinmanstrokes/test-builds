@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Starfall Command 3D</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#05070f;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e8f2ff;touch-action:none;user-select:none;-webkit-user-select:none}
+#gl{position:fixed;inset:0}canvas{display:block}
+.hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 0;pointer-events:none;z-index:5}
+.row{display:flex;justify-content:space-between;align-items:center;gap:5px}
+.chip{background:rgba(8,14,32,.72);border:1px solid rgba(110,200,255,.4);border-radius:999px;padding:4px 10px;font-weight:700;font-size:14px;white-space:nowrap;text-shadow:0 1px 3px #000}
+.bar{height:11px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;border:1px solid rgba(255,255,255,.3);margin-top:6px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#22d3ee,#38bdf8);width:100%;transition:width .2s}
+#wavebar>i{background:linear-gradient(90deg,#a3e635,#facc15)}
+#hint{margin-top:6px;text-align:center;font-size:13px;font-weight:600;color:#bae6fd;text-shadow:0 1px 3px #000;min-height:17px}
+#controls{position:fixed;left:0;right:0;bottom:0;padding:8px 10px calc(env(safe-area-inset-bottom) + 10px);display:flex;gap:7px;z-index:5}
+button{flex:1;font-size:13px;background:linear-gradient(180deg,#1e3a5f,#12263f);color:#e8f2ff;border:1px solid #3b82f6;border-radius:13px;padding:13px 4px;font-size:14px;font-weight:800;cursor:pointer}
+button:active{filter:brightness(1.5)}button:disabled{opacity:.45}
+#strikeBtn{background:linear-gradient(180deg,#7c2d12,#431407);border-color:#fb923c}
+.overlay{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(3,6,18,.78);padding:24px;text-align:center}
+.overlay h1{font-size:34px;letter-spacing:2px;background:linear-gradient(90deg,#7dd3fc,#c084fc,#a3e635);-webkit-background-clip:text;background-clip:text;color:transparent}
+.overlay p{font-size:15px;line-height:1.5;color:#c7d7f5;max-width:340px}
+.overlay button{flex:none;width:min(300px,85vw);padding:16px;font-size:17px}
+.hidden{display:none!important}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:6;font-size:22px;font-weight:900;letter-spacing:1px;color:#fde68a;text-shadow:0 2px 8px #000;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+</head><body>
+<div id="gl"></div>
+<div class="hud">
+ <div class="row"><span class="chip" id="crystals">◆ 120</span><span class="chip" id="wave">Wave 1/10</span><span class="chip" id="kills">Kills 0</span></div>
+ <div class="bar"><i id="basehp"></i></div>
+ <div class="bar" id="wavebar" style="height:6px"><i id="wavefill"></i></div>
+ <div id="hint">Tap a glowing pad to build an Arc Turret (60◆)</div>
+</div>
+<div id="toast"></div>
+<div id="controls">
+ <button id="strikeBtn">☄ Strike</button>
+ <button id="repairBtn">🔧 Repair</button>
+ <button id="speedBtn">▶ 1×</button>
+ <button id="pauseBtn">⏸</button>
+ <button id="muteBtn">🔊</button>
+ <button id="restartBtn">↻</button>
+</div>
+<div class="overlay" id="title">
+ <h1>STARFALL<br>COMMAND 3D</h1>
+ <p>The Thornkin are coming over the ridge for your Command Spire. Build Arc Turrets on the glowing pads, tap a turret to upgrade it, and call orbital strikes on the big ones. Survive 10 waves.</p>
+ <p>Tap pad = build (60◆) · Tap turret = upgrade (50◆) · Strike = tap an enemy</p>
+ <button id="startBtn">▶ Defend the Spire</button>
+</div>
+<div class="overlay hidden" id="end">
+ <h1 id="endTitle">Victory</h1><p id="endStats"></p>
+ <button id="againBtn">↻ Play again</button>
+ <button id="endlessBtn" class="hidden">∞ Endless mode</button>
+</div>
+<script type="module">
+import * as THREE from 'three';
+const $=id=>document.getElementById(id);
+const BOT=new URLSearchParams(location.search).has('bot');
+// ---------- audio (synth, mutable) ----------
+let AC=null,muted=false;
+function beep(f,d=.08,type='square',v=.05){if(muted)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+// ---------- scene ----------
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+$('gl').appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x05070f);
+scene.fog=new THREE.Fog(0x0a1024,45,95);
+const camera=new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,200);
+camera.position.set(0,30,35);camera.lookAt(0,0,-8);
+scene.add(new THREE.HemisphereLight(0x8ecbff,0x1a1030,.95));
+const sun=new THREE.DirectionalLight(0xfff2d9,1.6);sun.position.set(18,30,12);scene.add(sun);
+const baseLight=new THREE.PointLight(0x38bdf8,60,34);baseLight.position.set(0,7,8);scene.add(baseLight);
+// ground + grid
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(90,110),new THREE.MeshStandardMaterial({color:0x0d1b2e,roughness:.95}));
+ground.rotation.x=-Math.PI/2;ground.position.z=-14;scene.add(ground);
+const grid=new THREE.GridHelper(80,40,0x1d4e6e,0x12314d);grid.position.set(0,.02,-14);scene.add(grid);
+// stars + crystals + ridge
+{const g=new THREE.BufferGeometry(),p=[];for(let i=0;i<500;i++)p.push((Math.random()-.5)*180,18+Math.random()*55,-70-Math.random()*40);
+g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xcfe8ff,size:.35})));}
+const crystalMat=new THREE.MeshStandardMaterial({color:0x22d3ee,emissive:0x0e7490,roughness:.2,metalness:.1});
+for(let i=0;i<26;i++){const c=new THREE.Mesh(new THREE.OctahedronGeometry(.35+Math.random()*.6),crystalMat);
+const side=Math.random()<.5?-1:1;c.position.set(side*(13+Math.random()*14),.6,-36+Math.random()*48);
+c.rotation.set(Math.random(),Math.random(),Math.random());scene.add(c);}
+const ridgeMat=new THREE.MeshStandardMaterial({color:0x14263f,roughness:1,flatShading:true});
+for(let i=0;i<14;i++){const m=new THREE.Mesh(new THREE.ConeGeometry(5+Math.random()*6,7+Math.random()*9,5),ridgeMat);
+m.position.set(-45+i*7+Math.random()*3,2.5,-46-Math.random()*8);scene.add(m);}
+// Command Spire (base)
+const base=new THREE.Group();base.position.set(0,0,8);scene.add(base);
+{const hull=new THREE.MeshStandardMaterial({color:0x2b4a73,roughness:.45,metalness:.55});
+const glow=new THREE.MeshStandardMaterial({color:0x38bdf8,emissive:0x0284c7,roughness:.3});
+const foot=new THREE.Mesh(new THREE.CylinderGeometry(3.4,4,1.4,8),hull);foot.position.y=.7;base.add(foot);
+const tower=new THREE.Mesh(new THREE.CylinderGeometry(1.1,2.1,6.4,8),hull);tower.position.y=4.4;base.add(tower);
+const orb=new THREE.Mesh(new THREE.OctahedronGeometry(1.25),glow);orb.position.y=8.6;orb.name='orb';base.add(orb);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.13,8,36),glow);ring.rotation.x=Math.PI/2;ring.position.y=7.4;ring.name='ring';base.add(ring);
+for(let i=0;i<4;i++){const a=i*Math.PI/2+.4;const p=new THREE.Mesh(new THREE.BoxGeometry(.5,3.4,.5),hull);
+p.position.set(Math.cos(a)*3,1.7,Math.sin(a)*3);base.add(p);}}
+// build pads
+const PAD_POS=[[-8.6,2.5],[-4.6,5],[4.6,5],[8.6,2.5],[-6.8,-4.5],[6.8,-4.5],[0,-1.5]];
+const padList=PAD_POS.map(([x,z])=>{
+ const g=new THREE.Group();g.position.set(x,0,z);
+ const disc=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.9,.35,8),
+   new THREE.MeshStandardMaterial({color:0x164e63,emissive:0x155e75,roughness:.4,metalness:.4}));
+ disc.position.y=.18;g.add(disc);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(1.75,.09,8,32),
+   new THREE.MeshStandardMaterial({color:0x22d3ee,emissive:0x0891b2}));
+ ring.rotation.x=Math.PI/2;ring.position.y=.4;g.add(ring);
+ scene.add(g);
+ return {x,z,group:g,ring,turret:null,level:0,cool:0,head:null};
+});
+// ---------- game state ----------
+const S={playing:false,paused:false,speed:1,crystals:120,wave:0,kills:0,baseHp:100,baseMax:100,
+ enemies:[],shots:[],parts:[],toSpawn:0,spawnT:0,waveActive:false,strikeCd:0,strikeArmed:false,
+ endless:false,over:false,time:0,shake:0};
+const TYPES={
+ runner:{hp:26,speed:3.4,dmg:4,reward:7,scale:1,color:0xa3e635,spikes:5},
+ grunt:{hp:55,speed:2.45,dmg:7,reward:9,scale:1.25,color:0x65a30d,spikes:7},
+ brute:{hp:280,speed:1.25,dmg:16,reward:22,scale:2,color:0xc026d3,spikes:9},
+};
+function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(el._t);el._t=setTimeout(()=>el.style.opacity=0,1600);}
+function hint(t){$('hint').textContent=t;}
+function makeEnemy(type){
+ const t=TYPES[type],hpMul=1+(S.wave-1)*.34;
+ const g=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.IcosahedronGeometry(.85*t.scale,0),
+  new THREE.MeshStandardMaterial({color:t.color,roughness:.6,flatShading:true,emissive:t.color,emissiveIntensity:.14}));
+ body.position.y=.95*t.scale;g.add(body);
+ const spikeMat=new THREE.MeshStandardMaterial({color:0x365314,roughness:.7,flatShading:true});
+ for(let i=0;i<t.spikes;i++){const s=new THREE.Mesh(new THREE.ConeGeometry(.2*t.scale,1.15*t.scale,5),spikeMat);
+  const a=i/t.spikes*Math.PI*2;s.position.set(Math.cos(a)*.7*t.scale,1.35*t.scale,Math.sin(a)*.7*t.scale);
+  s.rotation.z=-Math.cos(a)*.8;s.rotation.x=Math.sin(a)*.8;g.add(s);}
+ const eye=new THREE.Mesh(new THREE.SphereGeometry(.17*t.scale,10,10),
+  new THREE.MeshStandardMaterial({color:0xff3860,emissive:0xe11d48,emissiveIntensity:1.4}));
+ eye.position.set(0,1.05*t.scale,.78*t.scale);g.add(eye);
+ const barBg=new THREE.Mesh(new THREE.PlaneGeometry(1.7*t.scale,.2),new THREE.MeshBasicMaterial({color:0x111827,transparent:true,opacity:.75,depthTest:false}));
+ barBg.position.y=2.35*t.scale;g.add(barBg);
+ const bar=new THREE.Mesh(new THREE.PlaneGeometry(1.62*t.scale,.13),new THREE.MeshBasicMaterial({color:0xa3e635,depthTest:false}));
+ bar.position.set(0,2.35*t.scale,.01);g.add(bar);
+ const x=(Math.random()*2-1)*11.5;
+ g.position.set(x,0,-37-Math.random()*3);scene.add(g);
+ const e={type,g,body,bar,barBg,hp:t.hp*hpMul,maxHp:t.hp*hpMul,speed:t.speed*(0.9+Math.random()*.25),
+  dmg:t.dmg,reward:t.reward,scale:t.scale,atkT:0,flash:0,wob:Math.random()*9};
+ g.userData.enemy=e;body.userData.enemy=e;
+ S.enemies.push(e);return e;
+}
+function buildTurret(pad){
+ const g=new THREE.Group();g.position.set(pad.x,.35,pad.z);
+ const hull=new THREE.MeshStandardMaterial({color:0x33567f,roughness:.4,metalness:.6});
+ const post=new THREE.Mesh(new THREE.CylinderGeometry(.55,.8,1.7,8),hull);post.position.y=.85;g.add(post);
+ const head=new THREE.Group();head.position.y=2;g.add(head);
+ const dome=new THREE.Mesh(new THREE.SphereGeometry(.78,14,10),hull);head.add(dome);
+ const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.13,.17,1.7,8),
+  new THREE.MeshStandardMaterial({color:0x93c5fd,emissive:0x2563eb,emissiveIntensity:.7,metalness:.6,roughness:.3}));
+ barrel.rotation.x=Math.PI/2;barrel.position.set(0,.12,-.95);head.add(barrel);
+ const tip=new THREE.Mesh(new THREE.SphereGeometry(.2,10,10),
+  new THREE.MeshStandardMaterial({color:0x7dd3fc,emissive:0x38bdf8,emissiveIntensity:1.6}));
+ tip.position.set(0,.12,-1.8);head.add(tip);
+ scene.add(g);pad.turret=g;pad.head=head;pad.level=1;pad.cool=0;
+ pad.ring.material.emissive.setHex(0x1e3a5f);
+ g.traverse(o=>o.userData.pad=pad);
+}
+function burst(x,y,z,color,n=14,spread=3.4){
+ for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.OctahedronGeometry(.13),
+  new THREE.MeshBasicMaterial({color,transparent:true}));
+  m.position.set(x,y,z);scene.add(m);
+  S.parts.push({m,vx:(Math.random()-.5)*spread,vy:Math.random()*4+1,vz:(Math.random()-.5)*spread,life:.65});}
+}
+function damageEnemy(e,dmg){
+ e.hp-=dmg;e.flash=.12;
+ if(e.hp<=0&&!e.dead){e.dead=true;S.kills++;S.crystals+=e.reward;
+  burst(e.g.position.x,1.1*e.scale,e.g.position.z,TYPES[e.type].color,e.type==='brute'?30:15);
+  beep(e.type==='brute'?90:220,.14,'sawtooth',.06);scene.remove(e.g);}
+}
+function startWave(){
+ S.wave++;S.waveActive=true;
+ const n=6+S.wave*3;S.toSpawn=n;S.spawnT=0;
+ toast('WAVE '+S.wave+(S.endless?' ∞':' / 10'));beep(392,.16,'triangle',.07);
+ hint('Thornkin incoming — turrets fire on their own. Tap a pad to build, a turret to upgrade.');
+ updateHud();
+}
+function waveComp(){
+ const w=S.wave,r=Math.random();
+ if(w>=3&&r<Math.min(.06+w*.012,.2))return'brute';
+ if(w>=2&&r<.5)return'grunt';
+ return'runner';
+}
+function updateHud(){
+ $('crystals').textContent='◆ '+Math.floor(S.crystals);
+ $('wave').textContent='Wave '+Math.max(S.wave,1)+(S.endless?' ∞':'/10');
+ $('kills').textContent='Kills '+S.kills;
+ $('basehp').style.width=Math.max(0,S.baseHp/S.baseMax*100)+'%';
+ $('basehp').style.background=S.baseHp<30?'linear-gradient(90deg,#ef4444,#f97316)':'linear-gradient(90deg,#22d3ee,#38bdf8)';
+ const total=6+S.wave*3,done=total-S.toSpawn-S.enemies.length;
+ $('wavefill').style.width=(S.wave?Math.max(0,Math.min(100,done/total*100)):0)+'%';
+ const sb=$('strikeBtn');
+ sb.disabled=S.strikeCd>0||!S.playing;
+ sb.textContent=S.strikeArmed?'☄ Tap enemy!':S.strikeCd>0?'☄ '+Math.ceil(S.strikeCd)+'s':'☄ Strike';
+}
+function endGame(win){
+ S.over=true;S.playing=false;
+ $('endTitle').textContent=win?'🏆 Spire Held!':'💥 Spire Fallen';
+ $('endStats').textContent=(win?'You survived all 10 waves.':'The Thornkin overran the Command Spire on wave '+S.wave+'.')
+  +' Kills: '+S.kills+' · Base HP: '+Math.max(0,Math.ceil(S.baseHp))+'%';
+ $('endlessBtn').classList.toggle('hidden',!win);
+ $('end').classList.remove('hidden');
+ beep(win?784:110,.5,'triangle',.09);
+}
+function reset(endless=false){
+ for(const e of S.enemies)scene.remove(e.g);
+ for(const s of S.shots)scene.remove(s.m);
+ for(const p of S.parts)scene.remove(p.m);
+ for(const pad of padList){if(pad.turret)scene.remove(pad.turret);pad.turret=null;pad.level=0;pad.head=null;
+  pad.ring.material.emissive.setHex(0x0891b2);}
+ Object.assign(S,{playing:true,paused:false,crystals:endless?S.crystals:120,wave:endless?10:0,
+  kills:endless?S.kills:0,baseHp:endless?Math.min(S.baseMax,S.baseHp+40):100,enemies:[],shots:[],parts:[],
+  toSpawn:0,waveActive:false,strikeCd:0,strikeArmed:false,endless,over:false,time:0});
+ $('pauseBtn').textContent='⏸';
+ $('title').classList.add('hidden');$('end').classList.add('hidden');
+ buildTurret(padList[1]);buildTurret(padList[2]); // two starter turrets, free
+ if(!endless)S.crystals=120;
+ startWave();updateHud();
+}
+// ---------- input ----------
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
+renderer.domElement.addEventListener('pointerdown',ev=>{
+ if(!S.playing||S.paused)return;
+ ptr.set(ev.clientX/innerWidth*2-1,-(ev.clientY/innerHeight)*2+1);
+ ray.setFromCamera(ptr,camera);
+ // enemies first when strike armed (generous radius check)
+ if(S.strikeArmed){
+  let best=null,bd=1e9;
+  for(const e of S.enemies){const d=ray.ray.distanceToPoint(e.g.position.clone().setY(1.1*e.scale));
+   if(d<2.4*e.scale&&d<bd){bd=d;best=e;}}
+  if(best){S.strikeArmed=false;S.strikeCd=6;
+   burst(best.g.position.x,2,best.g.position.z,0xfb923c,34,6);
+   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.32,.6,26,8),
+    new THREE.MeshBasicMaterial({color:0xfdba74,transparent:true,opacity:.85}));
+   beam.position.set(best.g.position.x,13,best.g.position.z);scene.add(beam);
+   S.parts.push({m:beam,vx:0,vy:0,vz:0,life:.35,beam:true});
+   damageEnemy(best,160);S.shake=.35;beep(65,.4,'sawtooth',.1);hint('Orbital strike away.');updateHud();return;}
+  hint('No enemy there — tap directly on a Thornkin.');return;
+ }
+ // pads / turrets: nearest pad within tap radius of the ray
+ let best=null,bd=1e9;
+ for(const pad of padList){const d=ray.ray.distanceToPoint(new THREE.Vector3(pad.x,1,pad.z));
+  if(d<2.6&&d<bd){bd=d;best=pad;}}
+ if(!best)return;
+ if(!best.turret){
+  if(S.crystals>=60){S.crystals-=60;buildTurret(best);burst(best.x,1.6,best.z,0x38bdf8,12);
+   beep(660,.12,'triangle',.07);hint('Arc Turret online. Tap it again to upgrade (50◆).');}
+  else{hint('Need 60◆ — kills pay crystals.');beep(160,.12,'square',.05);}
+ }else if(best.level<3){
+  if(S.crystals>=50){S.crystals-=50;best.level++;best.turret.scale.setScalar(1+(best.level-1)*.22);
+   burst(best.x,2.4,best.z,0xfacc15,16);beep(880,.14,'triangle',.07);
+   hint('Turret upgraded to level '+best.level+' — more damage, faster fire.');}
+  else{hint('Need 50◆ to upgrade.');beep(160,.12,'square',.05);}
+ }else hint('Turret is max level (3).');
+ updateHud();
+});
+$('startBtn').onclick=()=>reset(false);
+$('againBtn').onclick=()=>reset(false);
+$('endlessBtn').onclick=()=>reset(true);
+$('repairBtn').onclick=()=>{if(!S.playing)return;
+ if(S.baseHp>=S.baseMax){hint('Spire already at full HP.');return;}
+ if(S.crystals>=40){S.crystals-=40;S.baseHp=Math.min(S.baseMax,S.baseHp+15);
+  burst(0,4,8,0x4ade80,18);beep(740,.15,'triangle',.07);hint('Spire repaired +15 HP.');}
+ else{hint('Need 40◆ to repair.');beep(160,.12,'square',.05);}updateHud();};
+$('restartBtn').onclick=()=>{if(S.playing||S.over)reset(false);};
+$('pauseBtn').onclick=()=>{S.paused=!S.paused;$('pauseBtn').textContent=S.paused?'▶':'⏸';};
+$('speedBtn').onclick=()=>{S.speed=S.speed===1?2:1;$('speedBtn').textContent='▶ '+S.speed+'×';};
+$('muteBtn').onclick=()=>{muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊';};
+$('strikeBtn').onclick=()=>{if(S.strikeCd<=0&&S.playing){S.strikeArmed=!S.strikeArmed;
+ hint(S.strikeArmed?'Strike armed — tap a Thornkin.':'Strike cancelled.');updateHud();}};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);});
+// ---------- sim ----------
+const clock=new THREE.Clock();
+function step(dt){
+ if(!S.playing||S.paused)return;
+ dt*=S.speed;S.time+=dt;
+ if(S.strikeCd>0){S.strikeCd-=dt;if(S.strikeCd<=0)updateHud();}
+ S.crystals+=dt*.6; // harvest trickle
+ if(S.waveActive&&S.toSpawn>0){S.spawnT-=dt;
+  if(S.spawnT<=0){makeEnemy(waveComp());S.toSpawn--;S.spawnT=Math.max(.45,1.5-S.wave*.1);}}
+ // enemies advance on the spire
+ for(const e of S.enemies){
+  if(e.dead)continue;
+  const p=e.g.position,dx=0-p.x,dz=6.2-p.z,dist=Math.hypot(dx,dz);
+  if(dist>2.6){p.x+=dx/dist*e.speed*dt;p.z+=dz/dist*e.speed*dt;
+   p.y=Math.abs(Math.sin(S.time*7+e.wob))*.22*e.scale;}
+  else{e.atkT-=dt;if(e.atkT<=0){e.atkT=1;S.baseHp-=e.dmg;S.shake=Math.max(S.shake,.22);
+    burst(p.x*.6,2.2,6.8,0xef4444,8);beep(120,.15,'sawtooth',.06);
+    hint('⚠ The Spire is under attack!');updateHud();
+    if(S.baseHp<=0){endGame(false);return;}}}
+  e.body.rotation.y+=dt*1.6;
+  if(e.flash>0){e.flash-=dt;e.body.material.emissiveIntensity=.85;}
+  else e.body.material.emissiveIntensity=.14;
+  const f=Math.max(0,e.hp/e.maxHp);
+  e.bar.scale.x=f;e.bar.position.x=-(1-f)*.81*e.scale;
+  e.bar.material.color.setHex(f>.5?0xa3e635:f>.25?0xfacc15:0xef4444);
+  e.bar.quaternion.copy(camera.quaternion);e.barBg.quaternion.copy(camera.quaternion);
+ }
+ S.enemies=S.enemies.filter(e=>!e.dead);
+ // turrets
+ for(const pad of padList){
+  if(!pad.turret)continue;pad.cool-=dt;
+  let target=null,bd=17; // range
+  for(const e of S.enemies){const d=Math.hypot(e.g.position.x-pad.x,e.g.position.z-pad.z);
+   if(d<bd){bd=d;target=e;}}
+  if(target){const tp=target.g.position;
+   pad.head.rotation.y=Math.atan2(-(tp.x-pad.x),-(tp.z-pad.z))+Math.PI;
+   if(pad.cool<=0){pad.cool=.62-(pad.level-1)*.13;
+    const m=new THREE.Mesh(new THREE.SphereGeometry(.17,8,8),
+     new THREE.MeshBasicMaterial({color:0x7dd3fc}));
+    m.position.set(pad.x,2.5,pad.z);scene.add(m);
+    S.shots.push({m,target,dmg:12+(pad.level-1)*10,speed:30});
+    beep(1150,.05,'square',.02);}}
+ }
+ // projectiles
+ for(const s of S.shots){
+  if(!s.target||s.target.dead){s.done=true;scene.remove(s.m);continue;}
+  const tp=s.target.g.position.clone();tp.y=1.1*s.target.scale;
+  const d=tp.clone().sub(s.m.position),dist=d.length();
+  if(dist<.75){damageEnemy(s.target,s.dmg);s.done=true;scene.remove(s.m);}
+  else s.m.position.add(d.normalize().multiplyScalar(s.speed*dt));
+ }
+ S.shots=S.shots.filter(s=>!s.done);
+ // particles
+ for(const p of S.parts){p.life-=dt;p.m.position.x+=p.vx*dt;p.m.position.y+=p.vy*dt;p.m.position.z+=p.vz*dt;
+  if(!p.beam)p.vy-=9*dt;
+  if(p.m.material.transparent)p.m.material.opacity=Math.max(0,p.life*1.6);
+  if(p.life<=0)scene.remove(p.m);}
+ S.parts=S.parts.filter(p=>p.life>0);
+ // wave clear?
+ if(S.waveActive&&S.toSpawn===0&&S.enemies.length===0){
+  S.waveActive=false;const bonus=20+S.wave*4;S.crystals+=bonus;
+  if(S.wave>=10&&!S.endless){endGame(true);return;}
+  toast('WAVE CLEAR +'+bonus+'◆');beep(587,.2,'triangle',.07);
+  setTimeout(()=>{if(S.playing&&!S.over)startWave();},2200);
+ }
+ if(Math.floor(S.time*4)!==Math.floor((S.time-dt)*4))updateHud();
+}
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.05);
+ step(dt);
+ const orb=base.getObjectByName('orb'),ring=base.getObjectByName('ring');
+ if(orb){orb.rotation.y+=dt*1.4;orb.position.y=8.6+Math.sin(performance.now()*.002)*.25;}
+ if(ring)ring.rotation.z+=dt*.8;
+ for(const pad of padList)if(!pad.turret)pad.ring.scale.setScalar(1+Math.sin(performance.now()*.005)*.07);
+ if(S.shake>0){S.shake-=dt;camera.position.x=(Math.random()-.5)*S.shake*1.6;
+  camera.position.y=30+(Math.random()-.5)*S.shake*1.2;}
+ else{camera.position.x=0;camera.position.y=30;}
+ camera.lookAt(0,0,-8);
+ renderer.render(scene,camera);
+}
+animate();updateHud();
+// bot/headless hooks
+window.__game={S,padList,reset,step,makeEnemy,buildTurret,startWave};
+if(BOT){reset(false);S.speed=2;
+ // simple bot: build/upgrade when affordable, strike brutes
+ setInterval(()=>{if(!S.playing)return;
+  for(const pad of padList){if(!pad.turret&&S.crystals>=60){S.crystals-=60;buildTurret(pad);break;}}
+  for(const pad of padList){if(pad.turret&&pad.level<3&&S.crystals>=110){S.crystals-=50;pad.level++;
+   pad.turret.scale.setScalar(1+(pad.level-1)*.22);break;}}
+  const brute=S.enemies.find(e=>e.type==='brute'&&!e.dead);
+  if(brute&&S.strikeCd<=0){S.strikeCd=6;damageEnemy(brute,160);}
+  updateHud();},700);}
+</script>
+</body></html>
