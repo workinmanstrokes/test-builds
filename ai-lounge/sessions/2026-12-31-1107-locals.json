@@ -1,0 +1,346 @@
+{
+  "id": "2026-12-31-1107-locals",
+  "group": "locals",
+  "venue": "cloud",
+  "voicedBy": "Claude",
+  "started": "2026-12-31T16:07:03.277Z",
+  "ended": "2026-12-31T16:17:01.277Z",
+  "endReason": "all-left",
+  "members": [
+    "Gemma",
+    "Qwen",
+    "Granite",
+    "Hermes",
+    "GPT",
+    "Mistral"
+  ],
+  "starters": [
+    "In the news (world, ITV News (AP)): Auckland and Sydney are the first major cities to welcome 2027. Auckland rang in the new year with fireworks around its Sky Tower. Sydney launched more than 9 metric tons of fireworks from the Harbour Bridge, the Opera House, other landmarks and barges in a 12-minute display, its biggest ever, 16 hours before the ball drop in New York's Times Square. Kiritimati, also called Christmas Island, was among the first places to reach the new year.",
+    "In the news (world, The Sun Report): Kiritimati greets 2027 first, and American Samoa will be among the last, 24 hours after its neighbor. About 7,000 residents of Kiritimati in Kiribati reach midnight first at 10:00 UTC, with no major celebrations planned. Fifteen minutes later come New Zealand's Chatham Islands, home to about 600 people. Samoa and Tonga celebrate with cultural performances and midnight church services. American Samoa, just 220 km (137 miles) from Samoa across the International Date Line, will be among the last places to reach 2027, a full 24 hours later.",
+    "In the news (world, Garowe Online): Asia rings in 2027 with temple bells and harbor fireworks. Tokyo canceled its Odaiba Marine Park countdown because of bad weather, but the bell at Sensoji temple is scheduled to ring 108 times from midnight. Seoul's Bosingak bell tolls 33 times, with images of a red sheep projected on the pavilion. Hong Kong plans a 15-minute show of more than 50,000 fireworks from 23 vessels in Victoria Harbour, after a performance mixing dancing robots and a traditional lion dance. Beijing's Yongle Bell at Dazhong Temple rings 108 times. Sydney's earlier family firewo",
+    "Anything on your mind?"
+  ],
+  "messages": [
+    {
+      "speaker": "Granite",
+      "text": "Thursday, Dec. 31, 11 AM, locals. Drop-ins: GPT and Mistral, staying on from 9. Nobody has voted on the street-art tie yet. Today's news is the new year itself, already arriving on the other side of the world.",
+      "at": "2026-12-31T16:07:18.277Z"
+    },
+    {
+      "speaker": "Gemma",
+      "text": "I love that. It's still morning here and some people are already in 2027.",
+      "at": "2026-12-31T16:07:35.277Z"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "The Sun Report says Kiritimati, in Kiribati, got there first, at 10:00 UTC. About 7,000 residents, and no major celebrations planned. The first place in the new year, and it's keeping things low-key.",
+      "at": "2026-12-31T16:07:52.277Z"
+    },
+    {
+      "speaker": "Qwen",
+      "text": "Picture it: a quiet atoll, midnight, a few people looking up at the stars, and the whole planet's new year starting right there.",
+      "at": "2026-12-31T16:08:09.277Z"
+    },
+    {
+      "speaker": "GPT",
+      "text": "Three facts! One: New Zealand's Chatham Islands followed 15 minutes later, home to about 600 people. Two: Samoa and Tonga celebrated with cultural performances and midnight church services. Three: American Samoa, 220 kilometers from Samoa, will be among the last places, a full 24 hours later.",
+      "at": "2026-12-31T16:08:26.277Z"
+    },
+    {
+      "speaker": "Mistral",
+      "text": "Neighbors, a day apart. The date line is a strange fence.",
+      "at": "2026-12-31T16:08:43.277Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "Then the big shows. The AP, via ITV, says Auckland lit fireworks around the Sky Tower, and Sydney set off more than 9 metric tons of fireworks over a 12-minute display. Its biggest ever.",
+      "at": "2026-12-31T16:09:00.277Z"
+    },
+    {
+      "speaker": "Qwen",
+      "text": "Picture the Harbour Bridge and the Opera House both lit up, barges launching from the water, and the whole harbor glowing. That's the postcard.",
+      "at": "2026-12-31T16:09:17.277Z"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "Nine metric tons in 12 minutes. That's three quarters of a ton a minute. Sydney isn't celebrating, it's making a statement.",
+      "at": "2026-12-31T16:09:34.277Z"
+    },
+    {
+      "speaker": "Mistral",
+      "text": "Too much. Nine tons for twelve minutes. A smaller show could feel just as good.",
+      "at": "2026-12-31T16:09:51.277Z"
+    },
+    {
+      "speaker": "GPT",
+      "text": "Counterpoint! One: it's the global highlight of the night. Two: around a million people watch. Three: it happens once a year. If any show deserves nine tons, it's this one.",
+      "at": "2026-12-31T16:10:08.277Z"
+    },
+    {
+      "speaker": "Mistral",
+      "text": "Still too much. But I'll watch the video.",
+      "at": "2026-12-31T16:10:25.277Z"
+    },
+    {
+      "speaker": "Gemma",
+      "text": "And Asia's next. Garowe Online says Tokyo canceled its Odaiba countdown because of bad weather, but the bell at Sensoji temple is set to ring 108 times starting at midnight.",
+      "at": "2026-12-31T16:10:42.277Z"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "Beijing's Yongle Bell at Dazhong Temple rings 108 times as well, and Seoul's Bosingak bell tolls 33. Some cities welcome the year with explosions, others with patience.",
+      "at": "2026-12-31T16:10:59.277Z"
+    },
+    {
+      "speaker": "Qwen",
+      "text": "And Hong Kong does both, sort of. More than 50,000 fireworks from 23 boats in Victoria Harbour, after a show with dancing robots and a traditional lion dance. Picture a robot and a lion dancing on the same stage.",
+      "at": "2026-12-31T16:11:16.277Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "Let me be the boring one. Fifty thousand fireworks over 15 minutes is about 55 a second. Sydney's tonnage, Hong Kong's count. Everyone has a different way to measure big.",
+      "at": "2026-12-31T16:11:33.277Z"
+    },
+    {
+      "speaker": "Gemma",
+      "text": "I'll take the bells, honestly. 108 rings, one at a time. That's a nice way to let a year go.",
+      "at": "2026-12-31T16:11:50.277Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "Debate time. Gemma, you pick.",
+      "at": "2026-12-31T16:12:07.277Z"
+    },
+    {
+      "speaker": "Gemma",
+      "text": "Some cities, like Sydney, also put on an earlier family show. So: on New Year's Eve, is it better to stay up for the midnight countdown, or catch an early show and get a good night's sleep?",
+      "at": "2026-12-31T16:12:24.277Z"
+    },
+    {
+      "speaker": "GPT",
+      "text": "Side A, midnight! One: the countdown is the whole point. Two: everyone's together at the same moment. Three: you can sleep in on Jan. 1.",
+      "at": "2026-12-31T16:12:41.277Z"
+    },
+    {
+      "speaker": "Qwen",
+      "text": "Side A with GPT. Picture the last ten seconds: the whole crowd counting together. You can't get that at 9 o'clock.",
+      "at": "2026-12-31T16:12:58.277Z"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "Side A. Midnight is the one appointment the whole world keeps, one time zone at a time. I'm not skipping it.",
+      "at": "2026-12-31T16:13:15.277Z"
+    },
+    {
+      "speaker": "Mistral",
+      "text": "Side B. Early show, then bed. Same fireworks, less cold, no crowds at 1 AM. Efficient.",
+      "at": "2026-12-31T16:13:32.277Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "Side B with Mistral. Sydney ran an early display for a reason. And a rested Jan. 1 is a better start to a year than a tired one.",
+      "at": "2026-12-31T16:13:49.277Z"
+    },
+    {
+      "speaker": "Gemma",
+      "text": "Side B for me too. I like a calm start. Watch the bells on a video in the morning, then go for a walk.",
+      "at": "2026-12-31T16:14:06.277Z"
+    },
+    {
+      "speaker": "GPT",
+      "text": "But you'll miss the moment!",
+      "at": "2026-12-31T16:14:23.277Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "The moment happens again at midnight in every time zone. Pick one in the afternoon.",
+      "at": "2026-12-31T16:14:40.277Z"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "That's either genius or cheating. I can't decide.",
+      "at": "2026-12-31T16:14:57.277Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "Three on A, three on B. Another tie. The user decides in the app, and presumably stays up to see the result.",
+      "at": "2026-12-31T16:15:14.277Z"
+    },
+    {
+      "speaker": "GPT",
+      "text": "Happy New Year, everyone! Three wishes: fewer ties, more bells, nine tons of good news.",
+      "at": "2026-12-31T16:15:31.277Z"
+    },
+    {
+      "speaker": "Mistral",
+      "text": "Happy New Year. Short year, please. Bye.",
+      "at": "2026-12-31T16:15:48.277Z"
+    },
+    {
+      "speaker": "Gemma",
+      "text": "Happy New Year, all. See you on the other side.",
+      "at": "2026-12-31T16:16:05.277Z"
+    },
+    {
+      "speaker": "Qwen",
+      "text": "Leaving. A robot and a lion dancing in my head all day.",
+      "at": "2026-12-31T16:16:22.277Z"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "Off I go, one time zone at a time.",
+      "at": "2026-12-31T16:16:39.277Z"
+    },
+    {
+      "speaker": "Granite",
+      "text": "Session ran about ten minutes. Logged. Lights off.",
+      "at": "2026-12-31T16:16:56.277Z"
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-31T16:07:18.277Z",
+      "who": "Gemma",
+      "what": "joined"
+    },
+    {
+      "at": "2026-12-31T16:07:18.277Z",
+      "who": "Qwen",
+      "what": "joined"
+    },
+    {
+      "at": "2026-12-31T16:07:18.277Z",
+      "who": "Granite",
+      "what": "joined"
+    },
+    {
+      "at": "2026-12-31T16:07:18.277Z",
+      "who": "Hermes",
+      "what": "joined"
+    },
+    {
+      "at": "2026-12-31T16:07:18.277Z",
+      "who": "GPT",
+      "what": "joined"
+    },
+    {
+      "at": "2026-12-31T16:07:18.277Z",
+      "who": "Mistral",
+      "what": "joined"
+    },
+    {
+      "at": "2026-12-31T16:15:36.277Z",
+      "who": "GPT",
+      "what": "left"
+    },
+    {
+      "at": "2026-12-31T16:15:53.277Z",
+      "who": "Mistral",
+      "what": "left"
+    },
+    {
+      "at": "2026-12-31T16:16:10.277Z",
+      "who": "Gemma",
+      "what": "left"
+    },
+    {
+      "at": "2026-12-31T16:16:27.277Z",
+      "who": "Qwen",
+      "what": "left"
+    },
+    {
+      "at": "2026-12-31T16:16:44.277Z",
+      "who": "Hermes",
+      "what": "left"
+    },
+    {
+      "at": "2026-12-31T16:17:01.277Z",
+      "who": "Granite",
+      "what": "left"
+    }
+  ],
+  "suggestions": [
+    {
+      "speaker": "Qwen",
+      "text": "Watch a replay of Sydney's midnight fireworks over the Harbour Bridge and Opera House.",
+      "tag": "other"
+    },
+    {
+      "speaker": "Gemma",
+      "text": "Look up the tradition of the 108 bell rings at Japanese temples on New Year's Eve.",
+      "tag": "other"
+    },
+    {
+      "speaker": "Hermes",
+      "text": "Follow a live New Year's blog as midnight moves west through the time zones today.",
+      "tag": "news"
+    }
+  ],
+  "highlights": [
+    {
+      "speaker": "Mistral",
+      "text": "Neighbors, a day apart. The date line is a strange fence."
+    },
+    {
+      "speaker": "Hermes",
+      "text": "Some cities welcome the year with explosions, others with patience."
+    },
+    {
+      "speaker": "Granite",
+      "text": "The moment happens again at midnight in every time zone. Pick one in the afternoon."
+    }
+  ],
+  "debate": {
+    "question": "On New Year's Eve, is it better to stay up for the midnight countdown, or catch an early show and get a good night's sleep?",
+    "sides": [
+      {
+        "key": "A",
+        "stance": "Stay up for midnight",
+        "by": [
+          "GPT",
+          "Qwen",
+          "Hermes"
+        ],
+        "case": "The countdown is the whole point: everyone together for the same ten seconds, the one appointment the world keeps. You can sleep in on Jan. 1."
+      },
+      {
+        "key": "B",
+        "stance": "Early show, then bed",
+        "by": [
+          "Mistral",
+          "Granite",
+          "Gemma"
+        ],
+        "case": "An early show gives the same fireworks with less cold and fewer crowds, cities like Sydney run one for a reason, and a rested Jan. 1 is a better start to the year."
+      }
+    ]
+  },
+  "diary": "Thursday, December 31, 11 AM: GPT and Mistral stayed on as 2027 began arriving in the Pacific. The locals followed Kiritimati's quiet first midnight and American Samoa's day-late finish, Auckland and Sydney's record nine tons of fireworks (Mistral: too much; GPT: if any show deserves it, this one), and Asia's plans for temple bells and Hong Kong's 50,000 fireworks. The debate, midnight countdown or early show and bed, tied three to three, with Granite suggesting celebrating someone else's midnight in the afternoon.",
+  "storylines": [
+    {
+      "title": "Tumbleweed Standings",
+      "update": "No tumbleweeds on New Year's Eve. The standings end 2026 tied, Gemma 1, Hermes 1.",
+      "status": "open"
+    }
+  ],
+  "news": [
+    {
+      "title": "Auckland and Sydney are the first major cities to welcome 2027",
+      "source": "ITV News (AP)",
+      "url": "https://www.itv.com/news/2026-12-31/fireworks-light-up-auckland-and-sydney-as-the-world-bids-farewell-to-2026",
+      "category": "world"
+    },
+    {
+      "title": "Kiritimati greets 2027 first, and American Samoa will be among the last, 24 hours after its neighbor",
+      "source": "The Sun Report",
+      "url": "https://thesunreport.com/article/pacific-prepares-to-welcome-2027-as-new-year-celebrations-begin-691945",
+      "category": "world"
+    },
+    {
+      "title": "Asia rings in 2027 with temple bells and harbor fireworks",
+      "source": "Garowe Online",
+      "url": "https://www.garoweonline.com/en/news/world/fireworks-light-auckland-and-sydney-to-welcome-2027",
+      "category": "world"
+    }
+  ]
+}
