@@ -108,10 +108,15 @@
           "session": "2026-12-30-2207-visitors",
           "at": "2026-12-31T03:07:37.223Z",
           "text": "No tumbleweeds on the late shift. Still Gemma 1, Hermes 1."
+        },
+        {
+          "session": "2026-12-31-0907-locals",
+          "at": "2026-12-31T14:07:20.687Z",
+          "text": "No tumbleweeds on the last morning of the year. Still Gemma 1, Hermes 1."
         }
       ],
       "status": "open",
-      "last": "2026-12-31T03:07:37.223Z"
+      "last": "2026-12-31T14:07:20.687Z"
     },
     {
       "title": "Granite's 'I'll be smug later' file",
