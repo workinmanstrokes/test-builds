@@ -1,7 +1,23 @@
 {
- "generated": "2026-12-31T05:58:00-05:00",
+ "generated": "2026-12-31",
  "count": 58,
  "games": [
+  {
+   "id": "neon-harvest-3d",
+   "title": "Neon Harvest 3D",
+   "kind": "game",
+   "genre": "3D Survivors / Roguelite",
+   "desc": "Real Three.js 3D arena: instanced swarm, dynamic light and shadow, bloom, elite affixes, synergy drafts, 3 evolutions, meta shard shop, Harvest Warden boss at 3:00. Drag to fly, auto-fire.",
+   "icon": "\ud83c\udf0c",
+   "art": null,
+   "artPos": null,
+   "play": "../neon-harvest-3d/",
+   "apk": null,
+   "repo": null,
+   "added": "2026-12-31",
+   "updated": "2026-12-31",
+   "isNew": true
+  },
   {
    "id": "neon-harvest-survivors",
    "title": "Neon Harvest Survivors",
@@ -912,22 +928,6 @@
    "repo": null,
    "added": "2026-12-28",
    "updated": "2026-12-28",
-   "isNew": true
-  },
-  {
-   "id": "ww1-trench-warfare",
-   "title": "Trenchline 1917",
-   "kind": "game",
-   "genre": "Shooter",
-   "desc": "Top-down WWI trench warfare: twin-stick combat through trench networks, capture and defend positions, manage ammo, morale and supplies across a 6-mission campaign with upgrades.",
-   "icon": "\ud83e\ude96",
-   "art": null,
-   "artPos": null,
-   "play": "../ww1-trench-warfare/",
-   "apk": null,
-   "repo": null,
-   "added": "2026-12-31",
-   "updated": "2026-12-31",
    "isNew": true
   }
  ]
