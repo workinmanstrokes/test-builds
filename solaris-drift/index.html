@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1e120a" />
+    <meta
+      name="description"
+      content="SOLARIS DRIFT — High-speed 3D orbital solar-skiff canyon runner & combat racer built with Three.js."
+    />
+    <title>SOLARIS DRIFT</title>
+    <script type="module" crossorigin src="./assets/index-6Z7ndMPR.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BaMZPqhH.css">
+  </head>
+  <body>
+    <div id="canvas-mount"></div>
+
+    <!-- LIVE IN-GAME HUD (pointer-events: none wrapper) -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top">
+        <div class="hud-cluster hud-left">
+          <div class="sector-badge" id="hud-sector">SECTOR 1</div>
+          <div class="distance-readout" id="hud-distance">0000 m</div>
+          <div class="hull-strip" id="hud-hull" aria-label="Hull Integrity">
+            <span class="hull-pip active"></span>
+            <span class="hull-pip active"></span>
+            <span class="hull-pip active"></span>
+          </div>
+        </div>
+
+        <div class="hud-cluster hud-right">
+          <div class="score-block">
+            <span class="score-label">SCORE</span>
+            <span class="score-value" id="hud-score">000000</span>
+          </div>
+          <div class="combo-pill hidden" id="hud-combo">x1</div>
+          <div class="hud-icon-group">
+            <button type="button" id="btn-mute" class="icon-btn" aria-label="Mute or unmute audio" title="Mute [M]">♪</button>
+            <button type="button" id="btn-pause" class="icon-btn" aria-label="Pause game" title="Pause [P]">II</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center-top fleeting event banner -->
+      <div id="event-banner" class="event-banner hidden" role="status" aria-live="polite"></div>
+
+      <!-- Bottom-center compact speed & overdrive gauges -->
+      <div class="hud-bottom">
+        <div class="gauge-group">
+          <div class="gauge">
+            <div class="gauge-head"><span>SPEED</span><b id="hud-speed">240</b></div>
+            <div class="gauge-track"><div class="gauge-fill speed" id="fill-speed"></div></div>
+          </div>
+          <div class="gauge">
+            <div class="gauge-head"><span>BOOST</span><b id="hud-boost">100%</b></div>
+            <div class="gauge-track"><div class="gauge-fill boost" id="fill-boost"></div></div>
+          </div>
+          <div class="gauge overdrive" id="gauge-overdrive">
+            <div class="gauge-head"><span>PULSE [SPACE]</span><b id="hud-pulse">0%</b></div>
+            <div class="gauge-track"><div class="gauge-fill pulse" id="fill-pulse"></div></div>
+          </div>
+        </div>
+        <div class="controls-strip" aria-hidden="true">
+          <span><b>A/D</b> Carve</span>
+          <span><b>Shift</b> Boost</span>
+          <span><b>Space</b> Pulse</span>
+          <span><b>P</b> Pause</span>
+          <span><b>M</b> Mute</span>
+        </div>
+      </div>
+
+      <!-- Touch Controls (shown on coarse pointer / narrow touch viewports) -->
+      <div id="touch-controls" class="touch-controls hidden">
+        <div class="touch-steer">
+          <button type="button" data-touch="left" class="touch-btn" aria-label="Steer left">◀</button>
+          <button type="button" data-touch="right" class="touch-btn" aria-label="Steer right">▶</button>
+        </div>
+        <div class="touch-actions">
+          <button type="button" data-touch="boost" class="touch-btn touch-amber" aria-label="Boost">BOOST</button>
+          <button type="button" data-touch="pulse" class="touch-btn touch-cyan" aria-label="Solar Pulse">PULSE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TITLE OVERLAY -->
+    <div id="overlay-title" class="overlay">
+      <div class="title-panel">
+        <div class="eyebrow">HELIOS IV · ORBITAL AQUEDUCT</div>
+        <h1 class="game-title">SOLARIS <span>DRIFT</span></h1>
+        <p class="game-tagline">Carve the sun-bleached canyon. Chain solar cells. Shatter monolith gates with Overdrive.</p>
+        <div class="best-strip" id="title-best">BEST 000000 · 0000 m</div>
+        <button type="button" id="btn-start" class="cta-btn">LAUNCH SKIFF</button>
+        <div class="key-legend">
+          <span><b>A / D / ← / →</b> Steer &amp; Bank</span>
+          <span><b>W / ↑ / Shift</b> Turbo Boost</span>
+          <span><b>Space</b> Solar Pulse / Shatter</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE OVERLAY -->
+    <div id="overlay-pause" class="overlay hidden">
+      <div class="modal-panel">
+        <div class="eyebrow">RUN SUSPENDED</div>
+        <h2>PAUSED</h2>
+        <div class="modal-actions">
+          <button type="button" id="btn-resume" class="cta-btn">RESUME</button>
+          <button type="button" id="btn-restart-pause" class="sec-btn">RESTART</button>
+          <button type="button" id="btn-quit" class="sec-btn">TITLE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER OVERLAY -->
+    <div id="overlay-gameover" class="overlay hidden">
+      <div class="modal-panel">
+        <div class="eyebrow" id="go-eyebrow">HULL BREACHED</div>
+        <h2 id="go-title">SIGNAL LOST</h2>
+        <div class="go-stats">
+          <div class="go-stat"><span>SCORE</span><b id="go-score">000000</b></div>
+          <div class="go-stat"><span>DISTANCE</span><b id="go-distance">0000 m</b></div>
+          <div class="go-stat"><span>SECTOR</span><b id="go-sector">1</b></div>
+          <div class="go-stat"><span>MAX COMBO</span><b id="go-combo">x1</b></div>
+        </div>
+        <div class="best-strip" id="go-best">BEST 000000</div>
+        <div class="modal-actions">
+          <button type="button" id="btn-retry" class="cta-btn">RELAUNCH [ENTER]</button>
+          <button type="button" id="btn-go-title" class="sec-btn">TITLE</button>
+        </div>
+      </div>
+    </div>
+
+  </body>
+</html>
