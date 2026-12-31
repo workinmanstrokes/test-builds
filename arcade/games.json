@@ -1,7 +1,23 @@
 {
  "generated": "2026-12-31",
- "count": 58,
+ "count": 59,
  "games": [
+  {
+   "id": "starfall-command-3d",
+   "title": "Starfall Command 3D",
+   "kind": "game",
+   "genre": "3D Tower Defense",
+   "desc": "Three.js 3D spire defense: Thornkin waves pour over the ridge at your Command Spire. Tap pads to build Arc Turrets, tap turrets to upgrade, call orbital strikes, repair, survive 10 waves then endless. Portrait, tap-only.",
+   "icon": "\ud83d\uddfc",
+   "art": null,
+   "artPos": null,
+   "play": "../starfall-command-3d/",
+   "apk": null,
+   "repo": null,
+   "added": "2026-12-31",
+   "updated": "2026-12-31",
+   "isNew": true
+  },
   {
    "id": "neon-harvest-3d",
    "title": "Neon Harvest 3D",
