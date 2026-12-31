@@ -1,0 +1,1 @@
+import{n as e}from"./routes-QKLgphDj.js";export{e as Capacitor};
