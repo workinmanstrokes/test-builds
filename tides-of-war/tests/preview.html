@@ -518,7 +518,7 @@
   <script>
     if (false && 'serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
   </script>
-<style>.tbtn:not(.fire), .sailbtn { display:grid !important; } .sailbtn { display:flex !important; } #keys { display:none !important; } @media (orientation:portrait) { #turn { display:flex !important; } }</style>
+<style>#helm, #helmZone { display:block !important; } #sail { display:flex !important; } #keys { display:none !important; } @media (orientation:portrait) { #turn { display:flex !important; } }</style>
 <script type="module">
   import * as R from '../src/rpg.js';
   import { createPort } from '../src/port.js';
@@ -536,7 +536,7 @@
   if (scr === 'play' || scr === 'fish' || scr === 'pause') {
     $('hud').classList.add('on');
     $('hpFill').style.width = '62%'; $('hpLag').style.width = '70%'; $('hpTxt').textContent = '56 / 90';
-    $('holdFill').style.width = '55%'; $('holdTxt').textContent = '10 / 18'; $('goldTxt').textContent = '385'; $('sailFill').style.width = '70%';
+    $('holdFill').style.width = '55%'; $('holdTxt').textContent = '10 / 18'; $('goldTxt').textContent = '385'; $('sailFill').style.width = '70%'; $('wheel').style.transform = 'rotate(-38deg)'; $('helmArc').style.setProperty('--from', '-25deg'); $('helmArc').style.setProperty('--sweep', '25deg'); $('helm').classList.add('down'); $('sail').style.setProperty('--t', '.75');
     $('regName').textContent = 'Coral Reach'; $('objLine').textContent = R.objectiveLine(save);
     $('act').classList.add('show');
     const cv = document.querySelector('#compass canvas').getContext('2d'); cv.beginPath(); cv.arc(64, 64, 54, 0, 7); cv.strokeStyle = 'rgba(232,195,122,.4)'; cv.lineWidth = 3; cv.stroke();
