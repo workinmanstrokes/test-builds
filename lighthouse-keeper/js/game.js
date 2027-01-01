@@ -382,6 +382,7 @@ function showResults() {
   $('#resOil').textContent = r.oilBonus ? '+' + r.oilBonus : '0';
   $('#resNote').textContent = note;
   const next = $('#nextBtn'), again = $('#againBtn');
+  again.classList.remove('hidden');
   if (isEndless) {
     next.classList.add('hidden');
     again.textContent = 'Keep watch again';
@@ -392,7 +393,7 @@ function showResults() {
   } else {
     next.classList.remove('hidden');
     next.textContent = 'Try again';
-    again.textContent = 'Chart';
+    again.classList.add('hidden');
   }
   next.dataset.action = isEndless ? '' : r.pass ? (nightIdx < N - 1 ? 'next' : 'endless') : 'retry';
   again.dataset.action = isEndless ? 'retry' : r.pass ? 'retry' : 'chart';
