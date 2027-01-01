@@ -142,8 +142,8 @@ export class Renderer {
         const a = Math.min(1, ang * rad * (0.96 + rand() * 0.08));
         const i4 = (y * w + x) * 4;
         d[i4] = 255;
-        d[i4 + 1] = 208 + 30 * rad;
-        d[i4 + 2] = 120 + 60 * rad;
+        d[i4 + 1] = 190 + 40 * rad;
+        d[i4 + 2] = 92 + 70 * rad;
         d[i4 + 3] = a * 255;
       }
     }
@@ -849,7 +849,7 @@ export class Renderer {
     const dir = sim.beamA - Math.PI / 2;
     const half = sim.beamHalf;
     const reach = sim.reach;
-    let I = 0.75 + 0.55 * sim.fogNow;
+    let I = 0.85 + 0.35 * sim.fogNow;
     if (sim.oil < 20) I *= 0.7 + 0.3 * Math.abs(Math.sin(now * 13) * Math.sin(now * 7.1));
     if (sim.lampOut) I *= Math.max(0, 1 - (sim._dark || 0) * 2);
     g.save();
@@ -858,7 +858,7 @@ export class Renderer {
     g.translate(L.x, L.y);
     g.rotate(sim.beamA);
     g.scale(Math.tan(half) / Math.tan(B.H0), reach / B.R0);
-    g.globalAlpha = clamp(0.62 * I, 0, 1);
+    g.globalAlpha = clamp(0.8 * I, 0, 1);
     g.drawImage(B.c, -B.halfW, -B.R0, B.halfW * 2, B.R0);
     g.restore();
     g.save();
