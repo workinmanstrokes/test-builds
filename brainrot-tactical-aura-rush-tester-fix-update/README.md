@@ -1,6 +1,9 @@
-# Brainrot: Tactical Aura Rush — Tester Fix Update
+# Tactical Aura Rush — Squad Gate Runner & Boss Rush
 
-> Fix the feel, make every boss and zone distinct, and finally deliver the tactical aura.
+> Seven zones, seven gate rules, seven bosses — every aura choice builds your squad.
+>
+> *(a brainrot boss-rush — the meme word is a subtitle, not the identity; see
+> `docs/DISCOVERABILITY.md`)*
 
 A portrait canvas runner for Android (Capacitor 8, app id `com.brainrot.aurarush`).
 You steer your squad through gates, blast the swarm, evolve your hero, and fight
@@ -20,6 +23,24 @@ the title promises, and a boss/character collection log as the retention hook.
 - Poki and CrazyGames portal builds ship the collection log first, to test repeat
   play before the Android launch.
 - Unit tests and smoke test (`node tests/smoke.js`), CI builds a debug APK (see the CI workflow).
+
+## Positioning (not trend-dependent)
+
+Tester red flag: 'brainrot' + aura is already used by direct runner
+competitors, so discoverability will decay with the meme cycle. The fix is
+structural, not a rename-for-its-own-sake:
+
+- **Headline identity is the mechanic**: *Tactical Aura Rush — Squad Gate
+  Runner & Boss Rush* (page title, meta/OG description, in-game menu).
+  'Brainrot' survives only as a secondary subtitle.
+- **The differentiator is stated everywhere a player lands**: seven zones,
+  each with its own gate rule, enemy mix and hazard, ending in a boss with
+  one distinct mechanic — plus aura spent on exactly one squad choice per
+  gate. That sentence works with zero meme knowledge.
+- **Rename-ready**: save keys, app id, boss/zone ids and event names are
+  unchanged, so dropping 'brainrot' from store listings later is a copy
+  change, not a migration. Store/portal copy, evergreen keywords and the
+  A/B title test are in `docs/DISCOVERABILITY.md`.
 
 ## The tactical aura, in one paragraph
 
@@ -130,5 +151,6 @@ spend it on one squad choice. Reach the end of a zone to fight its boss.
 | Google Play listing published | Not done |
 | Signed release build | Not done — CI builds a debug APK only |
 | Retention feature chosen next | Done — boss/character collection log |
+| Evergreen identity / discoverability (tester red flag) | Done in code + `docs/DISCOVERABILITY.md` — mechanic-first title/meta/menu, brainrot demoted to subtitle; portal/store copy + A/B title test not done |
 
 No new features beyond this list until every "Not done" row above is resolved.

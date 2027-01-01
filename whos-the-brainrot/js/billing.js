@@ -4,8 +4,11 @@ import { BILLING } from './config.js';
 import { track } from './track.js';
 const cap = window.Capacitor;
 const NP = cap?.isNativePlatform?.() ? cap.Plugins?.NativePurchases : null;
-let supported = false, price = BILLING.priceFallback;
-export const billingAvailable = () => !!(BILLING.removeAdsEnabled && NP && supported);
+let supported = false, productReady = false, price = BILLING.priceFallback;
+// No dead-end buy button: only offer the purchase when Play actually returned the product.
+// (Enabled in config + billing supported is not enough — a missing/unpropagated Play product
+// would show a $2.99 button that can never complete.)
+export const billingAvailable = () => !!(BILLING.removeAdsEnabled && NP && supported && productReady);
 export const removeAdsPrice = () => price;
 
 const owns = list => (list || []).some(p => p.productIdentifier === BILLING.removeAdsProductId && (p.purchaseState == null || String(p.purchaseState) === '1'));
@@ -16,7 +19,9 @@ export async function initBilling(s, onChange) {
     supported = (await NP.isBillingSupported()).isBillingSupported;
     if (!supported) return;
     const { products } = await NP.getProducts({ productIdentifiers: [BILLING.removeAdsProductId], productType: 'inapp' });
+    productReady = !!products?.some(p => p.productIdentifier === BILLING.removeAdsProductId);
     if (products?.[0]?.priceString) price = products[0].priceString;
+    if (productReady) onChange?.(); // re-render so the buy button appears only now that Play returned the product
     const { purchases } = await NP.getPurchases({ productType: 'inapp' });
     const has = owns(purchases);
     if (has !== !!s.noAds) { s.noAds = has; onChange?.(); }

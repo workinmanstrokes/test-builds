@@ -507,7 +507,7 @@ func _draw_surgery() -> void:
 		var pos: Vector2 = s["pos"]
 		var faulty := surgery.diagnosed and String(s["id"]) == surgery.faulty_slot
 		var seated := surgery.seated == String(s["id"])
-		draw_circle(pos, float(s["r"]), Color(s["id"] == "optics" ? "22d3ee" : s["id"] == "neural" ? "e879f9" : "4ade80") if seated else Color8(10, 20, 40, 230))
+		draw_circle(pos, float(s["r"]), Color("22d3ee" if String(s["id"]) == "optics" else ("e879f9" if String(s["id"]) == "neural" else "4ade80")) if seated else Color8(10, 20, 40, 230))
 		draw_arc(pos, float(s["r"]), 0, TAU, 48, RED if faulty else Color("22d3ee"), 5.0 if faulty else 2.0)
 		_text(("OK " if seated else "") + String(s["name"]).to_upper(), pos, 14, Color("052e16") if seated else INK)
 		if faulty and not seated:
@@ -517,11 +517,11 @@ func _draw_surgery() -> void:
 	for i in Surgery.IMPLANTS.size():
 		var imp: Dictionary = Surgery.IMPLANTS[i]
 		var r := _implant_rect(i)
-		var is_drag := not drag.is_empty() and drag.get("kind") == "implant" and int(drag.get("idx", -1)) == i
+		var is_drag: bool = not drag.is_empty() and drag.get("kind") == "implant" and int(drag.get("idx", -1)) == i
 		var dimmed := surgery.seated != "" or not surgery.diagnosed
 		var pos := (Vector2(drag["pos"]) - Vector2(85, 45)) if is_drag else r.position
 		_rr(Rect2(pos, r.size), 12, Color8(30, 30, 44, 217) if dimmed else Color8(20, 30, 55, 242),
-			Color(String(imp["slot"]) == "optics" ? "22d3ee" : String(imp["slot"]) == "neural" ? "e879f9" : "4ade80"))
+			Color("22d3ee" if String(imp["slot"]) == "optics" else ("e879f9" if String(imp["slot"]) == "neural" else "4ade80")))
 		_text(String(imp["name"]), pos + Vector2(85, 32), 22, Color("666666") if dimmed else INK)
 		if surgery.diagnosed and surgery.seated == "":
 			draggables.append({ "kind": "implant", "idx": i,
@@ -539,7 +539,7 @@ func _draw_surgery() -> void:
 			var sp: Vector2 = starts[c]
 			var np: Vector2 = nodes[c]
 			var done := bool(surgery.wires.get(c, false))
-			var is_drag := not drag.is_empty() and drag.get("kind") == "wire" and String(drag.get("color", "")) == c
+			var is_drag: bool = not drag.is_empty() and drag.get("kind") == "wire" and String(drag.get("color", "")) == c
 			draw_circle(np, 30, cols[c] if done else Color8(20, 26, 44, 242))
 			draw_arc(np, 30, 0, TAU, 48, cols[c], 3.0)
 			_text("OK" if done else "O", np, 22, Color("052e16") if done else cols[c])

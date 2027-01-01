@@ -79,6 +79,26 @@ PASS/FAIL (154 checks). Headless harness: `node harness.cjs`
 (256 checks, including story milestones and the slab-spec agreement
 between the HTML tile and the canvas desk renderer).
 
+## Shop Floor, Vault Reset, and the economy
+
+- **Shop Floor (idle layer)** — six fixtures from the $75 Folding
+  Table to the $600k Second Storefront earn cash every second, with
+  ×2 output milestones at 10/25/50 owned and offline earnings at 50%
+  rate capped at 4 hours (welcome-back panel on return).
+- **Vault Reset (prestige)** — reset cash and fixtures to bank
+  permanent **Slab Stars** (+30% floor output each). Star *n* costs
+  $25k × n^2.4 of run earnings, so later stars take longer than the
+  first; 10 stars opens the Hall of Fame Vault. (Renamed from "Full
+  Renovation" on 2026-12-23 — a slab is a graded card in a case, not
+  a house.) Pre-tune saves keep every fixture and star they earned.
+- **Pack economy** — packs are $25–$35 in-game cash, odds are printed
+  on the Pack Shop screen, duplicates are kept, and there is no
+  monetization at all: no IAP, no paid currency, no ads.
+- Intended lifespan, the full curve, save-state tests, and the
+  pending Android playtest checklist live in
+  `docs/economy-and-playtest.md`. All buttons are ≥48px (52px for
+  repeated Buy/reset actions) with safe-area insets for phones.
+
 ## Look & feel — the high-end slab redesign
 
 Warm card-shop theme throughout: deep brown panels with gold

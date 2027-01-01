@@ -235,7 +235,7 @@ function rollBite(dt) {
   if (S.biteTimer > 0) return;
   // Per-second bite chance = sum of all swimming fish rates.
   let rate = 0; for (const f of S.fish) rate += biteRate(f);
-  if (Math.random() < rate * dt) {
+  if (Math.random() < rate * 0.25) {
     const fish = pickWeighted(S.fish, biteRate);
     S.hooked = { species: fish.species, weight: fish.weight,
                  isTrophy: fish.weight >= fish.species.max * 0.9, fromFish: fish };

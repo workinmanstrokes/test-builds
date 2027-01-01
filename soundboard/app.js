@@ -4,6 +4,16 @@ import { INK_CREAM, inkFor } from './lib/color.js';
 import { createEngine } from './lib/engine.js';
 import { classifyLicense, formatAttribution } from './lib/licenses.js';
 import { padMark } from './lib/marks.js';
+import {
+  classifyLevel,
+  describeTake,
+  extForMime,
+  peakLevel,
+  pickRecMime,
+  REC_BITRATE,
+  validateTake,
+} from './lib/recorder.js';
+import { parseSoundHash, shareLinkFor } from './lib/share.js';
 import { bootTelemetry, currentStats, setStatsEnabled, track } from './telemetry.js';
 
 const PAD_KEY = 'soundboard.pads.v2';
@@ -55,7 +65,10 @@ let recStream = null;
 let recStarted = 0;
 let recTimerId = 0;
 let recCapId = 0;
+let recAnalyser = null;
+let recLevelData = null;
 let discardTake = false;
+let recFailed = false;
 let deferredInstall = null;
 
 const volumeEl = $('volume');
@@ -294,7 +307,32 @@ function renderPads() {
     const meta = document.createElement('span');
     meta.className = 'pad-meta';
     meta.textContent = metaLabel(pad);
-    btn.append(mark, name, meta);
+    // Per-sound share: a small corner control, not a nested <button>
+    // (invalid inside a <button>). Its own pointerdown is swallowed so
+    // tapping it never plays the pad.
+    const share = document.createElement('span');
+    share.className = 'pad-share';
+    share.setAttribute('role', 'button');
+    share.tabIndex = 0;
+    share.setAttribute('aria-label', 'Share ' + pad.label);
+    share.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7 7l5-5 5 5"/><path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>';
+    share.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      sharePad(pad);
+    });
+    share.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    share.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        e.stopPropagation();
+        sharePad(pad);
+      }
+    });
+    btn.append(mark, name, meta, share);
     btn.addEventListener('pointerdown', (e) => onPadPointer(e, pad, btn));
     btn.addEventListener('pointerup', () => btn.classList.remove('pressed'));
     btn.addEventListener('pointercancel', () => btn.classList.remove('pressed'));
@@ -308,6 +346,8 @@ function renderPads() {
 function onPadPointer(e, pad, btn) {
   if (e.button) return;
   e.preventDefault();
+  // A deep-link highlight clears the first time any pad is tapped.
+  document.querySelectorAll('.pad.shared').forEach((el) => el.classList.remove('shared'));
   if (editArmed) {
     editArmed = false;
     updateBanner();
@@ -508,19 +548,54 @@ function recorderSupported() {
 
 function pickMime() {
   if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return '';
-  for (const type of ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg']) {
-    if (MediaRecorder.isTypeSupported(type)) return type;
-  }
-  return '';
+  return pickRecMime((type) => MediaRecorder.isTypeSupported(type));
 }
 
 function extFor(type) {
-  if (!type) return 'webm';
-  if (type.includes('mp4')) return 'm4a';
-  if (type.includes('ogg')) return 'ogg';
-  if (type.includes('mpeg') || type.includes('mp3')) return 'mp3';
-  if (type.includes('wav')) return 'wav';
-  return 'webm';
+  return extForMime(type);
+}
+
+// Live input level so a muted/wrong mic is visible while recording,
+// not discovered afterwards as a silent pad. Best-effort: if the
+// analyser cannot be built, recording still works without the meter.
+function startLevelMeter(stream) {
+  stopLevelMeter();
+  try {
+    const ctx = engine.ctx;
+    const source = ctx.createMediaStreamSource(stream);
+    recAnalyser = ctx.createAnalyser();
+    recAnalyser.fftSize = 512;
+    source.connect(recAnalyser);
+    recLevelData = new Float32Array(recAnalyser.fftSize);
+    recAnalyser._source = source;
+  } catch (_) {
+    recAnalyser = null;
+    recLevelData = null;
+  }
+  updateLevelMeter(0);
+}
+
+function stopLevelMeter() {
+  if (recAnalyser) {
+    try { recAnalyser._source.disconnect(); } catch (_) { /* already gone */ }
+    try { recAnalyser.disconnect(); } catch (_) { /* already gone */ }
+  }
+  recAnalyser = null;
+  recLevelData = null;
+  updateLevelMeter(0);
+}
+
+function updateLevelMeter(peak) {
+  const bar = $('recLevelBar');
+  if (bar) bar.style.width = Math.min(100, Math.round(peak * 140)) + '%';
+  const label = $('recLevel');
+  if (label) label.hidden = !recAnalyser;
+}
+
+function sampleLevel() {
+  if (!recAnalyser || !recLevelData) return;
+  recAnalyser.getFloatTimeDomainData(recLevelData);
+  updateLevelMeter(peakLevel([recLevelData]));
 }
 
 function resetRecUi() {
@@ -531,6 +606,7 @@ function resetRecUi() {
   $('recBtn').textContent = 'Record';
   $('recBtn').dataset.state = 'idle';
   $('recDiscard').hidden = true;
+  stopLevelMeter();
 }
 
 function micDeniedMessage(err) {
@@ -572,11 +648,25 @@ async function startRecording() {
   }
   recStream = stream;
   discardTake = false;
+  recFailed = false;
   const mime = pickMime();
   const chunks = [];
-  try {
-    mediaRecorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-  } catch (_) {
+  // Cap the bitrate so file size is predictable (about 8 KB per second)
+  // whatever the browser default is; fall back to plainer options on
+  // browsers that reject the full set.
+  const optionSets = [
+    { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: REC_BITRATE },
+    mime ? { mimeType: mime } : {},
+    {},
+  ];
+  mediaRecorder = null;
+  for (const options of optionSets) {
+    try {
+      mediaRecorder = new MediaRecorder(stream, options);
+      break;
+    } catch (_) { /* try the next, plainer option set */ }
+  }
+  if (!mediaRecorder) {
     stream.getTracks().forEach((t) => t.stop());
     $('recStatus').textContent = 'This device cannot record audio. The pads still play.';
     return;
@@ -585,6 +675,21 @@ async function startRecording() {
   mediaRecorder.ondataavailable = (e) => {
     if (e.data && e.data.size) chunks.push(e.data);
   };
+  mediaRecorder.onerror = () => {
+    recFailed = true;
+    stopRecording(true);
+  };
+  // Mic unplugged / permission revoked mid-take: keep what was captured
+  // instead of hanging in the recording state.
+  stream.getAudioTracks().forEach((track) => {
+    track.onended = () => {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        $('recStatus').textContent = 'The microphone stopped, so the take ended there.';
+        stopRecording(false);
+      }
+    };
+  });
+  startLevelMeter(stream);
   mediaRecorder.start(200);
   recStarted = Date.now();
   $('recBtn').textContent = 'Stop and save';
@@ -593,6 +698,7 @@ async function startRecording() {
   $('recStatus').textContent = 'Recording. It stops automatically at ' + MAX_RECORD_SECONDS + ' seconds and stays on this device.';
   recTimerId = setInterval(() => {
     $('recTimer').textContent = Math.floor((Date.now() - recStarted) / 1000) + 's';
+    sampleLevel();
   }, 200);
   recCapId = setTimeout(() => {
     if (mediaRecorder && mediaRecorder.state === 'recording') {
@@ -626,42 +732,67 @@ function finishStream() {
 
 async function saveTake(chunks, mime, discard, started) {
   if (discard) {
-    $('recStatus').textContent = 'Discarded. Nothing was saved.';
+    $('recStatus').textContent = recFailed
+      ? 'Recording hit a problem on this device, so that take was not saved. The pads still play.'
+      : 'Discarded. Nothing was saved.';
+    recFailed = false;
     return;
   }
   const blob = new Blob(chunks, { type: mime || 'audio/webm' });
-  if (!blob.size) {
-    $('recStatus').textContent = 'That take was empty. Try again.';
-    return;
-  }
-  if (blob.size > 4 * 1024 * 1024) {
-    $('recStatus').textContent = 'That recording is over 4 MB, so it was not saved. Try a shorter one.';
+  const gate = validateTake({ size: blob.size, elapsedMs: Date.now() - started });
+  if (!gate.ok) {
+    $('recStatus').textContent = gate.reason === 'too-large'
+      ? 'That recording is over 4 MB, so it was not saved. Try a shorter one.'
+      : gate.reason === 'too-short'
+        ? 'That was too short to save. Hold the take a little longer.'
+        : 'That take was empty. Try again.';
     return;
   }
   const id = uid();
+  let audio;
   try {
+    // Decode before storing: a take this device cannot decode back is
+    // not a playable pad, so it never reaches the board.
+    audio = await engine.decode(await blob.arrayBuffer());
+    if (!audio || !(audio.duration > 0)) throw new Error('unplayable take');
     await putClip(id, blob);
-    const audio = await engine.decode(await blob.arrayBuffer());
-    buffers.set('clip:' + id, audio);
+    // Read it back from on-device storage and decode that copy — the
+    // same path a reload takes — so "saved" means it survived storage,
+    // not just that the recorder produced bytes.
+    const stored = await getClip(id);
+    if (!stored || stored.size !== blob.size) throw new Error('read-back mismatch');
+    audio = await engine.decode(await stored.arrayBuffer());
+    if (!audio || !(audio.duration > 0)) throw new Error('unplayable stored take');
   } catch (_) {
-    $('recStatus').textContent = 'Could not store that recording on this device.';
+    try { await deleteClip(id); } catch (_) { /* nothing stored */ }
+    $('recStatus').textContent = 'That recording could not be saved as a playable pad on this device. Try again.';
     return;
   }
-  const seconds = Math.max(1, Math.round((Date.now() - started) / 1000));
+  buffers.set('clip:' + id, audio);
+  const channels = [];
+  for (let ch = 0; ch < audio.numberOfChannels; ch += 1) channels.push(audio.getChannelData(ch));
+  const peak = peakLevel(channels);
   pads.push({
     id,
     clipId: id,
     kind: 'recording',
     label: 'Recording ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
     colour: PALETTE[pads.length % PALETTE.length],
-    duration: seconds,
+    duration: Math.max(1, Math.round(audio.duration)),
     source: 'Microphone on this device',
     licenseName: 'Your recording',
   });
   savePads();
   renderPads();
-  $('recStatus').textContent = 'Saved on this device.';
-  setStatus('Recording added to the board.');
+  $('recStatus').textContent = describeTake({
+    mime: blob.type,
+    size: blob.size,
+    seconds: audio.duration,
+    peak,
+  });
+  setStatus(classifyLevel(peak) === 'silent'
+    ? 'Recording added, but it sounds silent.'
+    : 'Recording added to the board.');
 }
 
 async function previewResult(result) {
@@ -810,6 +941,92 @@ async function downloadPad(pad) {
   a.download = slug(pad.label) + '.' + extFor(blob.type);
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+// The id a shared link points at: the starter sound id for pack sounds
+// (stable across devices), the pad id for saved clips and recordings
+// (resolves only on this device — the board still loads normally elsewhere).
+function shareIdFor(pad) {
+  return pad.kind === 'starter' ? pad.soundId : pad.id;
+}
+
+async function soundBlob(pad) {
+  if (pad.kind === 'starter') {
+    const def = catalog.find((s) => s.id === pad.soundId);
+    if (!def) return null;
+    const res = await fetch(def.file);
+    if (!res.ok) return null;
+    return res.blob();
+  }
+  return getClip(pad.clipId);
+}
+
+async function copyShareLink(pad) {
+  const link = shareLinkFor(shareIdFor(pad));
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(link);
+    copied = true;
+  } catch (_) {
+    // Clipboard API unavailable (older browsers, insecure contexts):
+    // fall back to a temporary textarea + execCommand.
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = link;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      copied = document.execCommand('copy');
+      ta.remove();
+    } catch (_) { copied = false; }
+  }
+  setStatus(copied
+    ? 'Link copied — send it to share “' + pad.label + '”.'
+    : 'Copy this link to share “' + pad.label + '”: ' + link);
+}
+
+// Share one sound. Preferred path: the system share sheet with the actual
+// audio file (WhatsApp, Messenger, …). Anything that stops that — no
+// navigator.share, files not supported here, sheet cancelled or failed —
+// falls through to copying the deep link instead, silently. Never an
+// error toast for a cancelled share sheet.
+async function sharePad(pad) {
+  try {
+    const blob = await soundBlob(pad);
+    if (blob && typeof navigator.share === 'function') {
+      const file = new File([blob], slug(pad.label) + (pad.kind === 'starter' ? '.wav' : '.' + extFor(blob.type)), { type: blob.type || 'audio/wav' });
+      // navigator.canShare is guarded: some browsers have share() but no
+      // canShare(). When it exists, only offer files it accepts.
+      if (typeof navigator.canShare !== 'function' || navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: pad.label + ' — Laugh Pad' });
+        setStatus('Shared “' + pad.label + '”.');
+        return;
+      }
+    }
+  } catch (_) {
+    // Cancelled, failed, or files not supported: fall through to the link.
+  }
+  await copyShareLink(pad);
+}
+
+// Deep link: #sound=<id> opens the board with that pad scrolled into
+// view and highlighted. Play is best effort only — browsers block audio
+// before a user tap, so the sound usually stays silent until he taps the
+// pad. The highlight is the guarantee. An unknown id does nothing; the
+// board loads normally.
+function handleDeepLink() {
+  const id = parseSoundHash(location.hash);
+  if (!id) return;
+  const pad = pads.find((p) => p.kind === 'starter' && p.soundId === id)
+    || pads.find((p) => p.id === id);
+  if (!pad) return;
+  const el = document.querySelector(`[data-pad-id="${CSS.escape(pad.id)}"]`);
+  if (!el) return;
+  el.classList.add('shared');
+  el.scrollIntoView({ block: 'center' });
+  setStatus('“' + pad.label + '” — tap it to play.');
+  playPad(pad, { quiet: true });
 }
 
 async function deletePad(pad) {
@@ -1058,6 +1275,7 @@ async function boot() {
   setStatus('Loading sounds…');
   await preload();
   setStatus(pads.length + ' sounds ready');
+  handleDeepLink();
   if (location.hash === '#test') {
     window.__sb = {
       activeVoices: () => engine.activeCount,

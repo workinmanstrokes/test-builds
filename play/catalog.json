@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-31",
+ "generated": "2027-01-01",
  "repoCount": 75,
  "accounts": [
   "Scofather",
@@ -16,7 +16,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/PlusOneAura.apk?v=20261111",
    "icon": "../plus-one-aura/icon-512.png",
    "art": "../arcade/art/plus-one-aura.jpg",
-   "updated": "2026-12-01",
+   "updated": "2027-01-01",
    "added": "2026-10-15",
    "orient": "portrait",
    "repos": [
@@ -24,25 +24,6 @@
    ],
    "private": true,
    "cover": "covers/plus-one-aura.jpg"
-  },
-  {
-   "id": "nhl94-remake",
-   "title": "94 Ice Legends",
-   "kind": "game",
-   "genre": "Sports",
-   "desc": "Retro arcade hockey with big hits, one-timers and fast breaks.",
-   "play": "../nhl94-remake/",
-   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/IceLegends94-debug.apk?v=20261115",
-   "icon": "../nhl94-remake/icon-512.png",
-   "art": "../arcade/art/nhl94-remake.jpg",
-   "updated": "2026-11-15",
-   "added": "2026-11-06",
-   "orient": "portrait",
-   "repos": [
-    "workinmanstrokes/NHL94-Remake"
-   ],
-   "private": false,
-   "cover": "covers/nhl94-remake.jpg"
   },
   {
    "id": "cleanroom-abyssal-rift",
@@ -92,7 +73,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/AetherSurge-latest.apk?v=20261111",
    "icon": "../aether-surge/icon-512.png",
    "art": "../arcade/art/aether-surge.jpg",
-   "updated": "2026-12-21",
+   "updated": "2027-01-01",
    "added": "2026-10-06",
    "orient": "portrait",
    "repos": [
@@ -261,7 +242,7 @@
    "apk": null,
    "icon": null,
    "art": "../arcade/art/brainrot-tactical-aura-rush-tester-fix-update.jpg",
-   "updated": "2026-11-27",
+   "updated": "2027-01-01",
    "added": "2026-11-20",
    "orient": "portrait",
    "repos": [
@@ -280,7 +261,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/BrainrotAuraRush.apk?v=20261111",
    "icon": "../brainrot-aura-rush/icon-512.png",
    "art": "../arcade/art/brainrot-aura-rush.jpg",
-   "updated": "2026-11-29",
+   "updated": "2027-01-01",
    "added": "2026-10-17",
    "orient": "portrait",
    "repos": [
@@ -337,7 +318,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/CardScanner.apk?v=20261115",
    "icon": "../card-scanner/icon-512.png",
    "art": "../arcade/art/card-scanner.jpg",
-   "updated": "2026-11-26",
+   "updated": "2027-01-01",
    "added": "2026-10-13",
    "orient": "portrait",
    "repos": [
@@ -402,6 +383,23 @@
    ],
    "private": true,
    "cover": null
+  },
+  {
+   "id": "crown-league",
+   "title": "Crown League",
+   "kind": "game",
+   "genre": "Sports",
+   "desc": "Four-sport general manager: build the roster and chase the crown.",
+   "play": "../crown-league/",
+   "apk": null,
+   "icon": "../crown-league/icon-192.png",
+   "art": null,
+   "updated": "2026-12-31",
+   "added": "2026-12-31",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/crown-league.jpg"
   },
   {
    "id": "deep-charge",
@@ -483,7 +481,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/SunkenSpire-rift.apk?v=20261111",
    "icon": "../sunken-spire/icons/icon-512.png",
    "art": "../arcade/art/sunken-spire.jpg",
-   "updated": "2026-11-29",
+   "updated": "2027-01-01",
    "added": "2026-10-24",
    "orient": "portrait",
    "repos": [
@@ -521,7 +519,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/FinalCast-M2.apk?v=20261111",
    "icon": "../final-cast/icons/icon-512.png",
    "art": "../arcade/art/final-cast.jpg",
-   "updated": "2026-12-02",
+   "updated": "2027-01-01",
    "added": "2026-10-26",
    "orient": "portrait",
    "repos": [
@@ -559,7 +557,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/FishingAlmanac.apk?v=20261111",
    "icon": "../fishing-almanac/icons/icon-512.png",
    "art": "../arcade/art/fishing-almanac.jpg",
-   "updated": "2026-11-25",
+   "updated": "2027-01-01",
    "added": "2026-10-17",
    "orient": "portrait",
    "repos": [
@@ -578,7 +576,7 @@
    "apk": null,
    "icon": null,
    "art": "../arcade/art/head-ang-ers-n-eather.jpg",
-   "updated": "2026-11-15",
+   "updated": "2027-01-01",
    "added": "2026-11-15",
    "orient": "portrait",
    "repos": [],
@@ -603,6 +601,23 @@
    ],
    "private": false,
    "cover": "covers/helios-tether.jpg"
+  },
+  {
+   "id": "hockey-arcade-2026",
+   "title": "Hockey Arcade 2026",
+   "kind": "game",
+   "genre": "Sports",
+   "desc": "Nexus Ice League: fast arcade hockey in the browser.",
+   "play": "../hockey-arcade-2026/",
+   "apk": null,
+   "icon": "../hockey-arcade-2026/icon.svg",
+   "art": null,
+   "updated": "2026-12-31",
+   "added": "2026-12-31",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/hockey-arcade-2026.jpg"
   },
   {
    "id": "hunterduel",
@@ -643,6 +658,25 @@
    "cover": "covers/hydraulic-press.jpg"
   },
   {
+   "id": "nhl94-remake",
+   "title": "Ice Legends '94",
+   "kind": "game",
+   "genre": "Sports",
+   "desc": "Retro arcade hockey with big hits, one-timers and fast breaks.",
+   "play": "../nhl94-remake/",
+   "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/IceLegends94-debug.apk?v=20261115",
+   "icon": "../nhl94-remake/icon-512.png",
+   "art": "../arcade/art/nhl94-remake.jpg",
+   "updated": "2027-01-01",
+   "added": "2026-11-06",
+   "orient": "landscape",
+   "repos": [
+    "workinmanstrokes/NHL94-Remake"
+   ],
+   "private": false,
+   "cover": "covers/nhl94-remake.jpg"
+  },
+  {
    "id": "leonida-field-guide",
    "title": "Leonida Field Guide",
    "kind": "app",
@@ -672,7 +706,7 @@
    "apk": null,
    "icon": null,
    "art": null,
-   "updated": "2026-12-25",
+   "updated": "2027-01-01",
    "added": "2026-12-25",
    "orient": "portrait",
    "repos": [
@@ -708,7 +742,7 @@
    "apk": null,
    "icon": null,
    "art": "../arcade/art/michigan-lunker-rush.jpg",
-   "updated": "2026-11-25",
+   "updated": "2027-01-01",
    "added": "2026-11-21",
    "orient": "portrait",
    "repos": [
@@ -727,7 +761,7 @@
    "apk": null,
    "icon": null,
    "art": "../arcade/art/neon-chop-shop.jpg",
-   "updated": "2026-11-26",
+   "updated": "2027-01-01",
    "added": "2026-11-21",
    "orient": "portrait",
    "repos": [
@@ -746,7 +780,7 @@
    "apk": null,
    "icon": null,
    "art": null,
-   "updated": "2026-12-29",
+   "updated": "2026-12-31",
    "added": "2026-12-20",
    "orient": "portrait",
    "repos": [
@@ -763,7 +797,7 @@
    "desc": "v2: real Three.js 3D arena — 3 pilots (Nova/Vex/Orla), 3 fields (Nebula/Crimson/Void Reef), splitter & shielded swarm, 14 upgrades, 5 evolutions, orbit blades, minimap, chests/magnet/bomb, achievements, daily seeded run, endless after the Warden. Drag to fly, auto-fire.",
    "play": "../neon-harvest-3d/",
    "apk": null,
-   "icon": "🌌",
+   "icon": "../play/covers/neon-harvest-3d.jpg",
    "art": null,
    "updated": "2026-12-31",
    "added": "2026-12-31",
@@ -780,7 +814,7 @@
    "desc": "v3: canvas-drawn neon swarm, telegraphed dashes, elite affixes, synergy drafts, adaptive music. Drag to move, auto-fire, evolve weapons, survive 3 minutes and kill the Harvest Warden.",
    "play": "../neon-harvest-survivors/",
    "apk": null,
-   "icon": "🌌",
+   "icon": "../play/covers/neon-harvest-survivors.jpg",
    "art": null,
    "updated": "2026-12-31",
    "added": "2026-12-31",
@@ -799,7 +833,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/OllamaForge.apk?v=20261123",
    "icon": "../ollama-forge/icons/icon-512.png",
    "art": "../arcade/art/ollama-forge.jpg",
-   "updated": "2026-11-22",
+   "updated": "2027-01-01",
    "added": "2026-11-23",
    "orient": "portrait",
    "repos": [
@@ -856,7 +890,7 @@
    "apk": null,
    "icon": null,
    "art": null,
-   "updated": "2026-12-28",
+   "updated": "2027-01-01",
    "added": "2026-12-28",
    "orient": "portrait",
    "repos": [
@@ -894,7 +928,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/Period8.apk?v=20261111",
    "icon": "../period-8/icon-512.png",
    "art": "../arcade/art/period-8.jpg",
-   "updated": "2026-12-22",
+   "updated": "2027-01-01",
    "added": "2026-10-16",
    "orient": "portrait",
    "repos": [
@@ -913,7 +947,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/PrintDoctor.apk?v=20261111",
    "icon": "../print-doctor/apple-touch-icon.png",
    "art": "../arcade/art/print-doctor.jpg",
-   "updated": "2026-12-26",
+   "updated": "2027-01-01",
    "added": "2026-10-26",
    "orient": "portrait",
    "repos": [
@@ -1000,7 +1034,7 @@
    "apk": null,
    "icon": null,
    "art": null,
-   "updated": "2026-12-25",
+   "updated": "2027-01-01",
    "added": "2026-12-25",
    "orient": "portrait",
    "repos": [
@@ -1057,7 +1091,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/ScanForge-m1.apk?v=20261111",
    "icon": "../scan-forge/apple-touch-icon.png",
    "art": "../arcade/art/scan-forge.jpg",
-   "updated": "2026-11-27",
+   "updated": "2027-01-01",
    "added": "2026-10-26",
    "orient": "portrait",
    "repos": [
@@ -1095,7 +1129,7 @@
    "apk": null,
    "icon": null,
    "art": "../arcade/art/slab-house-tycoon.jpg",
-   "updated": "2026-12-21",
+   "updated": "2027-01-01",
    "added": "2026-11-21",
    "orient": "portrait",
    "repos": [
@@ -1103,6 +1137,23 @@
    ],
    "private": false,
    "cover": "covers/slab-house-tycoon.jpg"
+  },
+  {
+   "id": "solaris-drift",
+   "title": "Solaris Drift",
+   "kind": "game",
+   "genre": "3D Runner",
+   "desc": "3D canyon runner: weave through the canyon and hold your speed.",
+   "play": "../solaris-drift/",
+   "apk": null,
+   "icon": "../solaris-drift/icon.svg",
+   "art": null,
+   "updated": "2026-12-31",
+   "added": "2026-12-31",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/solaris-drift.jpg"
   },
   {
    "id": "soundboard",
@@ -1114,7 +1165,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/Soundboard.apk?v=20261121",
    "icon": "../soundboard/icons/icon-512.png",
    "art": "../arcade/art/soundboard.jpg",
-   "updated": "2026-11-30",
+   "updated": "2027-01-01",
    "added": "2026-11-20",
    "orient": "portrait",
    "repos": [
@@ -1133,7 +1184,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/SpinAndDeal.apk?v=20261111",
    "icon": "../spin-and-deal/icon-512.png",
    "art": "../arcade/art/spin-and-deal.jpg",
-   "updated": "2026-11-19",
+   "updated": "2027-01-01",
    "added": "2026-10-17",
    "orient": "portrait",
    "repos": [
@@ -1172,7 +1223,7 @@
    "apk": null,
    "icon": null,
    "art": null,
-   "updated": "2026-12-20",
+   "updated": "2026-12-31",
    "added": "2026-12-19",
    "orient": "portrait",
    "repos": [
@@ -1189,7 +1240,7 @@
    "desc": "Three.js 3D spire defense: Thornkin waves pour over the ridge at your Command Spire. Tap pads to build Arc Turrets, tap turrets to upgrade, call orbital strikes, repair, survive 10 waves then endless. Portrait, tap-only.",
    "play": "../starfall-command-3d/",
    "apk": null,
-   "icon": "🗼",
+   "icon": "../play/covers/starfall-command-3d.jpg",
    "art": null,
    "updated": "2026-12-31",
    "added": "2026-12-31",
@@ -1246,12 +1297,29 @@
    "apk": null,
    "icon": null,
    "art": null,
-   "updated": "2026-12-21",
+   "updated": "2026-12-31",
    "added": "2026-12-21",
    "orient": "portrait",
    "repos": [],
    "private": false,
    "cover": "covers/tackle-box-merge.jpg"
+  },
+  {
+   "id": "ww1-trench-warfare",
+   "title": "Trenchline 1917",
+   "kind": "game",
+   "genre": "Shooter",
+   "desc": "Top-down WWI trench warfare: twin-stick combat through trench networks, capture and defend positions, manage ammo, morale and supplies across a 6-mission campaign with upgrades.",
+   "play": "../ww1-trench-warfare/",
+   "apk": null,
+   "icon": "../play/covers/ww1-trench-warfare.jpg",
+   "art": null,
+   "updated": "2026-12-31",
+   "added": "2026-12-31",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/ww1-trench-warfare.jpg"
   },
   {
    "id": "velvet-vault",
@@ -1263,7 +1331,7 @@
    "apk": null,
    "icon": "../velvet-vault/icon.svg",
    "art": null,
-   "updated": "2026-12-25",
+   "updated": "2027-01-01",
    "added": "2026-12-25",
    "orient": "portrait",
    "repos": [
@@ -1299,7 +1367,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/WhosTheBrainrot.apk?v=20261111",
    "icon": "../whos-the-brainrot/icon.png",
    "art": "../arcade/art/whos-the-brainrot.jpg",
-   "updated": "2026-12-23",
+   "updated": "2027-01-01",
    "added": "2026-10-16",
    "orient": "portrait",
    "repos": [
@@ -1318,7 +1386,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/WingProtocol.apk?v=20261111",
    "icon": "../wing-protocol/icon-512.png",
    "art": "../arcade/art/wing-protocol.jpg",
-   "updated": "2026-12-27",
+   "updated": "2027-01-01",
    "added": "2026-10-13",
    "orient": "portrait",
    "repos": [

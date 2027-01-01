@@ -45,7 +45,7 @@ function home() {
       <div><b>2</b><span>Say one word</span></div>
       <div><b>3</b><span>Vote in secret</span></div>
     </div>
-    <p class="center small dim">Starter pack is free. No account and no purchase to play.</p>
+    <p class="center small dim">Starter pack is free. No account and no purchase to play.<br>80 original characters invented for this game.</p>
   </div>
   <div class="col">
     ${cont ? `<button class="btn big yel" data-act="next">▶ Round ${save.rounds + 1} with ${save.players.length} players</button>` : ''}
@@ -68,7 +68,7 @@ function setup() {
   <div class="chips">${Object.entries(G.MODES).map(([k, m]) => `<button class="chip ${S.mode === k ? 'on' : ''}" data-act="mode" data-v="${k}" ${n >= 3 && !G.modeAllowed(k, n) ? 'disabled' : ''}>${m.emoji} ${m.name}</button>`).join('')}</div>
   <p class="small dim">${G.MODES[S.mode].desc}${G.MODES[S.mode].min > 3 ? ` (${G.MODES[S.mode].min}+ players)` : ''}</p>
   <div class="label">Packs</div>
-  <p class="small dim">Night one is the free Starter pack. The other packs are an optional 24-hour ad, never a purchase.</p>
+  <p class="small dim">${save.noAds ? 'You own every pack forever — no ads.' : billingAvailable() ? 'Night one is the free Starter pack. One optional ad unlocks every other pack for 24 hours, or own them all forever below.' : 'Night one is the free Starter pack. One optional ad unlocks every other pack for 24 hours. No purchase is offered in this version.'}</p>
   <div class="packs">${PACKS.map(packTile).join('')}</div>
   <div class="label">Discussion timer</div>
   <div class="chips">${[60, 90, 120, 180].map(t => `<button class="chip ${S.timer === t ? 'on' : ''}" data-act="timer" data-v="${t}">${t < 120 ? t + 's' : t / 60 + ' min'}</button>`).join('')}</div>
@@ -89,7 +89,7 @@ function packTile(p) {
   const left = !p.free && !save.noAds && un ? Math.ceil((unlockedUntil(save, p.id) - Date.now()) / 3600e3) : 0;
   return `<button class="pack ${on ? 'on' : ''} ${un ? '' : 'locked'}" data-act="pack" data-id="${p.id}">
     ${un ? '' : '<span class="lock">🔒</span>'}<span class="e" style="--pc:${p.color}" aria-hidden="true">${charSVG(p.chars[0], { size: 46, bg: false })}</span><b>${p.name}</b>
-    <small>${p.chars.length} characters</small><small>${p.free ? 'Free' : save.noAds ? 'Owned' : un ? `${left}h left` : 'Optional 24h ad'}</small>
+    <small>${p.chars.length} characters</small><small>${p.free ? 'Free' : save.noAds ? 'Owned' : un ? `${left}h left` : 'In the 24h all-packs ad'}</small>
     <span class="faces">${p.chars.slice(0, 4).map(c => charSVG(c, { size: 34, bg: false })).join('')}</span></button>`;
 }
 
@@ -222,7 +222,7 @@ function votesIn() {
 }
 function voteDone() {
   render(`<div class="pass"><div class="mascot">${brainrotSVG(120)}</div><h1>All votes are in!</h1><p class="dim">Gather round for the big reveal.</p>
-  ${S.clip ? '<p class="panel small">🎬 <b>Clip mode is on.</b> Start your screen recording now, then tap Reveal. Perfect for Shorts & TikTok.</p>' : '<p class="small dim">Tip: turn on Clip mode in ⚙️ for a recording-ready reveal.</p>'}</div>
+  ${S.clip ? '<p class="panel small" id="clipConsent">🎬 <b>Clip mode is on.</b> The app does not record or upload anything. First check everyone is OK with their typed name appearing in a posted clip. Then start <b>your phone\'s</b> screen recording, tap Reveal, and stop after the verdict — trim and share it yourself from your gallery. Perfect for Shorts & TikTok.</p>' : '<p class="small dim">Tip: turn on Clip mode in ⚙️ for a recording-ready reveal.</p>'}</div>
   <button class="btn big primary" data-act="reveal" id="btnReveal">Reveal 🥁</button>`);
 }
 async function doReveal() {
@@ -334,25 +334,28 @@ function how() {
   <p><b>Scoring:</b> Brainrot win +2 each. Crew win +1 each, +1 more if you voted for a Brainrot.</p>
   <p><b>Modes:</b> 👯 Two Imposters (5+), 🤫 Silent Round (gesture clues, no talking), 🔄 Reverse (only one player knows; everyone else hunts them).</p>
   <p><b>Brainrot help:</b> picked in Game setup. <b>None</b> — the Brainrot gets nothing and bluffs cold. <b>Hint word</b> — the Brainrot gets one vague word about the secret (the character's first clue hook). <b>Decoy secret</b> — the Brainrot is shown a different character and doesn't know they're the Brainrot.</p>
-  <p><b>Clip mode:</b> turn it on in ⚙️ before a round — a 3-2-1 countdown, captions and a watermark on the reveal, so a screen recording is ready to post as a Short or TikTok.</p>
-  <p><b>Night one is free.</b> The Starter pack needs no ad and no purchase. Other packs are an optional 24-hour rewarded ad.</p>
+  <p><b>Original cast:</b> all 80 characters were invented for this game, with their own art and voices. This is not Steal a Brainrot or any other brainrot game, and it uses no characters, memes or trademarks from them.</p>
+  <p><b>Clip mode:</b> turn it on in ⚙️ before a round — a 3-2-1 countdown, captions and a watermark on the reveal. The app never records, edits or uploads: you capture with your phone's screen recorder, get everyone's OK before posting (typed names appear on the reveal), trim it in your gallery, and share it yourself as a Short or TikTok.</p>
+  <p><b>Night one is free.</b> The Starter pack needs no ad and no purchase. One optional rewarded ad unlocks <b>every</b> other pack for 24 hours, so one break covers the whole night — ads never interrupt a round.</p>
   </div><button class="btn big primary" data-act="close">Got it</button></div>`);
 }
 function packsModal() {
   const buy = billingAvailable() && !save.noAds;
-  modal(`<div class="sheet"><div class="sheetbody"><h2>Packs</h2><p class="dim small">Starter is free forever. Your first party night needs no purchase and no ads. A short ad unlocks any other pack for ${ADS.unlockHours} hours.</p>
+  modal(`<div class="sheet"><div class="sheetbody"><h2>Packs</h2><p class="dim small">Starter is free forever. Your first party night needs no purchase and no ads. One short ad unlocks <b>every</b> other pack for ${ADS.unlockHours} hours — one break, whole night covered.</p>
   <div class="col">${PACKS.map(p => { const un = isUnlocked(save, p.id); const left = Math.ceil((unlockedUntil(save, p.id) - Date.now()) / 3600e3);
     return `<div class="panel row"><span class="e" style="--pc:${p.color}" aria-hidden="true">${charSVG(p.chars[0], { size: 40, bg: false })}</span><div class="grow"><b>${p.name}</b><div class="small dim">${p.chars.length} characters · ${p.free ? 'Free' : save.noAds ? 'Owned' : un ? `Unlocked · ${left}h left` : 'Locked'}</div></div>
-    ${un ? '✅' : `<button class="btn sm yel" data-act="unlock" data-id="${p.id}" id="unlock-${p.id}">▶ 24h</button>`}</div>`; }).join('')}</div>
-  ${buy ? `<div style="height:10px"></div><button class="btn big primary" data-act="buy">All packs forever · no ads · ${removeAdsPrice()}</button>` : ''}
+    ${un ? '✅' : `<button class="btn sm yel" data-act="unlock" data-id="${p.id}" id="unlock-${p.id}" ${adAvailable() ? '' : 'disabled'}>${adAvailable() ? '▶ All packs · 24h' : 'Ad not ready'}</button>`}</div>`; }).join('')}</div>
+  ${buy ? `<div style="height:10px"></div><button class="btn big primary" data-act="buy">All packs forever · no ads · ${removeAdsPrice()}</button>` : save.noAds ? '' : '<p class="small dim">No purchase is offered in this version, so there is no buy button to hit a dead end on — Starter is free and one ad opens the rest for 24 hours.</p>'}
   </div><button class="btn big ghost" data-act="close">Close</button></div>`);
 }
 async function unlock(id) {
   if (!adAvailable()) return toast('Ads unavailable right now. Try again later.');
   closeModal();
   if (await showRewarded('unlock_pack', S.sound)) {
-    unlockFor(save, id, ADS.unlockHours); if (!S.packs.includes(id)) S.packs.push(id); persist();
-    sfx.fanfare(); confetti(80); toast(`${packById(id).name} unlocked for ${ADS.unlockHours}h!`); track('pack_unlock', { pack: id });
+    // One ad covers the night: every non-starter pack, not one pack per interruption.
+    for (const p of PACKS) if (!p.free) { unlockFor(save, p.id, ADS.unlockHours); if (!S.packs.includes(p.id)) S.packs.push(p.id); }
+    persist();
+    sfx.fanfare(); confetti(80); toast(`All packs unlocked for ${ADS.unlockHours}h!`); track('pack_unlock', { pack: id, scope: 'all' });
   } else toast('No reward this time.');
   refresh();
 }
@@ -361,7 +364,7 @@ function settings() {
   modal(`<div class="sheet settings"><div class="sheetbody"><h2>Settings</h2>
   <div class="toggle">Sound <button class="chip ${S.sound ? 'on' : ''}" data-act="set" data-k="sound">${S.sound ? 'On' : 'Off'}</button></div>
   <div class="toggle">Vibration <button class="chip ${S.vibe ? 'on' : ''}" data-act="set" data-k="vibe">${S.vibe ? 'On' : 'Off'}</button></div>
-  <div class="toggle"><span>🎬 Clip mode<br><span class="small dim">3-2-1 countdown, captions and a watermark on the reveal, made for screen recording Shorts/TikTok.</span></span><button class="chip ${S.clip ? 'on' : ''}" data-act="set" data-k="clip" id="clipToggle">${S.clip ? 'On' : 'Off'}</button></div>
+  <div class="toggle"><span>🎬 Clip mode<br><span class="small dim">3-2-1 countdown, captions and a watermark on the reveal. You record with your phone (the app records/uploads nothing) — get everyone's OK before posting, since typed names show. Trim & share from your gallery.</span></span><button class="chip ${S.clip ? 'on' : ''}" data-act="set" data-k="clip" id="clipToggle">${S.clip ? 'On' : 'Off'}</button></div>
   <div class="toggle"><span>Share anonymous gameplay stats<br><span class="small dim">Crash reports and play counts for this game. No names, no screen recording. Starts off.</span></span><button class="chip ${S.stats ? 'on' : ''}" data-act="set" data-k="stats" id="statsToggle">${S.stats ? 'On' : 'Off'}</button></div>
   <div class="toggle"><span>🧪 Playtest log<br><span class="small dim">Laughs and rounds stay on this phone. No names. Copy the log after a test night.</span></span><button class="chip ${S.playtest ? 'on' : ''}" data-act="set" data-k="playtest" id="playtestToggle">${S.playtest ? 'On' : 'Off'}</button></div>
   ${S.playtest ? playtestPanel() : ''}
@@ -412,7 +415,7 @@ const act = {
   endgame: () => modal(`<h2>End the night?</h2><p class="dim">You'll see tonight's summary, then everyone's score resets and characters can come up again.</p><div class="row"><button class="btn grow ghost" data-act="close">Cancel</button><button class="btn grow primary" data-act="endyes">End night</button></div>`),
   endyes: () => endNight(),
   unlock: b => unlock(b.dataset.id),
-  buy: async () => { closeModal(); if (await buyRemoveAds(save)) { persist(); toast('All packs unlocked forever!'); confetti(); } refresh(); },
+  buy: async () => { closeModal(); if (await buyRemoveAds(save)) { persist(); toast('All packs unlocked forever!'); confetti(); } else toast("Purchase didn't go through — nothing was charged. Starter and the 24h ad unlock still work."); refresh(); },
   restore: async () => { await restoreRemoveAds(save); persist(); toast(save.noAds ? 'Purchase restored' : 'Nothing to restore'); closeModal(); refresh(); },
   privopts: () => showPrivacyOptions(),
   set: b => {

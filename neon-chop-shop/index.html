@@ -973,10 +973,10 @@ function renderSurgery() {
   }
   // implant variant: Factory (safe) vs Street chip (+30% pay, +15 Heat, -10 Stability)
   if (job.diagnosed && job.diagnosisLocked && !job.seated) {
-    neonText("CHIP: Factory (safe) or Street (+30% pay, +15 Heat, riskier)?", 360, 1030, 15, "#94a3b8");
-    clickables.push(button(40, 1040, 200, 40, "FACTORY",
+    neonText("CHIP: Factory (safe) or Street (+30% pay, +15 Heat, riskier)?", 360, 992, 15, "#94a3b8");
+    clickables.push(button(40, 1000, 200, 40, "FACTORY",
       { id: "var-factory", action: () => { job.variant = "factory"; }, active: job.variant === "factory", size: 16 }));
-    clickables.push(button(260, 1040, 200, 40, "STREET +30%",
+    clickables.push(button(260, 1000, 200, 40, "STREET +30%",
       { id: "var-street", action: () => { job.variant = "street"; }, active: job.variant === "street", size: 16 }));
   }
   // bottom controls
@@ -1106,8 +1106,9 @@ function renderSurgeryDone() {
   neonText("Client pays " + info.pay + "cr (unbanked). Stability " + job.stability +
            "%. Rep " + S.save.reputation + ".", 360, y, 19, "#fbbf24");
   neonText("The heist is OPTIONAL — surgery is the game.", 360, y + 50, 17, "#94a3b8");
-  clickables.push(button(160, 620, 400, 84, "BANK & NEXT CLIENT", { id: "banknext", action: bankAndNextClient, size: 24 }));
-  clickables.push(button(160, 730, 400, 84, "⚡ JACK IN — OPTIONAL HEIST", { id: "jackin", action: jackInFromSurgery, size: 22, fill: "#3f1d2e", stroke: "#f472b6" }));
+  const btnY = Math.max(620, y + 90);
+  clickables.push(button(160, btnY, 400, 84, "BANK & NEXT CLIENT", { id: "banknext", action: bankAndNextClient, size: 24 }));
+  clickables.push(button(160, btnY + 110, 400, 84, "⚡ JACK IN — OPTIONAL HEIST", { id: "jackin", action: jackInFromSurgery, size: 22, fill: "#3f1d2e", stroke: "#f472b6" }));
 }
 function renderShiftEnd() {
   const info = S.shiftEndInfo;

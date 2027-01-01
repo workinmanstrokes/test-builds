@@ -19,7 +19,7 @@ import * as PT from './playtest.js';
 import { initBilling, billingAvailable, buyRemoveAds, restoreRemoveAds, removeAdsPrice } from './billing.js';
 
 const $ = id => document.getElementById(id);
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 const bootT0 = performance.now();
 const bootbar = p => { const b = $('bootbar'); if (b) b.style.width = `${p}%`; };
 bootbar(60);

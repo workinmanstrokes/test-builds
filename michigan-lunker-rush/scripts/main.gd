@@ -188,6 +188,8 @@ func _end_fight(kind: String) -> void:
 
 # ---------------- Input ----------------
 func _input(event: InputEvent) -> void:
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	var pos := Vector2.ZERO
 	var pressed := false
 	var released := false

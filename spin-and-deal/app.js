@@ -201,7 +201,7 @@ async function deal(){if(busy||bjLive||!spend(bet))return;bjBet=bet;busy=true;pl
 for(const who of [player,dealer,player,dealer]){who.push(deck.pop());show(who===player?1:0,who===dealer?1:0);sfx.card();buzz(6);await wait(260)}
 bjLive=true;busy=false;buttons();if(value(player)===21){await wait(300);stand()}}
 async function hit(){if(!bjLive||busy)return;player.push(deck.pop());show(1);sfx.card();buzz(8);buttons();if(value(player)>21){bjLive=false;await finishBJ()}else if(value(player)===21)stand()}
-async function doubleDown(){if(!bjLive||busy||player.length!==2||!spend(bjBet))return;bjBet*=2;$('#result').textContent=`Doubled! Bet ◈ ${money(bjBet)}`;player.push(deck.pop());show(1);sfx.card();buzz(20);await wait(400);if(value(player)>21){bjLive=false;await finishBJ()}else stand()}
+async function doubleDown(){if(!bjLive||busy||player.length!==2||!spend(bjBet))return;busy=true;bjBet*=2;buttons();$('#result').textContent=`Doubled! Bet ◈ ${money(bjBet)}`;player.push(deck.pop());show(1);sfx.card();buzz(20);await wait(400);if(value(player)>21){bjLive=false;await finishBJ()}else stand()}
 async function stand(){if(!bjLive)return;bjLive=false;busy=true;buttons();revealed=true;show(0,0);$('#dealer').children[1]?.classList.add('flip');sfx.card();await wait(450);
 if(value(player)<=21&&!(value(player)===21&&player.length===2)){while(value(dealer)<17){dealer.push(deck.pop());show(0,1);sfx.card();buzz(6);$('#result').textContent=`Dealer draws… ${value(dealer)}`;await wait(520)}}
 await finishBJ()}

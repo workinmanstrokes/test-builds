@@ -1,0 +1,1 @@
+import{n as e}from"./routes-jgrQls3H.js";export{e as Capacitor};

@@ -816,9 +816,61 @@
     const u = conf > 0.75 ? 0.5 : conf > 0.5 ? 1 : 1.5;
     const range = [clamp(Math.floor(est - u + 0.25), 1, 10), clamp(Math.ceil(est + u - 0.25), 1, 10)];
     if (range[0] === range[1]) range[0] = Math.max(1, range[1] - 1);
-    return { subs, why, est: +est.toFixed(2), range, confidence: +conf.toFixed(2), label: conf > 0.75 ? 'High' : conf > 0.5 ? 'Medium' : 'Low' };
+    return { subs, why, est: +est.toFixed(2), range, confidence: +conf.toFixed(2), label: conf > 0.75 ? 'High' : conf > 0.5 ? 'Medium' : 'Low', cap: gradeCap(subs, nl + ns) };
   }
 
-  const api = { CW, CH, make, resize, fit, gray, warp, homography, applyH, detectCard, refineQuad, cornerCropRect, detectBorderParallel, measureCentering, quality, printLines, scratches, edgeWear, cornerWear, analyzeSide, grade, fmtRatio, centeringScore, edgeScore, median };
+  // ---------- audit helpers (v1.7) ----------
+  // The subgrade that holds the estimate down. grade() uses est = min(avg, lowest + 1)
+  // and caps any card with a visible print line or scratch at 8.5, so this is the ceiling.
+  function gradeCap(subs, flaws) {
+    const vals = Object.entries(subs || {}).filter(([, v]) => v !== null && v !== undefined);
+    if (!vals.length) return null;
+    const [key, score] = vals.reduce((a, b) => (b[1] < a[1] ? b : a));
+    const flawCap = flaws > 0 && score + 1 > 8.5;
+    return { key, score, maxEst: Math.min(10, score + 1, flaws > 0 ? 8.5 : 10), flawCap };
+  }
+  // A square crop flush with one side of the warped card, centred on `at` (px along that side)
+  // or on the middle. Always inside the card.
+  function edgeCropRect(side, w, h, size, at) {
+    const s = Math.max(1, Math.min(size, w, h)), horiz = side === 'top' || side === 'bottom', run = horiz ? w : h;
+    const c = clamp(at === undefined || at === null ? run / 2 : at, s / 2, run - s / 2), a = Math.round(c - s / 2);
+    if (side === 'top') return { x: a, y: 0, w: s, h: s };
+    if (side === 'bottom') return { x: a, y: h - s, w: s, h: s };
+    if (side === 'left') return { x: 0, y: a, w: s, h: s };
+    return { x: w - s, y: a, w: s, h: s };
+  }
+  // Turns a detection result into ONE named problem and fix instead of a silent fallback quad.
+  // img ({w,h}) enables the geometry checks (cropped / too small / tilted). null = good to grade.
+  const RT_SIDE = { top: 'top', bottom: 'bottom', left: 'left', right: 'right' };
+  const rtList = s => s.length < 2 ? (s[0] || '') : `${s.slice(0, -1).join(', ')} and ${s[s.length - 1]}`;
+  const RETAKE = {
+    'no-card': () => ({ message: 'No card edges found in this photo.', fix: 'Put the whole card inside the corner guides on a plain dark surface and shoot again.' }),
+    // A partial-frame quad is either a real crop or a card too small to find, so the fix covers both.
+    'card-cropped': s => ({ message: `The card runs into the ${rtList(s.map(x => RT_SIDE[x]))} edge${s.length > 1 ? 's' : ''} of the photo.`, fix: 'Leave a little space around the whole card. If the card looks small on screen, move closer until it fills the corner guides.' }),
+    'card-too-small': () => ({ message: 'The card is too small in the photo.', fix: 'Move closer until the card fills the corner guides. A small card loses corner and edge detail.' }),
+    'tilted': () => ({ message: 'The card was shot at a steep angle.', fix: 'Hold the phone flat and square above the card so all four sides look the same length.' }),
+    'low-contrast': () => ({ message: 'The card edge blends into the background.', fix: 'Put the card on a plain dark surface so the border stands out, then shoot again.' }),
+  };
+  const retakeState = (problem, sides = []) => ({ problem, sides, ...RETAKE[problem](sides) });
+  function detectRetake(det, img) {
+    if (!det || !det.found) return retakeState('no-card');
+    const q = det.quad;
+    if (img && img.w && img.h && q && q.length === 4) {
+      const W = img.w, H = img.h, m = Math.max(4, Math.min(W, H) * 0.008);
+      const near = [p => p[0] <= m, p => p[0] >= W - m, p => p[1] <= m, p => p[1] >= H - m];
+      // quad order TL, TR, BR, BL: a card side is cropped when both its ends sit on the same photo border.
+      const sides = { top: [q[0], q[1]], right: [q[1], q[2]], bottom: [q[2], q[3]], left: [q[3], q[0]] };
+      const cropped = Object.keys(sides).filter(n => near.some(f => f(sides[n][0]) && f(sides[n][1])));
+      if (cropped.length) return retakeState('card-cropped', cropped);
+      const area = Math.abs(q.reduce((a, p, i) => { const n = q[(i + 1) % 4]; return a + p[0] * n[1] - n[0] * p[1]; }, 0)) / 2;
+      if (area / (W * H) < 0.1) return retakeState('card-too-small');
+      const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), ratio = (a, b) => Math.max(a, b) / Math.max(1, Math.min(a, b));
+      if (Math.max(ratio(len(q[0], q[1]), len(q[3], q[2])), ratio(len(q[0], q[3]), len(q[1], q[2]))) > 1.3) return retakeState('tilted');
+    }
+    if ((det.confidence || 0) < 0.3) return retakeState('low-contrast');
+    return null;
+  }
+
+  const api = { CW, CH, make, resize, fit, gray, warp, homography, applyH, detectCard, refineQuad, cornerCropRect, detectBorderParallel, measureCentering, quality, printLines, scratches, edgeWear, cornerWear, analyzeSide, grade, gradeCap, edgeCropRect, detectRetake, fmtRatio, centeringScore, edgeScore, median };
   root.GradeCore = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

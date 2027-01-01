@@ -54,7 +54,7 @@ button,label.btn{font:inherit;color:inherit;border:0;background:none;cursor:poin
 .cam-status{position:absolute;left:50%;bottom:calc(var(--safe-b) + 188px);transform:translateX(-50%);font-size:13px;font-weight:600;padding:8px 14px;border-radius:99px;background:rgba(10,12,18,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.12);white-space:nowrap;max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis}
 .cam-status.ok{color:#a7f3d0;border-color:rgba(52,211,153,.5)}
 .zoom-presets{position:absolute;left:50%;bottom:calc(var(--safe-b) + 132px);transform:translateX(-50%);display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(10,12,18,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14)}
-.zoom-presets[hidden]{display:none}
+.zoom-presets[hidden],.zoom-presets button[hidden]{display:none}
 .zoom-presets button{min-width:46px;height:34px;padding:0 12px;border-radius:999px;font-weight:750;font-size:13.5px;color:#d5dbe6;letter-spacing:-.2px}
 .zoom-presets button.on{background:#fff;color:#111}
 .zoom-readout{position:absolute;left:50%;top:46%;transform:translate(-50%,-60px);font-weight:800;font-size:28px;letter-spacing:-.6px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.65);opacity:0;transition:opacity .25s;pointer-events:none}
@@ -237,3 +237,44 @@ button,label.btn{font:inherit;color:inherit;border:0;background:none;cursor:poin
   .corner b{font-size:12px}
   .headline b{font-size:30px}
 }
+/* v1.7 first-time shoot guide */
+.shoot-guide{position:absolute;inset:0;z-index:12;display:flex;align-items:flex-end;background:rgba(3,5,9,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .22s}
+.shoot-guide[hidden]{display:none}.shoot-guide.open{opacity:1}
+.sg-card{width:100%;max-height:calc(100% - var(--safe-t) - 24px);overflow-y:auto;background:linear-gradient(180deg,#121826,#0b0f17);border-top:1px solid rgba(255,255,255,.12);border-radius:28px 28px 0 0;padding:22px 20px calc(var(--safe-b) + 18px);transform:translateY(24px);transition:transform .22s}
+.shoot-guide.open .sg-card{transform:none}
+.sg-card h2{font-size:22px;line-height:1.2;letter-spacing:-.4px;margin:12px 0 14px}
+.sg-steps{list-style:none;display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
+.sg-steps li{display:flex;gap:14px;align-items:center;padding:12px;border-radius:18px;background:var(--panel);border:1px solid var(--line)}
+.sg-art{flex:none;width:58px;height:58px;border-radius:14px;display:grid;place-items:center;background:rgba(0,0,0,.35);border:1px solid var(--line);color:#8b95a7}
+.sg-art svg{width:46px;height:46px;stroke-width:1.6}
+.sg-steps b{display:flex;align-items:center;gap:8px;font-size:15px;margin-bottom:3px}
+.sg-steps em{font-style:normal;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:11.5px;font-weight:800;color:#06101a;background:linear-gradient(135deg,#22d3ee,#a78bfa)}
+.sg-steps p{font-size:13px;line-height:1.42;color:#b9c2d0}
+/* v1.7 named retake on the adjust screen */
+.retake-card{display:flex;gap:12px;align-items:flex-start;margin:0 0 12px;padding:13px;border-radius:18px;background:linear-gradient(160deg,rgba(251,191,36,.14),rgba(248,113,113,.07));border:1px solid rgba(251,191,36,.38)}
+.retake-card[hidden]{display:none}
+.rc-ic{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:rgba(251,191,36,.16);color:var(--warn)}.rc-ic svg{width:20px;height:20px}
+.rc-body{flex:1;min-width:0}.rc-body b{display:block;font-size:15px;letter-spacing:-.2px;margin-bottom:3px}.rc-body p{font-size:13px;line-height:1.42;color:#f3e6c4}
+.rc-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}.rc-actions small{font-size:12px;color:#d8cba8}
+.rc-actions .btn{height:40px}
+/* v1.7 what sets the grade */
+.cap-panel{margin:0 0 14px;padding:14px;border-radius:20px;border:1px solid var(--line);background:var(--panel)}
+.cap-panel[hidden]{display:none}
+.cap-panel.warn{background:linear-gradient(160deg,rgba(251,191,36,.1),rgba(255,255,255,.03));border-color:rgba(251,191,36,.32)}
+.cap-panel.ok{background:linear-gradient(160deg,rgba(52,211,153,.1),rgba(255,255,255,.03));border-color:rgba(52,211,153,.32)}
+.cap-panel.info{background:linear-gradient(160deg,rgba(34,211,238,.09),rgba(255,255,255,.03));border-color:rgba(34,211,238,.28)}
+.cap-hd{display:flex;align-items:center;gap:12px}
+.cap-hd>div{flex:1;min-width:0}.cap-hd small{display:block;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--mut)}.cap-hd b{display:block;font-size:16px;line-height:1.25;letter-spacing:-.2px;margin-top:2px}
+.cap-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.06)}.cap-ic svg{width:21px;height:21px;stroke-width:2.2}
+.cap-panel.warn .cap-ic{color:var(--warn);background:rgba(251,191,36,.14)}.cap-panel.ok .cap-ic{color:var(--ok);background:rgba(52,211,153,.14)}.cap-panel.info .cap-ic{color:var(--acc);background:rgba(34,211,238,.12)}
+.cap-score{flex:none;text-align:center;font-size:24px;font-weight:800;letter-spacing:-.5px;padding:4px 10px;border-radius:12px;background:rgba(0,0,0,.25)}.cap-score small{display:block;font-size:10px;letter-spacing:.4px;text-transform:uppercase;color:var(--mut);font-weight:700}
+.cap-why{margin-top:10px;font-size:13.5px;font-weight:600;color:#e6ebf3}
+.cap-raise{margin-top:6px;font-size:13px;line-height:1.45;color:#b9c2d0}
+.cap-note{margin-top:6px;font-size:12.5px;color:var(--mut)}
+.cap-conf{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.cap-conf small{font-size:11.5px;font-weight:700;color:var(--mut);letter-spacing:.3px}
+.cap-conf ul{list-style:none;margin-top:6px;display:flex;flex-direction:column;gap:4px}.cap-conf li{position:relative;padding-left:14px;font-size:12.5px;line-height:1.4;color:#c7cfdc}
+.cap-conf li::before{content:"";position:absolute;left:2px;top:7px;width:5px;height:5px;border-radius:50%;background:var(--mut)}
+.sub.cap{border-color:rgba(251,191,36,.45);box-shadow:inset 0 0 0 1px rgba(251,191,36,.18)}
+.sub.cap::before{content:"Sets the grade";display:inline-block;margin-bottom:6px;font-size:9.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#fde7a8;background:rgba(251,191,36,.16);padding:2px 7px;border-radius:99px}
+.edge-grid .corner small{text-transform:capitalize}
+@media (max-width:380px){.sg-art{width:48px;height:48px}.sg-art svg{width:38px;height:38px}}

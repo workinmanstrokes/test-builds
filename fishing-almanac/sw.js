@@ -2,13 +2,13 @@
 // - App shell: network-first, cached copy when offline. The Almanac guide
 //   (species, bait and lure pages) is in-app views of this shell, so the
 //   whole guide — including the Lure picker and trip checklist — works
-//   offline once visited. Cache bumped to v8 for the tester update, v9 for the 2026-11-19 follow-up (Yellow Perch profile added to the guide data).
+//   offline once visited. Cache bumped to v8 for the tester update, v9 for the 2026-11-19 follow-up (Yellow Perch profile added to the guide data), v10 for the 2026-11-20 follow-up (DNR re-check + Rigs & knots guide), v11 for the 2026-11-23 release candidate (Almanac tab wired up, honest bite scores).
 // - Map tiles (Esri imagery/labels): cache-first from any cache, so tiles of
 //   saved offline spots (fishing-almanac-spots-v1, written by the page) and
 //   tiles you've viewed load instantly and with no signal.
 // - Michigan DNR depth (ArcGIS) and USGS gauges: network-first with
 //   an opportunistic cache for offline fallback.
-const CACHE = 'fishing-almanac-16fc80d331';
+const CACHE = "fishing-almanac-v11";
 const DATA = "fishing-almanac-data-v1";
 const SPOTS = "fishing-almanac-spots-v1"; // owned by src/lib/offlineSpots.js; never trimmed here
 const DATA_MAX = 1500; // entries; tiles are ~20-60 KB each
@@ -47,5 +47,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (url.origin !== self.location.origin) return;
-  event.respondWith(fetch(request).then((response) => { const copy = response.clone(); caches.open(CACHE).then((cache) => cache.put(request, copy)); return response; }).catch(() => caches.match(request).then((cached) => cached || caches.match("./index.html"))));
+  // Only good responses replace the cached copy; offline, only page loads fall back to the app shell.
+  event.respondWith(fetch(request).then((response) => { if (response.ok) { const copy = response.clone(); caches.open(CACHE).then((cache) => cache.put(request, copy)); } return response; }).catch(() => caches.match(request).then((cached) => cached || (request.mode === "navigate" ? caches.match("./index.html") : undefined)).then((res) => res || Response.error())));
 });

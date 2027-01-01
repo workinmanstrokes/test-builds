@@ -32,6 +32,8 @@
     this.lastTs = 0;
     this.pointerX = W / 2;
     this.lastPointerX = null; // relative-drag steering: last finger x
+    this.jumpStartY = null;   // swipe-up jump detection during boss fights
+    this.heroJump = 0;        // seconds of active boss jump dodge
     this.runSpeed = 1;        // SPEED gates raise/lower this
     this.enemySpeedMult = 1;  // zone hazard (coffee spills) raises this
     this.shield = 0;
@@ -53,14 +55,23 @@
       self.lastPointerX = clientX;
       self.pointerX = clamp(self.pointerX + dx, 24, W - 24);
     };
-    this.canvas.addEventListener('pointerdown', function (e) { self.lastPointerX = e.clientX; self.canvas.setPointerCapture(e.pointerId); });
-    this.canvas.addEventListener('pointermove', function (e) { if (e.buttons) move(e.clientX); });
-    this.canvas.addEventListener('pointerup', function () { self.lastPointerX = null; });
-    this.canvas.addEventListener('pointercancel', function () { self.lastPointerX = null; });
+    this.canvas.addEventListener('pointerdown', function (e) { self.lastPointerX = e.clientX; self.jumpStartY = e.clientY; self.canvas.setPointerCapture(e.pointerId); });
+    this.canvas.addEventListener('pointermove', function (e) {
+      if (!e.buttons) return;
+      move(e.clientX);
+      if (self.state === 'boss' && self.jumpStartY !== null && self.jumpStartY - e.clientY > 40) {
+        if (self.heroJump <= 0) self.heroJump = 0.55;
+        self.jumpStartY = null;
+      }
+    });
+    this.canvas.addEventListener('pointerup', function () { self.lastPointerX = null; self.jumpStartY = null; });
+    this.canvas.addEventListener('pointercancel', function () { self.lastPointerX = null; self.jumpStartY = null; });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowLeft') self.pointerX = clamp(self.pointerX - 24, 24, W - 24);
       if (e.key === 'ArrowRight') self.pointerX = clamp(self.pointerX + 24, 24, W - 24);
+      if ((e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') && self.state === 'boss' && self.heroJump <= 0) self.heroJump = 0.55;
       if (e.key === ' ' && self.state === 'menu') self.startRun();
+      else if (e.key === ' ' && self.state === 'boss' && self.heroJump <= 0) self.heroJump = 0.55;
     });
   };
 
@@ -116,9 +127,7 @@
     var effect = gate.effect || 'add';
     if (effect === 'multiply-2' || effect === 'multiply-3') {
       var mult = effect === 'multiply-3' ? 3 : 2;
-      var grown = [];
-      for (var i = 0; i < this.squad.length * (mult - 1) && grown.length < 12; i++) grown.push({ kind: 'recruit', level: 1, weapon: 1 });
-      this.squad = this.squad.concat(grown);
+      this.growSquad(this.squad.length * (mult - 1));
     } else if (effect === 'sacrifice') {
       if (this.squad.length > 1) this.squad.pop(); // the gate's price
       this.growSquad(gate.value);
@@ -154,9 +163,12 @@
 
   Game.prototype.chooseAuraSpend = function (choice) {
     var applied = this.aura.spend(choice, this.squad);
-    if (applied) this.collection.logRecruit('recruit');
+    if (applied && choice === 'ADD_MEMBER') this.collection.logRecruit('recruit');
     this.state = 'running';
     this.spawnGate();
+    this.lastTs = performance.now();
+    var self = this;
+    requestAnimationFrame(function (t) { self.loop(t); });
     this.emit('aura-choice', applied);
     return applied;
   };
@@ -224,6 +236,10 @@
   Game.prototype.startBoss = function () {
     var boss = global.BrainrotBosses.getBossForZone(this.zoneIndex);
     this.bossState = global.BrainrotBosses.createBossState(boss);
+    this.bossState.bossX = W / 2;
+    this.bossState.hazard = null;
+    this.bossState.realCloneIndex = 1;
+    this.heroJump = 0;
     // Repeat cycles get harder: +25% boss HP per full 7-zone cycle, so the
     // second loop is not the same fight with the same numbers.
     var cycle = Math.floor(this.zoneIndex / global.BrainrotBosses.BOSSES.length);
@@ -235,28 +251,100 @@
     this.emit('boss-start', boss);
   };
 
+  Game.prototype.applyBossHit = function (amount) {
+    if (this.shield > 0) this.shield--;
+    else this.hero.hp -= amount;
+  };
+
   Game.prototype.updateBoss = function (dt) {
-    if (this.bossState.stunned > 0) this.bossState.stunned = Math.max(0, this.bossState.stunned - dt);
-    var events = global.BrainrotBosses.updateBossState(this.bossState, dt);
+    var bs = this.bossState;
+    var prevX = this.hero.x;
+    if (this.heroJump > 0) this.heroJump = Math.max(0, this.heroJump - dt);
+    this.hero.x += (this.pointerX - this.hero.x) * Math.min(1, dt * 10);
+    this.hero.x = clamp(this.hero.x, 24, W - 24);
+    var moved = Math.abs(this.hero.x - prevX) > 25 * dt || Math.abs(this.pointerX - this.hero.x) > 8;
+    var laneW = W / 3;
+    var heroLane = clamp(Math.floor(this.hero.x / laneW), 0, 2);
+    var cloneXs = [W * 0.22, W * 0.5, W * 0.78];
+
+    if (bs.stunned > 0) bs.stunned = Math.max(0, bs.stunned - dt);
+    else if (bs.boss.id === 'espressorilla' && bs.rush) bs.bossX = clamp(bs.bossX + (this.hero.x - bs.bossX) * dt * 1.4, 48, W - 48);
+    else bs.bossX = W / 2 + Math.sin(bs.timer * 1.6) * 60;
+
+    // Active telegraphed hazard progression & resolution
+    if (bs.hazard) {
+      if (bs.hazard.type === 'whirlpool') {
+        var pullDir = this.hero.x < W / 2 ? 1 : (this.hero.x > W / 2 ? -1 : 0);
+        this.hero.x = clamp(this.hero.x + pullDir * 70 * dt, 24, W - 24);
+      }
+      if (bs.hazard.type === 'shockwave') bs.hazard.radius += 260 * dt;
+      bs.hazard.time -= dt;
+      if (bs.hazard.time <= 0) {
+        var hz = bs.hazard;
+        bs.hazard = null;
+        if (hz.type === 'lane-sweep') {
+          if (heroLane === hz.lane) this.applyBossHit(5);
+          if (hz.lane === 2) bs.stunned = 2;
+        } else if (hz.type === 'charge-lane') {
+          if (heroLane === hz.lane) this.applyBossHit(6);
+        } else if (hz.type === 'whirlpool') {
+          if (Math.abs(this.hero.x - W / 2) < 95) this.applyBossHit(6);
+        } else if (hz.type === 'blizzard-leap') {
+          if (Math.abs(this.hero.x - hz.x) < 50) this.applyBossHit(6);
+          else bs.stunned = 1.5;
+        }
+        if (this.hero.hp <= 0) { this.endRun('boss:' + bs.boss.id); return; }
+      }
+    }
+
+    var events = global.BrainrotBosses.updateBossState(bs, dt);
     for (var i = 0; i < events.length; i++) {
       var ev = events[i];
       // Grump King: stunned for 2s after every third slam — no boss damage
       // while stunned, and the squad deals double damage (see below).
-      if (ev.type === 'shockwave' && ev.stunned) this.bossState.stunned = 2;
-      if (this.bossState.stunned > 0) continue;
-      if (ev.type === 'shockwave') { if (this.shield > 0) this.shield--; else this.hero.hp -= 8; }
-      if (ev.type === 'beat-4-strike' || ev.type === 'lane-sweep' || ev.type === 'whirlpool' || ev.type === 'blizzard-leap') this.hero.hp -= 5;
-      if (ev.type === 'mirror-split') this.bossState.clones = 2;
-      if (this.hero.hp <= 0) { this.endRun('boss:' + this.bossState.boss.id); return; }
+      if (ev.type === 'shockwave' && ev.stunned) bs.stunned = 2;
+      if (ev.type === 'shockwave') {
+        bs.hazard = { type: 'shockwave', time: 0.6, radius: 18 };
+        if (bs.stunned <= 0 && this.heroJump <= 0) this.applyBossHit(8);
+      } else if (ev.type === 'lane-sweep') {
+        if (bs.stunned <= 0) bs.hazard = { type: 'lane-sweep', lane: ev.lane, time: 1.0 };
+      } else if (ev.type === 'rush-start') {
+        if (bs.stunned <= 0) bs.hazard = { type: 'charge-lane', lane: heroLane, time: 0.9 };
+      } else if (ev.type === 'beat-4-strike') {
+        if (bs.stunned <= 0) {
+          var missed = !moved;
+          bs.hazard = { type: 'beat-4-strike', time: 0.5, missed: missed };
+          if (!missed) this.applyBossHit(5);
+        }
+      } else if (ev.type === 'whirlpool') {
+        if (bs.stunned <= 0) bs.hazard = { type: 'whirlpool', time: 1.6 };
+      } else if (ev.type === 'blizzard-leap') {
+        if (bs.stunned <= 0) bs.hazard = { type: 'blizzard-leap', x: this.hero.x, time: 1.2 };
+      } else if (ev.type === 'mirror-split') {
+        bs.clones = 2;
+        bs.realCloneIndex = Math.floor(Math.random() * 3);
+        bs.hazard = { type: 'mirror-split', time: 3.0 };
+      }
+      if (this.hero.hp <= 0) { this.endRun('boss:' + bs.boss.id); return; }
     }
     // squad damage on the boss; weakness windows double it
     var dmg = 0;
     for (var s = 0; s < this.squad.length; s++) dmg += this.squad[s].weapon * 8 * dt;
-    if (this.bossState.boss.id === 'espressorilla' && this.bossState.rush) dmg *= 2;
-    if (this.bossState.stunned > 0) dmg *= 2;
-    this.bossState.hp -= dmg;
-    if (this.bossState.hp <= 0) {
-      var boss = this.bossState.boss;
+    if (bs.boss.id === 'espressorilla' && bs.rush && Math.abs(this.hero.x - bs.bossX) > 48) dmg *= 2;
+    if (bs.stunned > 0) dmg *= 2;
+    if (bs.boss.id === 'asciero-argento' && bs.clones > 0) {
+      var nearestIdx = 0;
+      var bestDist = Math.abs(this.hero.x - cloneXs[0]);
+      for (var c = 1; c < cloneXs.length; c++) {
+        var d = Math.abs(this.hero.x - cloneXs[c]);
+        if (d < bestDist) { bestDist = d; nearestIdx = c; }
+      }
+      bs.bossX = cloneXs[bs.realCloneIndex];
+      if (nearestIdx !== bs.realCloneIndex) dmg *= 0.25;
+    }
+    bs.hp -= dmg;
+    if (bs.hp <= 0) {
+      var boss = bs.boss;
       this.collection.logBossDefeat(boss.id);
       // Daily challenge: beating today's boss pays +20 aura.
       var dc = this.collection.dailyChallenge();
@@ -267,6 +355,7 @@
       this.score += 500;
       this.zoneIndex++;
       this.bossState = null;
+      this.heroJump = 0;
       this.state = 'running';
       this.saveGame();
       this.emit('boss-defeated', boss);
@@ -315,26 +404,102 @@
       ctx.beginPath(); ctx.arc(en.x, en.y, en.kind === 'tank' ? 16 : (en.kind === 'mirror' ? 13 : 11), 0, Math.PI * 2); ctx.fill();
     }
     if (this.state === 'boss' && this.bossState) {
-      var b = this.bossState.boss;
+      var bs = this.bossState;
+      var b = bs.boss;
+      var bx = bs.bossX || W / 2;
+      var by = 220;
+      var laneW = W / 3;
+      // telegraphed arena hazards
+      if (bs.hazard) {
+        if (bs.hazard.type === 'lane-sweep') {
+          ctx.fillStyle = 'rgba(255, 193, 7, 0.35)';
+          ctx.fillRect(bs.hazard.lane * laneW, 170, laneW, H - 170);
+        } else if (bs.hazard.type === 'charge-lane') {
+          ctx.fillStyle = 'rgba(255, 87, 34, 0.38)';
+          ctx.fillRect(bs.hazard.lane * laneW, 170, laneW, H - 170);
+        } else if (bs.hazard.type === 'shockwave') {
+          ctx.strokeStyle = '#ffd54f';
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(bx, by, bs.hazard.radius, 0, Math.PI * 2); ctx.stroke();
+        } else if (bs.hazard.type === 'whirlpool') {
+          ctx.strokeStyle = 'rgba(41, 182, 246, 0.75)';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(W / 2, this.hero.y, 95, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = 'rgba(14, 36, 48, 0.35)';
+          ctx.beginPath(); ctx.arc(W / 2, this.hero.y, 95, 0, Math.PI * 2); ctx.fill();
+        } else if (bs.hazard.type === 'blizzard-leap') {
+          ctx.fillStyle = 'rgba(225, 245, 254, 0.45)';
+          ctx.fillRect(0, 150, W, H - 150);
+          ctx.strokeStyle = '#ff5252';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(bs.hazard.x, this.hero.y, 50, 0, Math.PI * 2); ctx.stroke();
+        } else if (bs.hazard.type === 'beat-4-strike') {
+          ctx.fillStyle = bs.hazard.missed ? '#9ccc65' : '#ff5252';
+          ctx.font = 'bold 16px sans-serif';
+          ctx.fillText(bs.hazard.missed ? 'MISS!' : 'BEAT 4!', W / 2 - 28, 300);
+        }
+      }
       ctx.fillStyle = '#fff';
       ctx.font = 'bold 20px sans-serif';
       ctx.fillText(b.name + ' — ' + b.mechanic, 12, 80);
       ctx.fillStyle = '#e53935';
-      ctx.fillRect(12, 90, (W - 24) * (this.bossState.hp / this.bossState.maxHp), 10);
+      ctx.fillRect(12, 90, (W - 24) * (bs.hp / bs.maxHp), 10);
       ctx.fillStyle = '#fff';
       ctx.font = '14px sans-serif';
       ctx.fillText(b.mechanicText, 12, 140, W - 24);
-      if (this.bossState.stunned > 0) {
+      if (bs.stunned > 0) {
         ctx.fillStyle = '#ffd54f';
         ctx.font = 'bold 14px sans-serif';
         ctx.fillText('STUNNED — double damage!', 12, 164);
       }
-      ctx.fillStyle = '#ffd54f';
-      ctx.beginPath(); ctx.arc(W / 2, 220, 42, 0, Math.PI * 2); ctx.fill();
+      // distinct boss visual per boss id
+      if (b.id === 'asciero-argento' && bs.clones > 0) {
+        var cloneXs = [W * 0.22, W * 0.5, W * 0.78];
+        for (var ci = 0; ci < cloneXs.length; ci++) {
+          if (ci === bs.realCloneIndex) {
+            ctx.fillStyle = 'rgba(0,0,0,0.55)';
+            ctx.beginPath(); ctx.ellipse(cloneXs[ci], by + 40, 26, 8, 0, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = ci === bs.realCloneIndex ? '#e0e0e0' : '#b0bec5';
+          ctx.fillRect(cloneXs[ci] - 20, by - 32, 40, 64);
+        }
+      } else if (b.id === 'grump-king') {
+        ctx.fillStyle = bs.stunned > 0 ? '#ffd54f' : '#d32f2f';
+        ctx.fillRect(bx - 36, by - 36, 72, 72);
+        ctx.fillStyle = '#ffca28';
+        ctx.beginPath(); ctx.moveTo(bx - 28, by - 36); ctx.lineTo(bx - 14, by - 58); ctx.lineTo(bx, by - 36); ctx.lineTo(bx + 14, by - 58); ctx.lineTo(bx + 28, by - 36); ctx.fill();
+      } else if (b.id === 'sweeping-old-man') {
+        ctx.fillStyle = '#d7ccc8';
+        ctx.beginPath(); ctx.arc(bx, by, 32, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#8d6e63'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(bx - 42, by + 26); ctx.lineTo(bx + 42, by + 26); ctx.stroke();
+      } else if (b.id === 'espressorilla') {
+        ctx.fillStyle = bs.rush ? '#ff7043' : '#4e342e';
+        ctx.fillRect(bx - 44, by - 32, 88, 64);
+      } else if (b.id === 'flamenco-rotorina') {
+        ctx.fillStyle = '#ec407a';
+        ctx.beginPath(); ctx.moveTo(bx, by - 44); ctx.lineTo(bx + 38, by); ctx.lineTo(bx, by + 44); ctx.lineTo(bx - 38, by); ctx.closePath(); ctx.fill();
+      } else if (b.id === 'squalo-supremo') {
+        ctx.fillStyle = '#29b6f6';
+        ctx.beginPath(); ctx.moveTo(bx, by - 46); ctx.lineTo(bx + 40, by + 32); ctx.lineTo(bx - 40, by + 32); ctx.closePath(); ctx.fill();
+      } else if (b.id === 'yeti-scudiero') {
+        ctx.fillStyle = '#b3e5fc';
+        ctx.beginPath(); ctx.arc(bx, by, 40, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e1f5fe';
+        ctx.fillRect(bx - 24, by - 48, 12, 20); ctx.fillRect(bx + 12, by - 48, 12, 20);
+      } else {
+        ctx.fillStyle = '#ffd54f';
+        ctx.beginPath(); ctx.arc(bx, by, 42, 0, Math.PI * 2); ctx.fill();
+      }
     }
     // hero + squad trail
+    var heroY = this.heroJump > 0 ? this.hero.y - 22 : this.hero.y;
+    if (this.heroJump > 0) {
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath(); ctx.ellipse(this.hero.x, this.hero.y + 8, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.fillStyle = '#4fc3f7';
-    ctx.beginPath(); ctx.arc(this.hero.x, this.hero.y, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(this.hero.x, heroY, 16, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#81d4fa';
     for (var s = 1; s < this.squad.length; s++) {
       ctx.beginPath(); ctx.arc(this.hero.x + ((s % 2) ? -1 : 1) * 22, this.hero.y + 22 + Math.floor(s / 2) * 14, 8, 0, Math.PI * 2); ctx.fill();
@@ -343,13 +508,24 @@
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
       ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = '#fff';
+      // Evergreen identity first (tester red flag: trend-dependence).
+      // The mechanic — not the meme word — is the headline, so the game
+      // stays findable and understandable if 'brainrot' search decays.
+      // 'Brainrot' is kept only as a secondary subtitle; internal ids,
+      // save keys and boss/zone names are unchanged, so dropping the
+      // subtitle later needs no save migration. See docs/DISCOVERABILITY.md.
       ctx.font = 'bold 26px sans-serif';
-      ctx.fillText('Brainrot:', 20, 240);
-      ctx.fillText('Tactical Aura Rush', 20, 272);
+      ctx.fillText('Tactical Aura Rush', 20, 240);
       ctx.font = '15px sans-serif';
-      ctx.fillText('Drag to steer. Pass gates, earn aura,', 20, 310);
-      ctx.fillText('spend it on one squad choice per gate.', 20, 332);
-      ctx.fillText('Tap Start Run to play.', 20, 354);
+      ctx.fillText('Squad gate runner & boss rush', 20, 264);
+      ctx.fillText('7 zones, 7 gate rules, 7 bosses —', 20, 292);
+      ctx.fillText('every aura choice builds your squad.', 20, 314);
+      ctx.fillText('Drag to steer. Pass gates, earn aura,', 20, 342);
+      ctx.fillText('spend it on one squad choice per gate.', 20, 364);
+      ctx.fillStyle = '#9ccc65';
+      ctx.fillText('a brainrot boss-rush', 20, 392);
+      ctx.fillStyle = '#fff';
+      ctx.fillText('Tap Start Run to play.', 20, 420);
     }
   };
 

@@ -110,7 +110,29 @@
     if (b == null) return null;
     return clampZoom(b * factor, cap);
   }
-  const api = { clampZoom, naturalZoom, rankCamera, chooseCamera, containMap, presetZoom, facingOf, laplacianSharp, focusSettleMs, BLURRY_SHARP };
+  // The full-resolution still (ImageCapture.takePhoto) can come back in a
+  // different shape than the 4:3 preview, which makes the saved photo look
+  // tighter than the screen. Keep the still only when its shape matches.
+  function sameShape(a, b, tol = 0.02) {
+    if (!a || !b || !(a.w > 0) || !(a.h > 0) || !(b.w > 0) || !(b.h > 0)) return false;
+    const ra = a.w / a.h, rb = b.w / b.h;
+    return Math.abs(ra - rb) / rb <= tol;
+  }
+  // The corner screen is only needed when the edges are not certain: not
+  // found, a named retake problem, or a weak find. A confident find goes on.
+  const CORNER_SURE = 0.8;
+  function needsCornerCheck(det, retake) {
+    return !det || !det.found || !!retake || !(det.confidence >= CORNER_SURE);
+  }
+  // Corners on the whole photo. Used when no card edge was found, so nothing
+  // is cut off before the user has placed the corners.
+  const fullQuad = (w, h) => [[0, 0], [w, 0], [w, h], [0, h]];
+  // A zoom-out button only makes sense when the camera goes wider than the base lens.
+  function canZoomOut(cap, base) {
+    return !!(cap && cap.min != null && isFinite(base) && cap.min <= base * 0.95);
+  }
+  const api = { clampZoom, naturalZoom, rankCamera, chooseCamera, containMap, presetZoom, facingOf, laplacianSharp, focusSettleMs, BLURRY_SHARP,
+    sameShape, needsCornerCheck, fullQuad, canZoomOut, CORNER_SURE };
   root.CamLens = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -12,6 +12,7 @@ async function call(path, opt = {}, c = cfg()) {
 export const health = (c) => call('/api/health', {}, c).then(r => r.json());
 export const jobs = () => call('/api/jobs').then(r => r.json());
 export const job = (id) => call('/api/jobs/' + id).then(r => r.json());
+export const retry = (id) => call(`/api/jobs/${id}/retry`, { method: 'POST' }).then(r => r.json());
 export const modelBuf = (id, ext) => call(`/api/jobs/${id}/model.${ext}`).then(r => r.arrayBuffer());
 export async function upload(name, blobs, onProgress) {
   const { id } = await call('/api/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) }).then(r => r.json());

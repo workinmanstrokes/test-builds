@@ -26,7 +26,7 @@ function setTab(t){
   Array.prototype.forEach.call(document.querySelectorAll("#mTabs .tb"),function(b){b.classList.toggle("on",b.getAttribute("data-t")===t);});
   render();
 }
-$("mTabs").addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".tb");if(!b)return;tap();setTab(b.getAttribute("data-t"));});
+$("mTabs").addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".tb");if(!b)return;tap();if(b.getAttribute("data-t")==="RTS"){document.getElementById("start").style.display="none";document.getElementById("rtsMenu").style.display="flex";return;}setTab(b.getAttribute("data-t"));});
 function render(){
   renderTop();
   if(st.tab==="Play")renderPlay();else if(st.tab==="Gear")renderGear();else if(st.tab==="Store")renderStore();else renderChars();

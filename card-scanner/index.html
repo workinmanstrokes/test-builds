@@ -50,11 +50,12 @@
   <div class="cam-top">
     <button class="icon-btn glass" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="cam-step"><b id="camSide">Front</b><span id="camHint">Main lens · 1× · tap to focus</span></div>
-    <span style="width:44px"></span>
+    <button class="icon-btn glass" id="guideBtn" aria-label="How to shoot"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.8v.01"/></svg></button>
   </div>
   <div class="guide" id="guide"><i></i><i></i><i></i><i></i></div>
   <div class="cam-status" id="camStatus">Looking for card edges…</div>
   <div class="zoom-presets" id="zoomPresets" hidden>
+    <button type="button" data-z="0.6">.6×</button>
     <button type="button" data-z="1" class="on">1×</button>
     <button type="button" data-z="2">2×</button>
   </div>
@@ -65,6 +66,14 @@
     <span style="width:44px" id="camSpacer"></span>
   </div>
   <div class="cam-tips">Fill the frame · dark matte background · pinch to zoom · tap the card to focus</div>
+  <div class="shoot-guide" id="shootGuide" hidden>
+    <div class="sg-card" role="dialog" aria-labelledby="sgTitle">
+      <span class="chip">Before you shoot</span>
+      <h2 id="sgTitle">Three things make a gradeable photo</h2>
+      <ol class="sg-steps" id="sgSteps"></ol>
+      <button class="btn primary big" id="sgDone" type="button">Got it, open the camera</button>
+    </div>
+  </div>
 </section>
 
 <!-- ADJUST -->
@@ -74,6 +83,7 @@
     <div class="title"><b id="adjTitle">Front</b><small id="adjSub">Drag the corners onto the card's cut edge</small></div>
     <span style="width:44px"></span>
   </header>
+  <div class="retake-card" id="adjRetake" hidden></div>
   <div class="adj-wrap" id="adjWrap"><canvas id="adjCanvas"></canvas><div id="handles"></div><div class="loupe" id="loupe"><canvas width="132" height="132"></canvas></div></div>
   <div class="adj-actions">
     <button class="btn ghost" id="retake">Retake</button>
@@ -113,6 +123,7 @@
       <div class="gauge" id="gauge"><svg viewBox="0 0 120 120"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".55" stop-color="#a78bfa"/><stop offset="1" stop-color="#f5c76b"/></linearGradient></defs><circle cx="60" cy="60" r="52" class="g-bg"/><circle cx="60" cy="60" r="52" class="g-fg" id="gaugeArc"/></svg><div class="g-val"><small>Est. grade</small><b id="gradeRange">–</b><span id="gradeConf"></span></div></div>
       <div class="disclaimer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 8v5M12 16v.01"/></svg><span><b>Estimate, not an official grade.</b> Based on photos; lighting and camera limits apply. Not affiliated with any grading company.</span></div>
     </div>
+    <div class="cap-panel" id="capPanel" hidden></div>
     <button class="mv" id="mvPanel" type="button" aria-label="Card and market value"></button>
     <div class="retake" id="holderBanner" hidden></div>
     <div class="panel" id="decisionPanel" hidden></div>
@@ -128,6 +139,7 @@
     </div>
     <div class="subs" id="subs"></div>
     <div class="panel" id="cornersPanel"><h3>Corners</h3><div class="corner-grid" id="cornerGrid"></div></div>
+    <div class="panel" id="edgesPanel"><h3>Edges</h3><div class="corner-grid edge-grid" id="edgeGrid"></div></div>
     <div class="panel" id="notesPanel"><h3>Photo notes</h3><ul id="notes"></ul></div>
     <div class="panel how"><h3>How this is measured</h3>
       <p><b>Centering</b> measures the inner frame on 41 lines per side, including striped and barber-pole borders, and shows left/right and top/bottom ratios.</p>
@@ -176,12 +188,13 @@
   <ul class="plist"><li>Card photos are analyzed on your device and are never uploaded.</li><li>To identify and price a card, only the text read from it (name, number, set) is sent to free card databases (TCGdex, Scryfall, Wikipedia) and, for recent sales, to our sales lookup.</li><li>Recent scans (a small thumbnail and scores) are stored only on this phone. You can clear them below.</li><li>Anonymous crash reports and usage counts help fix bugs. They contain no photos and no personal info.</li></ul>
   <a class="link" href="https://workinmanstrokes.github.io/artifacts/card-pregrade-privacy/" target="_blank" rel="noopener">Full privacy policy</a>
   <div class="sheet-actions"><button class="btn ghost" id="clearHist">Clear recent scans</button><button class="btn primary" id="closeSheet">Done</button></div>
-  <p class="muted tiny">Diddlerrr · v1.6.0 · mscofield1588@gmail.com</p>
+  <p class="muted tiny">Diddlerrr · v1.7.0 · mscofield1588@gmail.com</p>
 </div></div>
 <div class="toast" id="toast"></div>
 </div>
 <script src="js/config.js"></script>
 <script src="js/grade-core.js"></script>
+<script src="js/audit.js"></script>
 <script src="js/camlens.js"></script>
 <script src="js/idparse.js"></script>
 <script src="js/net.js"></script>

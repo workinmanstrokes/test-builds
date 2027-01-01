@@ -127,3 +127,16 @@ h1,h2,.logo{text-wrap:balance}
 p{text-wrap:pretty}
 ::selection{background:var(--gold);color:#1a1408}
 @media (prefers-reduced-motion:reduce){.btn,.choice,.icon{transition:none}.btn:active,.choice:active,.icon:active{transform:none}}
+/* Portrait phone safeguards (tester: first-screen bar crowding unknown on device).
+   Menu scrolls instead of clipping on short screens, tap targets stay >=48px,
+   the daily/streak bar wraps, and the notebook goes single-column when narrow. */
+.menu { max-height: calc(100dvh - 190px); overflow-y: auto; padding-bottom: 4px; }
+.menu .btn, .menu-row .btn { min-height: 48px; }
+#loopkitBar { max-width: 100%; overflow-wrap: anywhere; }
+#loopkitBar .loopkit-bar { flex-wrap: wrap; justify-content: center; row-gap: 4px; }
+@media (max-width: 380px) {
+  .notebook { grid-template-columns: 1fr; }
+  .menu-row { flex-wrap: wrap; }
+  .menu-row .btn { flex: 1 1 40%; }
+  .logo h1 { font-size: clamp(44px, 14vw, 64px); }
+}

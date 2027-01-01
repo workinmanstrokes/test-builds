@@ -642,7 +642,7 @@ async function restoreBackup(file) {
     const parsed = parseBackup(JSON.parse(await file.text()));
     if (!parsed.ok) { toast(parsed.error); return; }
     const byId = new Map(state.memories.map((m) => [m.id, m]));
-    const put = parsed.memories.filter((m) => !byId.has(m.id)).map((m) => ({ ...m, dirty: true, v: 2 }));
+    const put = parsed.memories.filter((m) => !byId.has(m.id)).map((m) => ({ ...m, dirty: true, stateDirty: m.status === 'outdated', v: 2 }));
     await store.putMemories(put);
     await loadMemories();
     toast(put.length ? `Restored ${plural(put.length, 'memory', 'memories')}` : 'Everything in that backup is already here');
@@ -800,7 +800,7 @@ function wire() {
   });
   $('sync-now').addEventListener('click', () => runSync(false));
   $('backup').addEventListener('click', backup);
-  $('restore').addEventListener('change', (e) => { const f = /** @type {HTMLInputElement} */ (e.target).files?.[0]; if (f) restoreBackup(f); });
+  $('restore').addEventListener('change', (e) => { const input = /** @type {HTMLInputElement} */ (e.target); const f = input.files?.[0]; if (f) restoreBackup(f); input.value = ''; });
   $('m-pin').addEventListener('click', async () => { const m = state.open; if (m) { await applyPatch({ pinned: !m.pinned }); toast(m.pinned ? 'Unpinned' : 'Pinned'); } });
   $('m-wrong').addEventListener('click', async () => { if (state.open) { await applyPatch({ status: 'outdated', wrong: true }); toast('Marked wrong — kept for audit, out of search'); } });
   $('m-delete').addEventListener('click', async () => {

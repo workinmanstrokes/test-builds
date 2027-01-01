@@ -2,6 +2,7 @@
 import { COMMON, WINTER, byId } from './anomalies.js';
 import { HALL_DEFAULT, CLASS_DEFAULT } from './scenes.js';
 import { makeRng } from './sketch.js';
+import { emptyStats, recordOutcome, weightFor } from './remix.js';
 
 export const GOAL = 8;          // correct loops in a row to reach the final bell
 export const MAX_MISSES = 12;   // the hallway keeps you: bad ending
@@ -15,23 +16,46 @@ export const ENDINGS = {
 export const SAVE_KEY = 'period8.save.v1';
 
 export function defaultSave() {
-  return { v: 1, seen: {}, stats: {}, falseAlarms: 0, endings: {}, best: 0, runs: 0, loopsTotal: 0, clipBest: 0, noAds: false,
+  return { v: 2, seen: {}, endings: {}, best: 0, runs: 0, loopsTotal: 0, clipBest: 0, noAds: false, stats: emptyStats(),
     settings: { sound: true, scares: 'full', haptics: true, analytics: false, statsOptIn: false, music: 0.8, sfx: 1, reduceFlash: false }, cosmetics: { light: 'warm' }, unlocks: [], warnedOver: false, ads: { day: '', count: 0, lastReward: 0, earned: 0 } };
 }
+// Save migration: v1 saves (no per-anomaly stats) upgrade in place to v2.
+// Notebook (seen), endings, best streak and settings are preserved; stats
+// are seeded from seen counts with missed=0 so migration alone can never
+// create remix weighting. Unknown/future versions fall back to defaults.
+export function migrateSave(d) {
+  if (!d || (d.v !== 1 && d.v !== 2)) return null;
+  const def = defaultSave();
+  const save = { ...def, ...d, v: 2, settings: { ...def.settings, ...d.settings }, ads: { ...def.ads, ...d.ads }, cosmetics: { ...def.cosmetics, ...d.cosmetics } };
+  save.seen = d.seen && typeof d.seen === 'object' ? d.seen : {};
+  save.endings = d.endings && typeof d.endings === 'object' ? d.endings : {};
+  save.stats = d.stats && typeof d.stats === 'object' && d.stats.byAnomaly ? d.stats : emptyStats();
+  // arcade v1 saves kept per-anomaly stats flat and false alarms at the top level: carry them over
+  if (d.stats && typeof d.stats === 'object' && !d.stats.byAnomaly) {
+    for (const [id, e] of Object.entries(d.stats)) if (e && typeof e === 'object') save.stats.byAnomaly[id] = { seen: e.seen | 0, caught: e.caught | 0, missed: e.missed | 0, lastLoop: d.loopsTotal | 0 };
+    save.stats.falseAlarms = d.falseAlarms | 0;
+  }
+  delete save.falseAlarms;
+  for (const [id, n] of Object.entries(save.seen))
+    if (!save.stats.byAnomaly[id]) save.stats.byAnomaly[id] = { seen: n | 0, caught: 0, missed: 0, lastLoop: 0 };
+  if (save.settings.statsOptIn !== true) { save.settings.statsOptIn = false; save.settings.analytics = false; }
+  else save.settings.analytics = true;
+  return save;
+}
 export function loadSave(storage) {
-  try {
-    const d = JSON.parse(storage.getItem(SAVE_KEY));
-    if (d && d.v === 1) {
-      const def = defaultSave();
-      const save = { ...def, ...d, settings: { ...def.settings, ...d.settings }, ads: { ...def.ads, ...d.ads }, cosmetics: { ...def.cosmetics, ...d.cosmetics } };
-      // Older builds persisted analytics:true as the default, without a separate opt-in.
-      // Only statsOptIn === true, set by the Settings switch, allows collection.
-      if (save.settings.statsOptIn !== true) { save.settings.statsOptIn = false; save.settings.analytics = false; }
-      else save.settings.analytics = true;
-      return save;
-    }
-  } catch {}
-  return defaultSave();
+  try { return migrateSave(JSON.parse(storage.getItem(SAVE_KEY))) || defaultSave(); }
+  catch { return defaultSave(); }
+}
+// Export/import local progression (streak best, notebook, endings, stats)
+// so a browser/device change does not lose it. Import validates + migrates.
+export function exportSave(save) {
+  return JSON.stringify({ app: 'period8', kind: 'save-export', version: 2, exportedAt: new Date().toISOString(), save: migrateSave(save) || defaultSave() }, null, 2);
+}
+export function importSave(text) {
+  const d = JSON.parse(text);
+  const migrated = migrateSave(d && d.app === 'period8' ? d.save : d);
+  if (!migrated) throw new Error('Not a Period 8 save export');
+  return migrated;
 }
 export function writeSave(storage, s) { try { storage.setItem(SAVE_KEY, JSON.stringify(s)); } catch {} }
 
@@ -70,15 +94,10 @@ function pick(run, save, scene) {
   const D = diffOf(run), rng = run.rng, kind = pickKind(rng, run.loops, D.mix || MIX), all = poolOf(run), fresh = a => a.scene === scene && !run.recent.includes(a.id) && (a.kind === 'over' || a.tier <= D.maxTier);
   let pool = all.filter(a => fresh(a) && a.kind === kind);
   if (!pool.length) pool = all.filter(a => fresh(a) && (a.kind !== 'over' || run.loops >= SHOWCASE_FROM));
-  if (!pool.length) pool = all.filter(a => a.scene === scene && a.kind !== 'over');
-  // Prefer unseen anomalies; once seen, weight by how often this player misses that anomaly, so
-  // post-exhaustion repeats remix toward the tells they actually fail instead of flat repeats.
-  const w = pool.map(a => {
-    const st = save.stats?.[a.id];
-    let base = !save.seen[a.id] ? 2.5 : 1 + (st && st.seen ? 2 * (st.missed / st.seen) : 0);
-    if (run.pack === 'winter' && a.pack === 'winter') base *= 2;
-    return base;
-  });
+  if (!pool.length) pool = all.filter(a => a.scene === scene && a.kind !== 'over' && !run.recent.includes(a.id)); // repeat spacing holds in fallbacks too
+  if (!pool.length) pool = all.filter(a => a.scene === scene && a.kind !== 'over'); // only relax spacing if nothing else can be drawn
+  // the winter pool mixes in classic hallway tells, so seasonal ones count double and the season still leads
+  const w = pool.map(a => Math.min(3, (save.seen[a.id] ? 1 : 2.5) * weightFor(save.stats?.byAnomaly?.[a.id], save.loopsTotal)) * (run.pack === 'winter' && a.pack === 'winter' ? 2 : 1)); // unseen bonus x capped, decayed remix weight (remix.js)
   let r = rng() * w.reduce((x, y) => x + y, 0);
   for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) return pool[i]; }
   return pool[pool.length - 1];
@@ -94,7 +113,7 @@ export function nextLoop(run, save) {
       if (rng() < p) a = pick(run, save, scene);
     }
   }
-  if (a) { run.recent.push(a.id); if (run.recent.length > 8) run.recent.shift(); run.anomaliesInRow++; run.normalsInRow = 0; }
+  if (a) { run.recent.push(a.id); if (run.recent.length > 12) run.recent.shift(); run.anomaliesInRow++; run.normalsInRow = 0; }
   else { run.normalsInRow++; run.anomaliesInRow = 0; }
   run.hintUsed = false;
   run.current = { scene, anomaly: a ? a.id : null, pack: run.pack || null, startedAt: Date.now() };
@@ -111,12 +130,8 @@ export function stateFor(cur) {
 export function decide(run, save, choice) {
   const cur = run.current, a = cur.anomaly ? byId[cur.anomaly] : null;
   const correct = a ? choice === 'back' : choice === 'forward';
-  if (a) {
-    save.seen[a.id] = (save.seen[a.id] || 0) + 1;
-    save.stats = save.stats || {};
-    const st = save.stats[a.id] = save.stats[a.id] || { seen: 0, caught: 0, missed: 0 };
-    st.seen++; if (correct) st.caught++; else st.missed++;
-  } else if (!correct) save.falseAlarms = (save.falseAlarms || 0) + 1;
+  if (a) save.seen[a.id] = (save.seen[a.id] || 0) + 1;
+  save.stats = recordOutcome(save.stats, a ? a.id : null, correct ? (a ? 'caught' : 'clean_ok') : (a ? 'missed' : 'false_alarm'), save.loopsTotal);
   run.loops++; save.loopsTotal++;
   const res = { correct, kind: correct ? 'ok' : a ? 'missed' : 'false_alarm', anomaly: a, ending: null, streak: 0 };
   if (correct) {

@@ -15,8 +15,22 @@
   window.addEventListener('popstate', () => { if ($('sheet').classList.contains('open')) { closeSheet(); history.pushState({}, ''); return; } const to = stack.pop() || 'home'; show(to === 'working' ? 'home' : to, false); });
   function home() { stack.length = 0; show('home', false); history.pushState({ s: 'home' }, ''); }
   qsa('[data-back]').forEach(b => b.onclick = () => history.back()); qsa('[data-home]').forEach(b => b.onclick = home);
-  function onEnter(id) { if (id === 'camera') startCam(); if (id === 'home') renderHistory(); }
+  function onEnter(id) { if (id === 'camera') { startCam(); if (!guideSeen()) openGuide(); } if (id === 'home') renderHistory(); }
   function onLeave(id) { if (id === 'camera') stopCam(); }
+
+  // ---------- first-time shoot guide ----------
+  const guideSeen = () => { try { return !!localStorage.getItem(Audit.SHOOT_GUIDE_KEY); } catch { return true; } };
+  const GUIDE_ART = {
+    dark: '<svg viewBox="0 0 48 48"><rect x="4" y="8" width="40" height="32" rx="6" fill="#05070b" stroke="currentColor"/><rect x="17" y="13" width="14" height="20" rx="2.5" fill="rgba(34,211,238,.16)" stroke="#22d3ee"/></svg>',
+    fill: '<svg viewBox="0 0 48 48"><path d="M10 16v-6h6M32 10h6v6M38 32v6h-6M16 38h-6v-6" stroke="#fff"/><rect x="15" y="13" width="18" height="22" rx="2.5" fill="rgba(167,139,250,.18)" stroke="#a78bfa"/></svg>',
+    glare: '<svg viewBox="0 0 48 48"><rect x="15" y="12" width="18" height="24" rx="2.5" fill="rgba(245,199,107,.14)" stroke="#f5c76b"/><circle cx="36" cy="10" r="4" stroke="currentColor"/><path d="M8 40 40 8" stroke="#f87171"/></svg>',
+  };
+  function openGuide() {
+    $('sgSteps').innerHTML = Audit.SHOOT_GUIDE.map((g, i) => `<li><span class="sg-art">${GUIDE_ART[g.key] || ''}</span><div><b><em>${i + 1}</em>${g.title}</b><p>${g.body}</p></div></li>`).join('');
+    $('shootGuide').hidden = false; requestAnimationFrame(() => $('shootGuide').classList.add('open')); track('shoot_guide', {});
+  }
+  function closeGuide() { try { localStorage.setItem(Audit.SHOOT_GUIDE_KEY, '1'); } catch {} $('shootGuide').classList.remove('open'); setTimeout(() => { $('shootGuide').hidden = true; }, 220); }
+  $('guideBtn').onclick = openGuide; $('sgDone').onclick = closeGuide;
 
   // ---------- state ----------
   const S = { side: 'front', photo: {}, res: {}, card: {}, viewSide: 'front', layers: { centering: 1, print: 1, scratch: 1, edges: 1 }, tok: 0, ident: null };
@@ -32,7 +46,10 @@
   async function takePhoto(canvas) {
     const img = imgData(canvas); S.photo[S.side] = { canvas, img };
     let det; try { det = (await call('detect', img)).res; } catch (e) { det = { quad: [[0, 0], [img.w, 0], [img.w, img.h], [0, img.h]], found: false, confidence: 0 }; }
-    if (!det.found) { const w = img.w, h = img.h; det.quad = [[w * .12, h * .1], [w * .88, h * .1], [w * .88, h * .9], [w * .12, h * .9]]; }
+    const retake = GradeCore.detectRetake(det, img);
+    // No edges found: start the corners on the whole photo, never on a
+    // guessed box that would cut off a card filling the frame.
+    if (!det.found) det.quad = CamLens.fullQuad(img.w, img.h);
     // Blur gate: measure sharpness on the card region (same Laplacian metric
     // and threshold grade-core uses to call a photo soft). A soft shot is
     // sent back for a retake instead of being silently graded — the old flow
@@ -50,8 +67,10 @@
         return;
       }
     }
-    S.photo[S.side].det = det; S.photo[S.side].quad = det.quad.map(p => p.slice());
-    openAdjust();
+    S.photo[S.side].det = det; S.photo[S.side].retake = retake; S.photo[S.side].quad = det.quad.map(p => p.slice());
+    if (retake) track('retake_shown', { problem: retake.problem, side: S.side });
+    // The corner screen only shows when the edges are not certain.
+    if (CamLens.needsCornerCheck(det, retake)) openAdjust(); else analyze();
   }
   const onFile = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (cur === 'home') newScan(); try { await takePhoto(await fromFile(f)); } catch (err) { toast('Could not open that photo.'); } };
   $('fileIn').onchange = onFile; $('fileIn2').onchange = onFile;
@@ -230,11 +249,12 @@
       const opened = await openRear();
       stream = opened.stream; baseZoom = opened.baseZoom || 1; zoomNow = baseZoom;
       zoomCap = opened.caps.zoom || null;
-      const canZoom = !!(zoomCap && zoomCap.max > baseZoom * 1.15);
-      $('zoomPresets').hidden = !canZoom;
+      const canIn = !!(zoomCap && zoomCap.max > baseZoom * 1.15), canOut = CamLens.canZoomOut(zoomCap, baseZoom);
+      $('zoomPresets').hidden = !(canIn || canOut);
+      const outBtn = $('zoomPresets').querySelector('[data-z="0.6"]'); if (outBtn) outBtn.hidden = !canOut;
       showZoom(1);
       $('zoomReadout').classList.remove('show');
-      $('camHint').textContent = canZoom ? 'Main lens · 1× · pinch or tap 2× · hold steady, then shoot' : 'Main lens · hold steady, then shoot — it focuses first';
+      $('camHint').textContent = canIn ? 'Main lens · 1× · pinch or tap 2× · hold steady, then shoot' : 'Main lens · hold steady, then shoot — it focuses first';
       const v = $('video'); v.srcObject = stream; await v.play().catch(() => {});
       liveTimer = setInterval(liveDetect, 450);
     } catch (err) { $('camStatus').textContent = 'Camera unavailable. Use a gallery photo instead.'; $('camHint').textContent = 'Out of the sleeve and toploader'; }
@@ -273,10 +293,15 @@
       try {
         const blob = await new ImageCapture(track).takePhoto();
         const bmp = await bitmapFromBlob(blob);
-        const k = Math.min(1, MAXDIM / Math.max(bmp.width, bmp.height));
-        const c = canvasFrom(bmp, Math.round(bmp.width * k), Math.round(bmp.height * k));
+        // Keep the sharper still only when it has the camera screen's shape;
+        // a different shape means a different crop than the user framed.
+        if (CamLens.sameShape({ w: bmp.width, h: bmp.height }, { w: v.videoWidth, h: v.videoHeight })) {
+          const k = Math.min(1, MAXDIM / Math.max(bmp.width, bmp.height));
+          const c = canvasFrom(bmp, Math.round(bmp.width * k), Math.round(bmp.height * k));
+          if (bmp.close) bmp.close();
+          return c;
+        }
         if (bmp.close) bmp.close();
-        return c;
       } catch (e) {}
     }
     if (!v.videoWidth) return null;
@@ -330,7 +355,11 @@
   let adj = null;
   function openAdjust() {
     $('adjTitle').textContent = S.side === 'front' ? 'Front' : 'Back';
-    const det = S.photo[S.side].det; $('adjSub').textContent = det.found ? 'Edges found. Fine-tune the corners if needed' : 'Drag the corners onto the card\'s cut edge';
+    const P = S.photo[S.side], det = P.det, rt = P.retake, el = $('adjRetake');
+    $('adjSub').textContent = det.found && !rt ? 'Edges found. Fine-tune the corners if needed' : 'Drag the corners onto the card\'s cut edge';
+    el.hidden = !rt;
+    el.innerHTML = rt ? `<span class="rc-ic"><svg viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4L12 4Z"/><path d="M12 10v4.2M12 17v.01"/></svg></span><div class="rc-body"><b>${esc(rt.message)}</b><p>${esc(rt.fix)}</p><div class="rc-actions"><button class="btn primary sm" id="rcRetake" type="button">Retake photo</button><small>or drag the corners to fix it</small></div></div>` : '';
+    if (rt) $('rcRetake').onclick = () => $('retake').onclick();
     show('adjust'); requestAnimationFrame(layoutAdjust);
   }
   function layoutAdjust() {
@@ -403,7 +432,7 @@
     renderHolder();
     const arc = $('gaugeArc'), L = 2 * Math.PI * 52; arc.style.strokeDasharray = L; arc.style.strokeDashoffset = L; requestAnimationFrame(() => requestAnimationFrame(() => arc.style.strokeDashoffset = L * (1 - g.est / 10)));
     const bt = qs('[data-side="back"]', $('sideTabs')); bt.disabled = !res.back; S.viewSide = 'front'; qsa('#sideTabs button').forEach(b => b.classList.toggle('on', b.dataset.side === 'front'));
-    renderSubs(); renderSide(); renderMV(); renderDecision(); $('resScroll').scrollTop = 0;
+    renderSubs(); renderCap(); renderSide(); renderMV(); renderDecision(); $('resScroll').scrollTop = 0;
   }
   qsa('#sideTabs button').forEach(b => b.onclick = () => { if (b.disabled) return; S.viewSide = b.dataset.side; qsa('#sideTabs button').forEach(x => x.classList.toggle('on', x === b)); renderSide(); });
   qsa('#toggles button').forEach(b => b.onclick = () => { const l = b.dataset.l; S.layers[l] = !S.layers[l]; b.classList.toggle('on', !!S.layers[l]); drawOverlay(); });
@@ -420,11 +449,50 @@
       subCard('Edges', g.subs.edges, `<p>${esc(g.why.edges || (worstEdge === null ? '' : worstEdge < 0.006 ? 'No whitening or chipping found' : `Wear along ${(worstEdge * 100).toFixed(1)}% of the worst edge`))}</p>`, g.why.edges || 'Edges blend into the background. Use a contrasting surface.') +
       subCard('Surface', g.subs.surface, `<p>${nl} print line${nl === 1 ? '' : 's'} · ${ns} scratch${ns === 1 ? '' : 'es'}</p>`, '');
   }
+  // What sets the grade: the capping subgrade, why, what would raise it, and why confidence isn't High.
+  const CAP_IC = { ok: '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>', warn: '<svg viewBox="0 0 24 24"><path d="M12 3v10M12 17.5v.01"/><circle cx="12" cy="12" r="10" stroke-opacity=".35"/></svg>', info: '<svg viewBox="0 0 24 24"><path d="M4 18h16M7 14l3-3 3 2 4-5"/></svg>' };
+  const SUB_KEYS = ['centering', 'corners', 'edges', 'surface'];
+  function renderCap() {
+    const el = $('capPanel'), { grade: g, res } = current, l = window.Audit && Audit.limiter(g, res.front, res.back);
+    if (!l) { el.hidden = true; el.innerHTML = ''; return; }
+    const reasons = g.label === 'High' ? [] : Audit.confidenceReasons(g, res.front, res.back);
+    const tone = l.allHigh ? 'ok' : l.capped ? 'warn' : 'info';
+    el.className = `cap-panel ${tone}`; el.hidden = false;
+    el.innerHTML = `<div class="cap-hd"><span class="cap-ic">${CAP_IC[tone]}</span><div><small>What sets the grade</small><b>${esc(l.headline)}</b></div>${l.allHigh || l.score == null ? '' : `<span class="cap-score"><small>${esc(l.label)}</small>${l.score}</span>`}</div>`
+      + (l.reason && !l.allHigh ? `<p class="cap-why">${esc(l.reason)}</p>` : '')
+      + (l.raise ? `<p class="cap-raise">${esc(l.raise)}</p>` : '')
+      + (l.unread.length ? `<p class="cap-note">Not measured from this photo: ${esc(l.unread.join(', '))}.</p>` : '')
+      + (reasons.length ? `<div class="cap-conf"><small>${esc(g.label)} confidence because</small><ul>${reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>` : '');
+    const subs = qsa('#subs .sub'), i = SUB_KEYS.indexOf(l.key);
+    subs.forEach(s => s.classList.remove('cap'));
+    if (!l.allHigh && subs[i]) subs[i].classList.add('cap');
+  }
+  function renderEdges(r, cc) {
+    const grid = $('edgeGrid'); grid.innerHTML = ''; if (!r.edges || !r.edges.sides) { $('edgesPanel').hidden = true; return; }
+    $('edgesPanel').hidden = false;
+    const k = current.scale || 1, size = Math.round(Math.min(cc.width, cc.height) * 0.22);
+    for (const side of ['top', 'right', 'bottom', 'left']) {
+      const e = r.edges.sides[side] || {}, segs = e.segs || [];
+      const worst = segs.length ? segs.reduce((a, b) => (b[1] - b[0] > a[1] - a[0] ? b : a)) : null;
+      const rect = GradeCore.edgeCropRect(side, cc.width, cc.height, size, worst ? (worst[0] + worst[1]) / 2 * k : null);
+      const d = document.createElement('div'); d.className = 'corner'; const cv = document.createElement('canvas'); cv.width = 180; cv.height = 180; const x = cv.getContext('2d');
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(cc, rect.x, rect.y, rect.w, rect.h, 0, 0, 180, 180);
+      // mark the worn runs that fall inside this crop, on the cut edge itself
+      const horiz = side === 'top' || side === 'bottom', off = horiz ? rect.x : rect.y, sc = 180 / rect.w;
+      x.strokeStyle = '#fb923c'; x.lineWidth = 5; x.lineCap = 'round'; x.shadowColor = '#fb923c'; x.shadowBlur = 8;
+      for (const [a, b] of segs) { const A = (a * k - off) * sc, B = (b * k - off) * sc; if (B < 0 || A > 180) continue; const p = Math.max(0, A), q = Math.min(180, B), e0 = 4; x.beginPath();
+        if (side === 'top') { x.moveTo(p, e0); x.lineTo(q, e0); } if (side === 'bottom') { x.moveTo(p, 180 - e0); x.lineTo(q, 180 - e0); } if (side === 'left') { x.moveTo(e0, p); x.lineTo(e0, q); } if (side === 'right') { x.moveTo(180 - e0, p); x.lineTo(180 - e0, q); } x.stroke(); }
+      const f = e.frac, na = f === null || f === undefined;
+      const col = na ? '#334155' : f < 0.006 ? '#34d399' : f < 0.03 ? '#fbbf24' : '#f87171';
+      const label = na ? (e.lip ? 'Case edge' : e.cropped ? 'Cut off' : e.patternedUnreliable ? 'Striped' : 'n/a') : f < 0.006 ? 'Clean' : f < 0.03 ? 'Light wear' : 'Worn';
+      d.style.setProperty('--cc', col); d.append(cv); d.insertAdjacentHTML('beforeend', `<b style="color:${col}">${label}</b><small>${side}${na ? '' : ` · ${(f * 100).toFixed(1)}%`}</small>`); grid.append(d);
+    }
+  }
   function renderSide() {
     const r = current.res[S.viewSide], cc = current.card[S.viewSide], v = qs('.viewer');
     v.style.setProperty('--ar', `${cc.width}/${cc.height}`);
     const c = $('cardCanvas'); c.width = cc.width; c.height = cc.height; c.getContext('2d').drawImage(cc, 0, 0);
-    drawOverlay(); renderCorners(r, cc);
+    drawOverlay(); renderCorners(r, cc); renderEdges(r, cc);
     const notes = [...r.notes];
     if (r.centering.ok && Math.max(r.centering.tb[0], r.centering.tb[1]) >= 68 && Math.max(r.centering.lr[0], r.centering.lr[1]) <= 56) notes.push('Top and bottom borders differ a lot while left/right are even. Some designs print a deeper bottom border, so check T/B by eye.');
     const ls = Object.values(r.edges.sides); if (ls.some(s => s.lightBorder)) notes.push('Light border: whitening is hard to see on white or silver borders, so edges were checked for chipping only.');

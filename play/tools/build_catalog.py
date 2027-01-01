@@ -116,7 +116,7 @@ EXTRA = {
  'cleanroom-card-vault': dict(title='Card Vault Scanner', kind='app', genre='Collectibles', play=None, apk=CR+'CardVaultScanner-v1.1.0-release.apk', desc='Cleanroom card collection scanner. Android only.'),
  'cleanroom-sector-command': dict(title='Sector Command', kind='game', genre='Strategy', play=None, apk=CR+'SectorCommand-v1.1.0-release.apk', desc='Cleanroom sector strategy game. Android only.'),
 }
-ORIENT = {'aerial-combat-sim': 'landscape'}
+ORIENT = {'aerial-combat-sim': 'landscape', 'nhl94-remake': 'landscape'}
 NICE_GENRE = {'New': None, 'Godot': None, 'Test build': None}
 
 def main():

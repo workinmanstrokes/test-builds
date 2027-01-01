@@ -25,6 +25,10 @@
     if (/creature\s*[—–-]|\binstant\b|\bsorcery\b|\benchantment\b|\bartifact\b|planeswalker|legendary|wizards of the coast|\billus\.|\{T\}|\bEN\b\s*$/im.test(t)) s.magic += 2;
     if (/[•·]\s*EN\b/.test(t)) s.magic += 1;
     if (SPORTS.test(t)) s.sports += 2;
+    // Logos are pictures, so most fronts only give the player and team as text.
+    // A team is a weaker hint than a maker or league word, so a Magic card like
+    // Grizzly Bears (creature type + "Bears") stays Magic.
+    if (new RegExp('\\b(?:' + TEAMS.source + ')\\b', 'i').test(t)) s.sports += 1;
     const best = Object.entries(s).sort((a, b) => b[1] - a[1])[0];
     return best[1] > 0 ? best[0] : null;
   }
@@ -150,7 +154,7 @@
     const addName = (parts, boost) => {
       if (parts.length < 2 || parts.length > 3) return;
       const n = parts.map(titleWord).join(' ');
-      if (TEAMS.test(n) || n.length < 7) return;
+      if (TEAMS.test(n) || n.length < 5) return;
       if (team && n.toLowerCase() === team.toLowerCase()) return;
       names.set(n, (names.get(n) || 0) + boost);
     };

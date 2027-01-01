@@ -57,7 +57,7 @@
     return se.scrollHeight > w.innerHeight + 1; // a page that really scrolls keeps scrolling
   }
   d.addEventListener('touchmove', function (e) {
-    if (e.touches.length > 1) { e.preventDefault(); return; } // pinch
+    if (e.touches.length > 1) { if(!e.target.closest||!e.target.closest('#rtsC'))e.preventDefault(); return; } // RTS canvas owns two-finger pan/pinch; elsewhere suppress browser zoom
     if (e.cancelable && !scrollable(e.target)) e.preventDefault(); // no rubber-band on fixed game screens
   }, { passive: false });
 })();

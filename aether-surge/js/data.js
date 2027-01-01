@@ -137,6 +137,11 @@ AS.BOSSES={
 // warden/tyrant HP cut, wider pickup + ranged vacuum + aged-shard drift, and an XP bank
 // drip governor in game.js: Lv20-21, every interval 20-29.5s in sim, boss still killable.
 AS.xpNeed=function(lv){return Math.floor(10+lv*8+lv*lv*4.5);};
+/* Pacing follow-up (VEX 6.7/10): the governor spacing is NOT loosened; instead
+   evolution paths get targeted offer weight inside the ~20-choice budget, the
+   Sentinel kill pays a visible bonus over outlasting, and level-up choices
+   bank during the 7:00-8:00 boss minute instead of interrupting it. */
+AS.PACING={choiceBudget:20,evoPartWeight:3,apexPartWeight:4,bossKillBonusMotes:150,bankedChoiceMotes:25};
 
 // Ranked upgrades. f(P, newRank) applies one rank.
 var ROMAN=["","I","II","III","IV","V"];

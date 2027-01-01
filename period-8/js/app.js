@@ -2,6 +2,7 @@
 import { View, FACES } from './view.js';
 import { byId } from './anomalies.js';
 import * as G from './game.js';
+import { hardestForYou } from './remix.js';
 import * as sfx from './audio.js';
 import { initAds, showRewarded, rewardGate, adsInfo, showPrivacyOptions } from './ads.js';
 import { collectionAllowed } from './consent.js';
@@ -281,9 +282,8 @@ function endingsModal() {
   const n = notebookCount(save), nx = nextUnlock(save);
   const whereOf = a => a.pack === 'winter' ? 'winter hallway' : (a.scene === 'class' ? 'classroom' : 'hallway');
   const items = Object.values(byId).map(a => save.seen[a.id] ? `<li>${a.name}</li>` : `<li class="unseen">??? · ${whereOf(a)}</li>`).join('');
-  const hardest = Object.entries(save.stats || {}).filter(([, s]) => s.missed > 0).sort((x, y) => y[1].missed - x[1].missed).slice(0, 3)
-    .map(([id, s]) => `${byId[id]?.name || id} (missed ${s.missed}/${s.seen})`).join(' · ');
-  const statsLine = hardest ? `<p class="dim">Hardest for you: ${hardest}. False alarms: ${save.falseAlarms || 0}. Repeats now remix toward these.</p>` : '';
+  const hardest = hardestForYou(save.stats, save.loopsTotal, 3).map(s => `${byId[s.id]?.name || s.id} (missed ${s.missed}/${s.seen})`).join(' · ');
+  const statsLine = hardest ? `<p class="dim">Hardest for you: ${hardest}. False alarms: ${save.stats?.falseAlarms || 0}. Repeats now remix toward these.</p>` : '';
   modal(`<h2>Endings</h2><div class="ends">${Object.values(G.ENDINGS).map(e => save.endings[e.id] ? `<div class="end on"><b>${e.title}</b><small>${e.blurb}</small></div>` : `<div class="end"><b>???</b><small>${hints[e.id]}</small></div>`).join('')}</div>
     <h3>Anomaly notebook · ${n}/${NOTEBOOK_TOTAL}</h3>${statsLine}<ul class="notebook journal">${items}</ul>
     <p class="dim">${nx ? `${nx.left} more ${nx.left === 1 ? 'entry unlocks' : 'entries unlock'} a new flashlight colour.` : 'Every flashlight colour unlocked.'} Best streak ${save.best}/8 · Clip mode best ${save.clipBest}/10</p><div class="row"><button class="btn" id="mLocker">Locker</button><button class="btn primary" id="mClose">Close</button></div>`);
@@ -334,6 +334,8 @@ function settings() {
     ${ia.enabled ? `<button class="btn" id="sIap">Remove ads · ${ia.price}</button>` : ''}
     ${ad.privacyRequired ? '<button class="btn" id="sPriv">Privacy options</button>' : ''}
     <a class="btn" href="${PRIVACY_URL}" target="_blank" rel="noopener">Privacy policy</a>
+    <button class="btn" id="sExport">Export progress (streak, notebook, stats)</button>
+    <button class="btn" id="sImport">Import progress</button>
     <button class="btn danger" id="sReset">Reset progress</button>
     <p class="dim">Period 8 v0.2.1 · Diddlerrr · Rewarded ads only, never forced.</p>
     <div class="row"><button class="btn primary" id="mClose">Done</button></div>`);
@@ -348,6 +350,10 @@ function settings() {
   if ($('#sIap')) $('#sIap').onclick = async () => { const r = await buyRemoveAds(save); if (r.ok) track('iap_purchase'); toast(r.ok ? 'Ads removed. Thank you!' : r.why); persist(); };
   $('#sStats').onchange = e => { s.statsOptIn = e.target.checked === true; s.analytics = s.statsOptIn; persist(); applyAnalyticsChoice(); };
   if ($('#sPriv')) $('#sPriv').onclick = async () => { await showPrivacyOptions(); applyAnalyticsChoice(); };
+  $('#sExport').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([G.exportSave(save)], { type: 'application/json' })); a.download = 'period8-progress.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  $('#sImport').onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json,.json';
+    inp.onchange = async () => { try { const imported = G.importSave(await inp.files[0].text()); if (!confirm('Replace progress on this device with the imported save?')) return; Object.assign(save, imported); persist(); toast('Progress imported'); location.reload(); } catch { toast('That file is not a Period 8 progress export'); } };
+    inp.click(); };
   $('#sReset').onclick = () => { if (confirm('Erase saved progress, endings and the anomaly journal on this device? Stats that have not been sent are discarded. Stats already sent are not deleted by this button.')) { clearLocalAnalyticsIds(); localStorage.removeItem(G.SAVE_KEY); location.reload(); } };
   $('#mClose').onclick = () => { if (mode === 'hud' && run && !busy) pauseMenu(); else closeModal(); };
 }

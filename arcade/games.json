@@ -1,14 +1,62 @@
 {
- "generated": "2026-12-31",
- "count": 60,
+ "generated": "2027-01-01",
+ "count": 63,
  "games": [
+  {
+   "id": "solaris-drift",
+   "title": "Solaris Drift",
+   "kind": "game",
+   "genre": "3D Runner",
+   "desc": "3D canyon runner: weave through the canyon and hold your speed.",
+   "icon": "../solaris-drift/icon.svg",
+   "art": null,
+   "artPos": null,
+   "play": "../solaris-drift/",
+   "apk": null,
+   "repo": null,
+   "added": "2026-12-31",
+   "updated": "2026-12-31",
+   "isNew": true
+  },
+  {
+   "id": "hockey-arcade-2026",
+   "title": "Hockey Arcade 2026",
+   "kind": "game",
+   "genre": "Sports",
+   "desc": "Nexus Ice League: fast arcade hockey in the browser.",
+   "icon": "../hockey-arcade-2026/icon.svg",
+   "art": null,
+   "artPos": null,
+   "play": "../hockey-arcade-2026/",
+   "apk": null,
+   "repo": null,
+   "added": "2026-12-31",
+   "updated": "2026-12-31",
+   "isNew": true
+  },
+  {
+   "id": "crown-league",
+   "title": "Crown League",
+   "kind": "game",
+   "genre": "Sports",
+   "desc": "Four-sport general manager: build the roster and chase the crown.",
+   "icon": "../crown-league/icon-192.png",
+   "art": null,
+   "artPos": null,
+   "play": "../crown-league/",
+   "apk": null,
+   "repo": null,
+   "added": "2026-12-31",
+   "updated": "2026-12-31",
+   "isNew": true
+  },
   {
    "id": "starfall-command-3d",
    "title": "Starfall Command 3D",
    "kind": "game",
    "genre": "3D Tower Defense",
    "desc": "Three.js 3D spire defense: Thornkin waves pour over the ridge at your Command Spire. Tap pads to build Arc Turrets, tap turrets to upgrade, call orbital strikes, repair, survive 10 waves then endless. Portrait, tap-only.",
-   "icon": "🗼",
+   "icon": "../play/covers/starfall-command-3d.jpg",
    "art": null,
    "artPos": null,
    "play": "../starfall-command-3d/",
@@ -24,7 +72,7 @@
    "kind": "game",
    "genre": "3D Survivors / Roguelite",
    "desc": "v2: real Three.js 3D arena — 3 pilots (Nova/Vex/Orla), 3 fields (Nebula/Crimson/Void Reef), splitter & shielded swarm, 14 upgrades, 5 evolutions, orbit blades, minimap, chests/magnet/bomb, achievements, daily seeded run, endless after the Warden. Drag to fly, auto-fire.",
-   "icon": "🌌",
+   "icon": "../play/covers/neon-harvest-3d.jpg",
    "art": null,
    "artPos": null,
    "play": "../neon-harvest-3d/",
@@ -40,7 +88,7 @@
    "kind": "game",
    "genre": "Survivors / Roguelite",
    "desc": "v3: canvas-drawn neon swarm, telegraphed dashes, elite affixes, synergy drafts, adaptive music. Drag to move, auto-fire, evolve weapons, survive 3 minutes and kill the Harvest Warden.",
-   "icon": "🌌",
+   "icon": "../play/covers/neon-harvest-survivors.jpg",
    "art": null,
    "artPos": null,
    "play": "../neon-harvest-survivors/",
@@ -56,7 +104,7 @@
    "kind": "game",
    "genre": "Shooter",
    "desc": "Top-down WWI trench warfare: twin-stick combat through trench networks, capture and defend positions, manage ammo, morale and supplies across a 6-mission campaign with upgrades.",
-   "icon": "🪖",
+   "icon": "../play/covers/ww1-trench-warfare.jpg",
    "art": null,
    "artPos": null,
    "play": "../ww1-trench-warfare/",
@@ -111,7 +159,7 @@
    "apk": null,
    "repo": "https://github.com/workinmanstrokes/artifacts",
    "added": "2026-12-25",
-   "updated": "2026-12-25",
+   "updated": "2027-01-01",
    "isNew": true
   },
   {
@@ -127,7 +175,7 @@
    "apk": null,
    "repo": "https://github.com/workinmanstrokes/artifacts",
    "added": "2026-12-25",
-   "updated": "2026-12-25",
+   "updated": "2027-01-01",
    "isNew": true
   },
   {
@@ -143,7 +191,7 @@
    "apk": null,
    "repo": "https://github.com/workinmanstrokes/artifacts",
    "added": "2026-12-25",
-   "updated": "2026-12-25",
+   "updated": "2027-01-01",
    "isNew": true
   },
   {
@@ -351,7 +399,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/OllamaForge.apk?v=20261123",
    "repo": "https://github.com/workinmanstrokes/ollama-forge",
    "added": "2026-11-23",
-   "updated": "2026-11-22",
+   "updated": "2027-01-01",
    "isNew": true
   },
   {
@@ -367,7 +415,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/WhosTheBrainrot.apk?v=20261111",
    "repo": "https://github.com/workinmanstrokes/whos-the-brainrot",
    "added": "2026-10-16",
-   "updated": "2026-12-23",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
@@ -383,7 +431,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/FinalCast-M2.apk?v=20261111",
    "repo": "https://github.com/workinmanstrokes/final-cast",
    "added": "2026-10-26",
-   "updated": "2026-12-02",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
@@ -399,7 +447,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/PlusOneAura.apk?v=20261111",
    "repo": "https://github.com/workinmanstrokes/plus-one-aura",
    "added": "2026-10-15",
-   "updated": "2026-12-01",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
@@ -415,7 +463,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/Soundboard.apk?v=20261121",
    "repo": "https://github.com/workinmanstrokes/soundboard",
    "added": "2026-11-20",
-   "updated": "2026-11-30",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
@@ -431,7 +479,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/BrainrotAuraRush.apk?v=20261111",
    "repo": "https://github.com/workinmanstrokes/brainrot-aura-rush",
    "added": "2026-10-17",
-   "updated": "2026-11-29",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
@@ -447,7 +495,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/Period8.apk?v=20261111",
    "repo": "https://github.com/workinmanstrokes/period-8",
    "added": "2026-10-16",
-   "updated": "2026-12-31",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
@@ -463,7 +511,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/WingProtocol.apk?v=20261111",
    "repo": "https://github.com/workinmanstrokes/wing-protocol",
    "added": "2026-10-13",
-   "updated": "2026-12-27",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
@@ -479,7 +527,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/SunkenSpire-rift.apk?v=20261111",
    "repo": "https://github.com/workinmanstrokes/sunken-spire",
    "added": "2026-10-24",
-   "updated": "2026-11-29",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
@@ -511,7 +559,7 @@
    "apk": null,
    "repo": "https://github.com/workinmanstrokes/slab-house-tycoon",
    "added": "2026-11-21",
-   "updated": "2026-12-21",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
@@ -543,7 +591,7 @@
    "apk": null,
    "repo": "https://github.com/workinmanstrokes/brainrot-tactical-aura-rush-tester-fix-update",
    "added": "2026-11-20",
-   "updated": "2026-11-27",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
@@ -559,7 +607,7 @@
    "apk": null,
    "repo": "https://github.com/workinmanstrokes/neon-chop-shop",
    "added": "2026-11-21",
-   "updated": "2026-11-26",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
@@ -591,7 +639,7 @@
    "apk": null,
    "repo": "https://github.com/workinmanstrokes/michigan-lunker-rush",
    "added": "2026-11-21",
-   "updated": "2026-11-25",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
@@ -623,23 +671,23 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/SpinAndDeal.apk?v=20261111",
    "repo": "https://github.com/workinmanstrokes/diddlersFreq0ff",
    "added": "2026-10-17",
-   "updated": "2026-11-19",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
    "id": "nhl94-remake",
-   "title": "94 Ice Legends",
+   "title": "Ice Legends '94",
    "kind": "game",
    "genre": "Sports",
    "desc": "Retro arcade hockey with big hits, one-timers and fast breaks.",
    "icon": "../nhl94-remake/icon-512.png",
    "art": "../arcade/art/nhl94-remake.jpg",
-   "artPos": "32% 50%",
+   "artPos": "50% 50%",
    "play": "../nhl94-remake/",
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/IceLegends94-debug.apk?v=20261115",
    "repo": "https://github.com/workinmanstrokes/NHL94-Remake",
    "added": "2026-11-06",
-   "updated": "2026-11-15",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
@@ -671,7 +719,7 @@
    "apk": null,
    "repo": "https://github.com/workinmanstrokes/Head-ang-ers-n-eather-",
    "added": "2026-11-15",
-   "updated": "2026-11-15",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
@@ -719,7 +767,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/AetherSurge-latest.apk?v=20261111",
    "repo": "https://github.com/workinmanstrokes/aether-surge",
    "added": "2026-10-06",
-   "updated": "2026-12-21",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
@@ -735,7 +783,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/PrintDoctor.apk?v=20261111",
    "repo": "https://github.com/workinmanstrokes/print-doctor",
    "added": "2026-10-26",
-   "updated": "2026-12-26",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
@@ -751,7 +799,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/ScanForge-m1.apk?v=20261111",
    "repo": "https://github.com/workinmanstrokes/scan-forge",
    "added": "2026-10-26",
-   "updated": "2026-11-27",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
@@ -783,7 +831,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/CardScanner.apk?v=20261115",
    "repo": "https://github.com/workinmanstrokes/card-scanner",
    "added": "2026-10-13",
-   "updated": "2026-11-26",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
@@ -799,7 +847,7 @@
    "apk": "https://github.com/workinmanstrokes/test-builds/releases/download/apks/FishingAlmanac.apk?v=20261111",
    "repo": "https://github.com/workinmanstrokes/fishing-almanac",
    "added": "2026-10-17",
-   "updated": "2026-11-25",
+   "updated": "2027-01-01",
    "isNew": false
   },
   {
@@ -959,7 +1007,7 @@
    "apk": null,
    "repo": null,
    "added": "2026-12-28",
-   "updated": "2026-12-28",
+   "updated": "2027-01-01",
    "isNew": true
   }
  ]

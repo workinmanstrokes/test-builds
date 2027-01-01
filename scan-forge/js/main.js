@@ -10,6 +10,9 @@ const ICON3D = '<svg viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9
 let session = null, viewer = null, poll = null;
 const ago = t => { const s = (Date.now() / 1000 - t); return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : new Date(t * 1000).toLocaleDateString(); };
 const mins = s => s < 60 ? Math.round(s) + ' s' : Math.floor(s / 60) + ' min ' + String(Math.round(s % 60)).padStart(2, '0') + ' s';
+const formatEta = s => s == null ? '' : s < 60 ? `about ${Math.round(s)}s left` : `about ${Math.round(s / 60)} min left`;
+const LEGO_2X4 = { x: 31.8, y: 15.8, z: 9.6 };
+const signedMm = v => `${v > 0 ? '+' : ''}${v.toFixed(1)}`;
 
 async function ping() {
   const p = $('#srv'); if (!api.configured()) { p.className = 'pill off'; p.lastChild.textContent = 'Not set up'; return false; }
@@ -23,8 +26,8 @@ function scanHome() {
   <p class="sub" style="margin-bottom:0">Walk a slow circle around it at three heights. The box builds a watertight STL sized for your Tina2S.</p></section>
   <ol class="steps">
    <li><span class="n">1</span><div><b>Print the A4 scale card</b><small>Print at 100% (actual size). The bar on the card should measure 100 mm.</small><div style="margin-top:8px"><a class="btn ghost" id="card" href="#">Open scale card PDF</a></div></div></li>
-   <li><span class="n">2</span><div><b>Set the object in the ring</b><small>Bright, even light. Matte, textured objects scan best. Spray shiny or clear ones matte.</small></div></li>
-   <li><span class="n">3</span><div><b>Orbit three times</b><small>Low, middle and high. Keep the whole card in frame. Auto mode shoots each new position when it's sharp.</small></div></li>
+   <li><span class="n">2</span><div><b>Set the object in the ring</b><small>Bright, even, diffuse light with no harsh shadows. Matte, textured objects scan best. Spray shiny or clear ones matte.</small></div></li>
+   <li><span class="n">3</span><div><b>Orbit three times</b><small>Low, middle and high — overlap each shot by about half and keep the whole card in frame. Take at least 24 photos.</small></div></li>
   </ol>
   <div style="margin-top:16px"><button class="btn primary block" id="go">Start scan</button></div>
   ${api.configured() ? '' : '<p class="note" style="margin-top:12px">Connect your box in <a href="#/settings">Settings</a> before uploading. You can still capture now.</p>'}`;
@@ -45,7 +48,7 @@ function review() {
    <div><div class="kv"><span>Low</span><b>${rings[0]}/${SECTORS}</b><span>Middle</span><b>${rings[1]}/${SECTORS}</b><span>High</span><b>${rings[2]}/${SECTORS}</b></div>
    ${n < 24 ? '<p class="chip bad" style="margin-top:10px">Take at least 24 photos</p>' : weak.length ? `<p class="chip warn" style="margin-top:10px">Thin on the ${weak.join(' and ')} ring</p>` : '<p class="chip ok" style="margin-top:10px">Good coverage</p>'}</div></div>
   <label class="f"><span>Name</span><input id="nm" maxlength="60" placeholder="e.g. Coffee mug" value="${esc(s.name)}"></label>
-  <div class="row"><button class="btn ghost" id="more">Add photos</button><button class="btn primary" id="up" ${n < 12 ? 'disabled' : ''}>Upload ${n}</button></div>
+  <div class="row"><button class="btn ghost" id="more">Add photos</button><button class="btn primary" id="up" ${n < 24 ? 'disabled' : ''}>Upload ${n}</button></div>
   <div id="upst" style="display:none" class="card"><b id="upt">Uploading…</b><div class="bar" style="margin-top:10px"><i id="upb"></i></div></div>
   <h2>Photos</h2><div class="grid3">${s.shots.map((p, i) => `<div class="ph"><img src="${p.url}" alt="" loading="lazy"><button data-i="${i}" aria-label="Remove">✕</button></div>`).join('')}</div>`;
   covDraw($('.covbig'), s.cov);
@@ -79,10 +82,18 @@ async function jobView(id) {
     const si = STAGES.findIndex(s => s[0] === st.stage);
     view.innerHTML = `<a class="back" href="#/library">‹ Models</a><h1>${esc(st.name || 'Scan')}</h1>
     <p class="sub">${st.state === 'failed' ? 'This scan could not be built.' : st.state === 'queued' ? 'Waiting for the box to finish another scan.' : st.state === 'uploading' ? 'Photos are still uploading.' : `Building on your box · ${mins(st.started ? Date.now() / 1000 - st.started : st.elapsed || 0)} so far`}</p>
-    <div class="card">${st.state === 'failed' ? `<p class="chip bad">Failed</p><p>${esc(st.error)}</p>` : `<div class="bar"><i style="width:${Math.max(3, (st.progress || 0) * 100)}%"></i></div>`}
+    <div class="card">${st.state === 'failed' ? `<p class="chip bad">Failed</p><p>${esc(st.error)}</p><p class="sub" style="font-size:13.5px">Usual fixes: more overlap between shots, flatter light, and the ArUco card visible in every photo.</p><div class="row"><button class="btn primary" id="retry">Retry with same photos</button><a class="btn ghost" href="#/scan">New scan</a></div>` : `<div class="bar"><i style="width:${Math.max(3, (st.progress || 0) * 100)}%"></i></div>${st.eta_seconds != null ? `<p class="sub" style="font-size:13.5px;margin:8px 0 0">${formatEta(st.eta_seconds)}</p>` : ''}`}
      <ol class="stages">${STAGES.map((s, i) => `<li class="${st.state === 'failed' ? (i < si ? 'done' : '') : i < si ? 'done' : i === si ? 'cur' : ''}"><i></i>${s[1]}</li>`).join('')}</ol></div>
     <p class="sub" style="font-size:14px">Typical time is 20 to 60 minutes for 60 photos. You can leave this screen; the scan keeps going.</p>
     <details class="card"><summary style="font-weight:700">Box log</summary><div class="logbox">${esc((st.log || []).join('\n'))}</div></details>`;
+    if (st.state === 'failed') {
+      const btn = $('#retry');
+      if (btn) btn.onclick = async () => {
+        btn.disabled = true; btn.textContent = 'Retrying…';
+        try { await api.retry(id); clearInterval(poll); jobView(id); }
+        catch (e) { toast('Retry failed: ' + e.message); btn.disabled = false; btn.textContent = 'Retry with same photos'; }
+      };
+    }
     return st.state === 'failed';
   };
   const tick = async () => { try { if (draw(await api.job(id))) clearInterval(poll); } catch (e) { toast(e.message); } };
@@ -103,7 +114,8 @@ async function modelView(id) {
   <div class="card"><label class="f" style="margin:0"><span>Print size <b id="pct" style="color:var(--txt)">100%</b></span><input type="range" id="sc" min="10" max="300" step="1" value="100"></label>
    <div class="row" style="margin-top:6px"><button class="btn ghost" id="one">True size</button><button class="btn ghost" id="fb">Fit to bed</button></div></div>
   <button class="btn primary block" id="ex">Share STL to printer app</button>
-  <p class="sub" style="font-size:13.5px;margin-top:10px">Scale from the card: ±${(r.card_rms_mm ?? 0).toFixed(2)} mm fit. Before printing, check <a href="#/doctor">Print Doctor</a> if the first layer or supports give trouble.</p>`;
+  <p class="sub" style="font-size:13.5px;margin-top:10px">Scale from the card: ±${(r.card_rms_mm ?? 0).toFixed(2)} mm fit. Before printing, check <a href="#/doctor">Print Doctor</a> if the first layer or supports give trouble.</p>
+  <p class="sub" id="lego" style="font-size:13px;margin-top:6px"></p>`;
   const ml = $('#ml');
   viewer = await createViewer($('#vw'), glb, { onMeasure: d => { ml.style.display = 'block'; ml.textContent = d == null ? 'Tap a second point' : `${d.toFixed(1)} mm`; } });
   let k = 1;
@@ -112,6 +124,7 @@ async function modelView(id) {
     $('#dm').innerHTML = [['Width', s.x, BED.x], ['Depth', s.y, BED.y], ['Height', s.z, BED.z]].map(([n, v]) => `<div class="${ok ? '' : 'over'}"><small>${n}</small><b>${v.toFixed(1)}</b> mm</div>`).join('');
     const f = $('#fit'); f.className = 'chip ' + (ok ? 'ok' : 'bad'); f.textContent = ok ? 'Fits the bed' : 'Too big for the bed';
     $('#pct').textContent = Math.round(k * 100) + '%'; $('#sc').value = Math.round(k * 100);
+    $('#lego').textContent = `LEGO 2×4 check (31.8×15.8×9.6 mm): ΔL ${signedMm(s.x - LEGO_2X4.x)} mm, ΔW ${signedMm(s.y - LEGO_2X4.y)} mm, ΔH ${signedMm(s.z - LEGO_2X4.z)} mm`;
   };
   const set = v => { k = v; viewer.setScale(k); upd(); };
   $('#sc').oninput = e => set(+e.target.value / 100);

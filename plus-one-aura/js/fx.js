@@ -1,12 +1,14 @@
 import { ALL, GOLDEN } from './skins/render.js';
+import { budgetFor, browserEnv, capTo } from './perf.js';
 // Canvas renderer: skin background, the tap target, particles, floating "+1" text, shockwave rings, screen pulse/shake.
 export function createFx(canvas) {
   const ctx = canvas.getContext('2d');
+  const budget = budgetFor(browserEnv()); // low-end caps: particles/texts/rings/DPR (perf.js)
   let w = 0, h = 0, dpr = 1;
   const parts = [], texts = [], rings = [];
   let tapAge = 9, goldAge = 9; // seconds since the last look tap / golden tap (Aurie looks)
   let squash = 0, pulse = 0, shake = 0, flash = 0, flashColor = '#fff', hop = 0, reduced = false;
-  function resize() { dpr = Math.min(2, window.devicePixelRatio || 1); w = canvas.clientWidth; h = canvas.clientHeight; canvas.width = w * dpr; canvas.height = h * dpr; }
+  function resize() { dpr = Math.min(budget.maxDpr, window.devicePixelRatio || 1); w = canvas.clientWidth; h = canvas.clientHeight; canvas.width = w * dpr; canvas.height = h * dpr; }
   resize(); window.addEventListener('resize', resize);
   // Short landscape (S25 Ultra is ~892×412 CSS). On the title, Aurie sits below the
   // buttons. In play, Aurie sits under the floor chip and above the heat bar.
@@ -25,13 +27,13 @@ export function createFx(canvas) {
 
   function burst(x, y, colors, n = 8, speed = 220, size = 4) {
     if (reduced) n = Math.ceil(n / 2);
-    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = speed * (0.4 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: 0.7 + Math.random() * 0.5, max: 1.2, size: size * (0.6 + Math.random()), rot: Math.random() * 6, vr: (Math.random() - 0.5) * 8, color: colors[i % colors.length], g: 320 }); }
+    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = speed * (0.4 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: 0.7 + Math.random() * 0.5, max: 1.2, size: size * (0.6 + Math.random()), rot: Math.random() * 6, vr: (Math.random() - 0.5) * 8, color: colors[i % colors.length], g: 320 }); } capTo(parts, budget.particles);
   }
-  function float(x, y, text, color, size = 26, opts = {}) { if (opts.jitter) x += (Math.random() - .5) * 2 * opts.jitter; texts.push({ x, y, text, color, size, life: opts.life || 0.9, max: opts.life || 0.9, vy: opts.vy || -110, stroke: opts.stroke ?? true }); if (texts.length > 60) texts.shift(); }
-  function ring(color, power = 1) { const t = target(); rings.push({ x: t.x, y: t.y, r: t.r, life: 0.5, max: 0.5, color, power }); }
+  function float(x, y, text, color, size = 26, opts = {}) { if (opts.jitter) x += (Math.random() - .5) * 2 * opts.jitter; texts.push({ x, y, text, color, size, life: opts.life || 0.9, max: opts.life || 0.9, vy: opts.vy || -110, stroke: opts.stroke ?? true }); capTo(texts, budget.texts); }
+  function ring(color, power = 1) { const t = target(); rings.push({ x: t.x, y: t.y, r: t.r, life: 0.5, max: 0.5, color, power }); capTo(rings, budget.rings); }
   function ambient(skin, si, dt) {
     const a = skin.ambient(si); const st = skin.stages[si];
-    if (Math.random() < dt * 14) parts.push({ x: Math.random() * w, y: a.vy < 0 ? h + 5 : a.vy > 0 ? -5 : Math.random() * h, vx: a.vx, vy: a.vy, life: 4, max: 4, size: 1.5 + Math.random() * 2, rot: 0, vr: 0.5, color: st.colors[(Math.random() * 3) | 0], g: 0, amb: true });
+    if (parts.length < budget.particles && Math.random() < dt * 14) parts.push({ x: Math.random() * w, y: a.vy < 0 ? h + 5 : a.vy > 0 ? -5 : Math.random() * h, vx: a.vx, vy: a.vy, life: 4, max: 4, size: 1.5 + Math.random() * 2, rot: 0, vr: 0.5, color: st.colors[(Math.random() * 3) | 0], g: 0, amb: true });
   }
 
   // Aurie looks hook: body pose for drawTarget (idle / tap reaction / golden tap). Cheap trig only.
@@ -71,7 +73,7 @@ export function createFx(canvas) {
     ctx.globalAlpha = 1; ctx.restore();
     if (flash > 0.01) { ctx.fillStyle = flashColor; ctx.globalAlpha = flash * 0.35; ctx.fillRect(0, 0, w, h); ctx.globalAlpha = 1; }
     for (const arr of [parts, texts, rings]) for (let i = arr.length - 1; i >= 0; i--) if (arr[i].life <= 0 || arr[i].y < -50 || arr[i].y > h + 60) arr.splice(i, 1);
-    if (parts.length > 400) parts.splice(0, parts.length - 400);
+    capTo(parts, budget.particles);
   }
   // Aura ring: colour tier changes every 5 Tap Power + Glow-Up levels and the ring grows (plan §3.1 "Visual").
   // Tiers also differ by ring count/dashes so the change reads without colour (colour-blind safe).
@@ -127,7 +129,7 @@ export function createFx(canvas) {
     flash(color, v = 1) { flashColor = color; flash = Math.max(flash, reduced ? v * 0.25 : v); },
     hop() { if (hop <= 0) hop = 1; },
     lookTap() { tapAge = 0; }, golden() { goldAge = 0; },
-    push(list, draw) { const n = reduced ? Math.ceil(list.length / 2) : list.length; for (let i = 0; i < n; i++) parts.push({ ...list[i], draw }); if (parts.length > 400) parts.splice(0, parts.length - 400); },
+    push(list, draw) { const n = reduced ? Math.ceil(list.length / 2) : list.length; for (let i = 0; i < n; i++) parts.push({ ...list[i], draw }); capTo(parts, budget.particles); },
     setReduced(v) { reduced = !!v; },
     counts: () => ({ parts: parts.length, texts: texts.length }),
   };

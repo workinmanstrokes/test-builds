@@ -304,11 +304,11 @@ function killE(e){
   S.death();boom(e.x,e.y,e.c,e.el?12:5);if(R.fx)R.fx("fx_death_poof_5f",e.x,e.y,0.4,Math.max(0.7,e.r/11)*(e.boss?1.4:1),e.c);if(AS.FX.bursts&&(e.el||G.fxQ))AS.FX.bursts.push({x:e.x,y:e.y,c:e.c,r:e.boss?220:(e.el?90:e.r*2.6),life:e.boss?0.8:0.32,max:e.boss?0.8:0.32});
   if(e.boss){
     var b=e.boss,n=6;for(var k=0;k<n;k++)addShard(e.x+(Math.random()-0.5)*50,e.y+(Math.random()-0.5)*50,Math.ceil(b.xp/n)+1);
-    G.bossKills++;if(TP)TP.bossOutcome(e.bkey||(e.boss&&e.boss.n),true,G.runT);boom(e.x,e.y,"#ffe040",24);G.cam.sh=0.7;N.haptic("HEAVY");
+    G.bossKills++;if(TP)TP.bossOutcome(e.bkey||(e.boss&&e.boss.n),true,G.runT,P.hp);boom(e.x,e.y,"#ffe040",24);G.cam.sh=0.7;N.haptic("HEAVY");
     var bi=G.bosses.indexOf(e);if(bi>=0)G.bosses.splice(bi,1);
     if(G.bossFocus===e)G.bossFocus=G.bosses.length?G.bosses[G.bosses.length-1]:null;
     if(G.mode==="boss"){P.pl=Math.floor(P.pl*1.2)+500;P.hp=Math.min(P.maxHp,P.hp+P.maxHp*AS.HEAL.mini);vacuum();bossModeNext(b);return;}
-    if(b.final&&G.mode==="surge"){P.pl=Math.floor(P.pl*1.3)+1000;G.winT=1.6;P.inv=99;banner(b.n+" destroyed!",false);S.clear();}
+    if(b.final&&G.mode==="surge"){G.finalSlain=true;G.bonusMotes+=AS.PACING.bossKillBonusMotes;P.pl=Math.floor(P.pl*1.3)+1000;G.winT=1.6;P.inv=99;banner(b.n+" destroyed! +"+AS.PACING.bossKillBonusMotes+" bonus motes",false);S.clear();}
     else{G.miniKills++;P.pl=Math.floor(P.pl*1.15)+300;P.hp=Math.min(P.maxHp,P.hp+P.maxHp*AS.HEAL.mini);vacuum();dropLoot("chest",e.x,e.y,1);banner(b.n+" defeated! A Relic Chest drops",false);}
     return;
   }
@@ -398,7 +398,7 @@ function update(dt){
   if(G.echoCd>0)G.echoCd-=dt;
   if(ef.regen&&P.hp<P.maxHp)P.hp=Math.min(P.maxHp,P.hp+ef.regen*dt);
   if(G.hurtFx>0)G.hurtFx=Math.max(0,G.hurtFx-dt*3);
-  if(G.mode==="surge"&&G.runT>=AS.RUN_LEN&&!(G.winT>0)){G.winT=1.6;P.inv=99;banner("You outlasted the Rift Sentinel!",false);S.clear();}
+  if(G.mode==="surge"&&G.runT>=AS.RUN_LEN&&!(G.winT>0)){G.winT=1.6;P.inv=99;if(TP&&G.finalSpawned&&!G.finalSlain)TP.bossOutcome("sentinel",false,G.runT,P.hp);banner("You outlasted the Rift Sentinel!",false);S.clear();}
   if(G.winT>0){G.winT-=dt;if(G.winT<=0){winRun();return;}}
   if(P.chargeT>0){P.chargeT-=dt;if(Math.random()<0.5)addP(P.x+(Math.random()-0.5)*14,P.y+6,(Math.random()-0.5)*60,-150-Math.random()*180,0.4,2,"#ffe080");if(P.chargeT<=0)finishAsc();}
   if(P.form===1){P.formT-=dt;if(P.formT<=0){P.form=0;P.dmgM/=1.45;P.spdM/=1.2;}}
@@ -602,10 +602,18 @@ function compact(){
    Instant grants (Boss Fights starting level) bypass the bank. */
 function gainXp(v,instant){
   v*=P.eff.xp*(P.xpBoostT>0?2:1);G.xpTotal+=v;S.gem();
-  if(!instant){P.xpBank=(P.xpBank||0)+v;return;}
+  if(!instant){P.xpBank=(P.xpBank||0)+v;
+    /* Governor feedback (VEX: delayed XP must read as a system, not stinginess):
+       big gains float "+N banked XP", and the first full level in the bank
+       teaches the drip once per run. The striped ghost on the XP bar (hud)
+       shows banked XP queued behind the solid fill. */
+    if(v>=20&&G.runT-(G.bankFtT||-9)>2){G.bankFtT=G.runT;addFt(P.x,P.y-34,"+"+Math.floor(v)+" banked XP","#8fd8ff",1);}
+    if(!G.bankTaught&&P.xpBank>=P.xpN){G.bankTaught=true;banner("XP banked — it drips into your level bar",false);}
+    return;}
   applyXp(v);
 }
 function dripXp(dt){
+  if(TP&&G.runT-(G.bankSampleT||-9)>=5){G.bankSampleT=G.runT;TP.bank(P.xpBank||0,G.runT);} // bank balance over time, 5s samples
   if(!(P.xpBank>0))return;
   var press=1+0.3*Math.min(1,P.xpBank/(2*P.xpN));var amt=Math.min(P.xpBank,P.xpN/26*press*dt);P.xpBank-=amt;applyXp(amt); // bank pressure: 20-26s spacing, faster when rich
 }
@@ -639,7 +647,7 @@ function comboHTML(cb){var need=AS.ROMAN[AS.EVO_RANK];
     '</span><span class="cbn">Evolves when both reach rank '+need+'</span></div>';}
 function evoReady(){for(var k=0;k<AS.EVOS.length;k++){var ev=AS.EVOS[k];if(!G.evos[ev.id]&&rankOf(ev.a)>=AS.EVO_RANK&&rankOf(ev.b)>=AS.EVO_RANK)return ev;}return null;}
 function applyEvo(ev){
-  G.evos[ev.id]=true;P.evo[ev.id]=true;P.pl=Math.floor(P.pl*1.25);discover("evo",ev.id);
+  G.evos[ev.id]=true;P.evo[ev.id]=true;P.pl=Math.floor(P.pl*1.25);discover("evo",ev.id);if(TP)TP.evo(ev.id,G.runT,false);
   if(ev.id==="starstorm"){P.orbit.on=true;P.orbit.cnt+=2;P.orbit.rad=66;}
   banner("EVOLUTION: "+ev.n+"!",false);S.transform();shake(0.35);N.haptic("HEAVY");
   for(var k=0;k<26;k++){var a=k/26*TAU;addP(P.x,P.y,Math.cos(a)*300,Math.sin(a)*300,0.6,3,k%2?"#fff":"#ffd040");}
@@ -673,7 +681,7 @@ $("journalBack").addEventListener("click",function(){$("journal").style.display=
 function apexReady(){for(var k=0;k<AS.APEX.length;k++){var ev=AS.APEX[k];
   if(!G.evos[ev.id]&&rankOf(ev.a)>=AS.APEX_RANK&&rankOf(ev.b)>=AS.APEX_RANK)return ev;}return null;}
 function applyApex(ev){
-  G.evos[ev.id]=true;P.evo[ev.id]=true;P.pl=Math.floor(P.pl*1.35);discover("evo",ev.id);
+  G.evos[ev.id]=true;P.evo[ev.id]=true;P.pl=Math.floor(P.pl*1.35);discover("evo",ev.id);if(TP)TP.evo(ev.id,G.runT,true);
   if(ev.id==="gyrecrown"){P.orbit.on=true;P.orbit.cnt+=3;P.orbit.dmg*=2;P.orbit.rad=78;P.pick*=1.5;}
   else if(ev.id==="bulwarkpulse"){P.wave.on=true;P.wave.dmg*=2.2;P.wave.rate*=0.7;P.baseMaxHp+=40;P.maxHp+=40;P.hp=Math.min(P.maxHp,P.hp+40);}
   else if(ev.id==="prismbarrage"){P.blast.cnt+=2;P.critChance=Math.min(0.9,P.critChance+0.15);P.critMult+=0.5;}
@@ -682,10 +690,20 @@ function applyApex(ev){
   for(var k=0;k<36;k++){var a=k/36*TAU;addP(P.x,P.y,Math.cos(a)*340,Math.sin(a)*340,0.7,3,k%2?"#fff":"#ffd040");}
 }
 function apexOffer(ev){return {icon:ev.i,name:ev.n,desc:ev.d,evoParts:comboParts(ev),cls:"evo",tag:"APEX EVOLUTION",tagColor:"#ffd040",tg:[ev.tg],apply:function(){applyApex(ev);}};}
+/* Targeted choice quality inside the ~20-choice budget (VEX): offers that
+   complete an evolution/apex pair the player is already building weigh more,
+   instead of loosening governor spacing. Partner owned -> evoPartWeight;
+   partner maxed and this pick maxes/near-maxes -> apexPartWeight. */
+function evoWeight(id){var w=1;
+  AS.EVOS.forEach(function(ev){if(G.evos[ev.id])return;if(ev.a!==id&&ev.b!==id)return;
+    if(rankOf(ev.a===id?ev.b:ev.a)>=1)w=Math.max(w,AS.PACING.evoPartWeight);});
+  AS.APEX.forEach(function(ev){if(G.evos[ev.id])return;if(ev.a!==id&&ev.b!==id)return;
+    if(rankOf(ev.a===id?ev.b:ev.a)>=AS.APEX_RANK-1&&rankOf(id)>=AS.APEX_RANK-2)w=Math.max(w,AS.PACING.apexPartWeight);});
+  return w;}
 function rollLevel(){
   var pool=[],w=[];
-  AS.UPGRADES.forEach(function(u){var r=G.ranks[u.id]||0;if(r>=u.max)return;pool.push(upgradeOffer(u));w.push(u.weapon&&r===0&&P.lv<=8?3:1);});
-  AS.SIGILS.forEach(function(s){var o=P.sig[s.id];if(!o||o.r>=5)return;pool.push(sigilOffer(s));w.push(1.6);});
+  AS.UPGRADES.forEach(function(u){var r=G.ranks[u.id]||0;if(r>=u.max)return;pool.push(upgradeOffer(u));w.push(Math.max(u.weapon&&r===0&&P.lv<=8?3:1,evoWeight(u.id)));});
+  AS.SIGILS.forEach(function(s){var o=P.sig[s.id];if(!o||o.r>=5)return;pool.push(sigilOffer(s));w.push(Math.max(1.6,evoWeight(s.id)));});
   var picks=weightedPick(pool,w,3);
   if((!P.ch||P.ch.ab==="ascend")&&P.lv>=AS.ASC_MIN_LV&&P.lv-G.lastAscOffer>=AS.ASC_GAP&&Math.random()<AS.ASC_CHANCE){
     G.lastAscOffer=P.lv;var A=AS.ASCENSION,asc={icon:A.i,name:A.n,desc:A.d(),cls:"asc",apply:startAsc};
@@ -772,7 +790,12 @@ function renderOffers(){
   var more=G.queue.length;
   $("lvlSub").textContent=(curPick.k==="lvl"?"Level "+P.lv:curPick.k==="cache"?"Sigils "+Object.keys(P.sig).length+"/"+AS.SIG_SLOTS:curPick.k==="core"?"A run-defining power — choose one":"Equip one relic (lost when the run ends)")+(more>0?" • "+more+" more queued":"");
 }
+/* Boss-minute flow (VEX): level-up choices bank while the Sentinel is alive
+   in the 7:00-8:00 minute instead of interrupting the fight; they open when
+   it dies, or convert to motes on an outlast win (winRun). */
+function bossMinuteHold(){return G.mode==="surge"&&G.finalSpawned&&!G.finalSlain&&G.runT>=AS.BOSS_AT&&G.runT<AS.RUN_LEN&&G.queue.length&&G.queue[0].k==="lvl";}
 function openPick(){
+  if(bossMinuteHold()){if(!G.bankedChoiceNote){G.bankedChoiceNote=true;banner("Choice banked — it opens after the Sentinel",false);}return;}
   curPick=G.queue.shift();G.state="levelup";
   offers=rollFor(curPick);
   if(G.autoPick){choose(0);return;}
@@ -781,6 +804,7 @@ function openPick(){
 }
 function choose(idx){
   var o=offers[idx];if(!o||G.state!=="levelup")return;
+  if(TP)TP.choice(curPick?curPick.k:"lvl",o.name,G.runT);
   o.apply();
   if(OB)OB.onPicked();
   if($("xpOffer").style.display==="block"&&$("xpOffer").parentNode===$("lvlUp"))G.xpArm=false; // offered once per wave; skipping is just picking a card
@@ -796,7 +820,7 @@ function setW(id,v){v=Math.round(v*10)/10;if(hc[id]!==v){hc[id]=v;$(id).style.wi
 function fmt(s){s=Math.max(0,Math.floor(s));var m=Math.floor(s/60),x=s%60;return m+":"+(x<10?"0":"")+x;}
 function hud(){
   setW("hpF",Math.max(0,P.hp/P.maxHp*100));setW("hpG",Math.max(0,P.hp/P.maxHp*100));setT("hpT",String(Math.ceil(Math.max(0,P.hp))));
-  setW("xpF",Math.min(100,P.xp/P.xpN*100));setT("xpT","LV "+P.lv+(P.xpBank>1?" • +"+Math.floor(P.xpBank)+" banked":"")+(P.xpBoostT>0?" • 2× XP "+Math.ceil(P.xpBoostT)+"s":""));
+  setW("xpF",Math.min(100,P.xp/P.xpN*100));setW("xpBankF",Math.min(100,(P.xp+(P.xpBank||0))/P.xpN*100));setT("xpT","LV "+P.lv+(P.xpBank>1?" • +"+Math.floor(P.xpBank)+" banked XP":"")+(P.xpBoostT>0?" • 2× XP "+Math.ceil(P.xpBoostT)+"s":""));
   setT("pl","PL "+P.pl.toLocaleString()+(P.form===1?" ★":""));
   setT("kc",G.kills+" kills");
   var left=G.runLen-G.runT;
@@ -948,7 +972,7 @@ function startGame(cfg){
   for(var k=0;k<G.eCount;k++)E[k].dead=true;
   G.eCount=0;G.normalN=0;G.pCount=0;G.epCount=0;G.sCount=0;G.partCount=0;G.ftCount=0;
   G.bosses=[];G.bossFocus=null;G.kills=0;G.eliteKills=0;G.bossKills=0;G.miniKills=0;G.runT=0;G.spawnAcc=0;G.schIdx=0;G.evIdx=0;G.hpMul=1;G.spdMul=1;G.dmgMul=1;
-  G.spiral=0;G.spiralAcc=0;G.spiralAng=0;G.finalSpawned=false;G.winT=0;G.queue=[];G.ranks={};G.rerolls=AS.FREE_REROLLS+altarV("resolve");G.lastAscOffer=-99;
+  G.spiral=0;G.spiralAcc=0;G.spiralAng=0;G.finalSpawned=false;G.finalSlain=false;G.bankTaught=false;G.bankedChoiceNote=false;G.bankSampleT=-9;G.bankFtT=-9;G.winT=0;G.queue=[];G.ranks={};G.rerolls=AS.FREE_REROLLS+altarV("resolve");G.lastAscOffer=-99;
   G.xpArm=false;G.xpChests=0;G.xpWave=0;P.xpBoostT=0;
   G.revived=false;G.doubled=false;G.motesAwarded=0;G.lsBudget=15;G.hurtFx=0;G.bannerT=0;G.loot=[];G.coffers=0;G.cachesOpened=0;G.relicsFound=0;G.shotN=0;G.echoCd=0;
   G.evos={};G.haz=[];G.bonusMotes=0;G.metaPaid=null;G.metaOut=null;G.desBroken=0;G.missionsDone=0;G.coreDrops=0;G.pickups=0;P.hasteT=0;P.slowZ=false;AS.world.reset();G.combo=0;G.comboT=0;G.bestCombo=0;G.dmgDealt=0;G.dmgTaken=0;G.xpTotal=0;G.dashes=0;G.charges=0;G.trailT=0;G.build={tag:null,label:"Training Rift"};IN.act.dash=IN.act.up=0;IN.act.held=false;
@@ -965,7 +989,7 @@ function startGame(cfg){
     var need=0;for(var lv=1;lv<G.fight.lv;lv++)need+=AS.xpNeed(lv);gainXp(need/(P.eff.xp||1),true);G.xpTotal=0;G.queue.push({k:"cache"});
     banner(G.fight.n.toUpperCase()+" — build up, then fight!",true);
   }else if(G.mode==="dungeon"&&AS.rift)AS.rift.startCrypt();
-  else banner("Survive to 8:00. The Rift Sentinel comes at 7:00 — destroy it or outlast it.",false);
+  else banner("Survive to 8:00. The Rift Sentinel comes at 7:00 — destroy it for bonus motes, or outlast it.",false);
 }
 function runStats(won){return {pl:P.pl,time:Math.floor(G.runT),won:!!won,lv:P.lv,kills:G.kills,elites:G.eliteKills,minis:G.miniKills,combo:G.bestCombo};}
 function showResults(won){
@@ -979,7 +1003,7 @@ function showResults(won){
   var evn=AS.EVOS.concat(AS.APEX).filter(function(ev){return G.evos[ev.id];}).map(function(ev){return ev.n;});
   var near="";
   if(G.mode==="surge"){
-    if(won)near=st.time>=AS.RUN_LEN?"🏆 Survived the full 8:00 — the Rift is yours.":"🏆 Cleared at "+fmt(st.time)+" — "+fmt(AS.RUN_LEN-st.time)+" before the 8:00 limit.";
+    if(won)near=G.finalSlain?"🏆 Rift Sentinel destroyed at "+fmt(st.time)+" — +"+AS.PACING.bossKillBonusMotes+" bonus motes. Killing it pays; outlasting still wins.":st.time>=AS.RUN_LEN?"🏆 Survived the full 8:00 — the Rift is yours. (Destroying the Sentinel pays +"+AS.PACING.bossKillBonusMotes+" bonus motes.)":"🏆 Cleared at "+fmt(st.time)+" — "+fmt(AS.RUN_LEN-st.time)+" before the 8:00 limit.";
     else if(st.time<AS.BOSS_AT)near="Survived "+fmt(st.time)+" of 8:00 — "+fmt(AS.RUN_LEN-st.time)+" short. The Rift Sentinel arrives at 7:00 ("+fmt(AS.BOSS_AT-st.time)+" away).";
     else near="Survived "+fmt(st.time)+" of 8:00 — "+fmt(AS.RUN_LEN-st.time)+" short, in the final boss minute.";
   }
@@ -1032,8 +1056,11 @@ function updateAdBtns(){
   $("reviveBtn").style.display=rv?"block":"none";if(rv)$("reviveBtn").textContent="▶ REVIVE (Watch Ad • "+rl+" left today)";
   $("doubleBtn").style.display=(over&&!G.doubled&&G.motesAwarded>0&&ready)?"block":"none";
 }
-function gameOver(){G.state="dead";S.stopMusic();N.haptic("HEAVY");if(TP){TP.death(G.runT,AS.SCHEDULE);G.lastSession=TP.end(false);}showResults(false);}
-function winRun(){G.state="won";S.stopMusic();N.haptic("HEAVY");if(TP)G.lastSession=TP.end(true);showResults(true);}
+function gameOver(){G.state="dead";S.stopMusic();N.haptic("HEAVY");if(TP){TP.death(G.runT,AS.SCHEDULE);G.lastSession=TP.end(false,null,{hp:P.hp,build:G.build&&G.build.label});}showResults(false);}
+function winRun(){G.state="won";S.stopMusic();N.haptic("HEAVY");
+  var banked=G.queue.filter(function(q){return q.k==="lvl";}).length; // boss-minute choices never opened
+  if(banked)G.bonusMotes+=banked*AS.PACING.bankedChoiceMotes;
+  if(TP)G.lastSession=TP.end(true,null,{hp:P.hp,build:G.build&&G.build.label});showResults(true);}
 function revivePlayer(){
   G.revived=true;
   P.hp=Math.max(1,Math.floor(P.maxHp*0.5));P.inv=2.5;G.epCount=0;
@@ -1180,6 +1207,7 @@ AS.save.load();MT.load();renderBest();menuInit();
 if(OB)OB.attach(); // onboarding prompt: tap to skip
 N.init({
   onBack:function(){
+    if(window.AS_SKIRMISH_UI&&window.AS_SKIRMISH_UI.back())return;
     if(G.state==="playing"||G.state==="levelup")pauseGame();
     else if(G.state==="paused")resumeGame();
     else if(G.state==="dead"||G.state==="won")backToStart();

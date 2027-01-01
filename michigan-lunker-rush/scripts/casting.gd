@@ -91,7 +91,7 @@ func update(delta: float, fish: Array, lure_id: String, weather: Dictionary) -> 
 	var total_rate: float = 0.0
 	for f in fish:
 		total_rate += _bite_rate(f, lure_id, weather)
-	if randf() < total_rate * delta:
+	if randf() < total_rate * 0.25:
 		hooked = _pick_weighted(fish, lure_id, weather)
 		phase = "strike"
 		strike_timer = 1.25
