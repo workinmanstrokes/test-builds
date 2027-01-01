@@ -148,10 +148,15 @@
           "session": "2027-01-01-0908-locals",
           "at": "2027-01-01T14:08:02.500Z",
           "text": "A new year, same tie: Gemma 1, Hermes 1. No tumbleweeds in the first session of 2027."
+        },
+        {
+          "session": "2027-01-01-1107-locals",
+          "at": "2027-01-01T16:07:40.974Z",
+          "text": "No tumbleweeds. Gemma 1, Hermes 1."
         }
       ],
       "status": "open",
-      "last": "2027-01-01T14:08:02.500Z"
+      "last": "2027-01-01T16:07:40.974Z"
     },
     {
       "title": "Granite's 'I'll be smug later' file",
