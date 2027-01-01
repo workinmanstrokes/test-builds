@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0a1a31">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Lighthouse">
+  <meta name="description" content="Sweep the lighthouse beam with one thumb and guide every boat home through the fog.">
+  <title>Lighthouse Keeper</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game" aria-label="The sea, the lighthouse and the boats"></canvas>
+
+    <!-- in-game HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-row">
+        <button class="icon-btn" id="pauseBtn" aria-label="Pause">
+          <svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+        </button>
+        <div class="hud-title">
+          <div class="hud-night" id="hudNight">Night 1</div>
+          <div class="hud-name" id="hudName">First Light</div>
+        </div>
+        <div class="hud-score"><span id="hudScore">0</span><small>score</small></div>
+      </div>
+      <div class="hud-row hud-row2">
+        <div class="oil" id="oil" aria-label="Lamp oil">
+          <svg class="flame" viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3 0-5 1-8z"/></svg>
+          <div class="oil-track"><div class="oil-fill" id="oilFill"></div></div>
+        </div>
+        <div class="home-chip" id="homeChip"><b id="hudHome">0</b><span id="hudTotal">of 6 home</span><i id="hudNeed">need 3</i></div>
+      </div>
+      <div class="combo" id="combo"></div>
+    </div>
+
+    <div id="hint" class="hint" aria-live="polite"><div class="hint-hand" id="hintHand"></div><span id="hintText"></span></div>
+    <div id="intro" class="intro"><div class="intro-night" id="introNight"></div><div class="intro-name" id="introName"></div><div class="intro-sub" id="introSub"></div><div class="intro-goal" id="introGoal"></div></div>
+
+    <!-- title -->
+    <section class="screen active" id="title">
+      <div class="top-actions">
+        <button class="icon-btn" id="soundBtn" aria-label="Sound on or off"></button>
+        <button class="icon-btn" id="settingsBtn" aria-label="Settings">
+          <svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.6 4.9-1.8-.3a7 7 0 0 1-.6 1.5l1 1.5-1.8 1.8-1.5-1a7 7 0 0 1-1.5.6l-.3 1.8h-2.6l-.3-1.8a7 7 0 0 1-1.5-.6l-1.5 1-1.8-1.8 1-1.5a7 7 0 0 1-.6-1.5l-1.8-.3v-2.6l1.8-.3a7 7 0 0 1 .6-1.5l-1-1.5 1.8-1.8 1.5 1a7 7 0 0 1 1.5-.6l.3-1.8h2.6l.3 1.8a7 7 0 0 1 1.5.6l1.5-1 1.8 1.8-1 1.5a7 7 0 0 1 .6 1.5l1.8.3z"/></svg>
+        </button>
+      </div>
+      <div class="title-block">
+        <div class="title-kicker">a one thumb harbor game</div>
+        <h1>Lighthouse<br><span>Keeper</span></h1>
+        <p class="tagline">Sweep the beam through the fog and bring every boat home.</p>
+      </div>
+      <div class="title-actions">
+        <button class="btn primary" id="playBtn"><span id="playLabel">Begin the watch</span><small id="playSub">Night 1 · First Light</small></button>
+        <div class="btn-row">
+          <button class="btn" id="chartBtn">Chart of nights</button>
+          <button class="btn" id="howBtn">How to play</button>
+        </div>
+        <div class="star-total" id="starTotal"></div>
+      </div>
+    </section>
+
+    <!-- night chart -->
+    <section class="screen" id="chart">
+      <header class="screen-head">
+        <button class="icon-btn back" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <h2>Chart of nights</h2>
+        <div class="head-stars" id="chartStars"></div>
+      </header>
+      <div class="chart-grid" id="chartGrid"></div>
+    </section>
+
+    <!-- how to play -->
+    <section class="screen" id="howto">
+      <header class="screen-head">
+        <button class="icon-btn back" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <h2>How to play</h2>
+        <div></div>
+      </header>
+      <div class="how-list">
+        <div class="how-item"><div class="how-pic pic-sweep"></div><div><b>Sweep the beam</b><p>Slide your thumb left and right anywhere on the screen. Touch higher up and the beam points straight at your thumb.</p></div></div>
+        <div class="how-item"><div class="how-pic pic-hold"></div><div><b>Hold the light on a boat</b><p>A ring fills while the boat stands in the light. The light is strongest close to the lighthouse, inside the dotted line.</p></div></div>
+        <div class="how-item"><div class="how-pic pic-home"></div><div><b>Lit boats sail home</b><p>When the lantern glows, the boat finds its own way to the harbor. Boats you miss turn back to sea, and you can still catch them on the way out.</p></div></div>
+        <div class="how-item"><div class="how-pic pic-oil"></div><div><b>Keep the lamp burning</b><p>The lamp burns oil all night. Every boat that comes home tops it up. Bring boats home in quick succession for a combo.</p></div></div>
+        <div class="how-item"><div class="how-pic pic-storm"></div><div><b>Fog and storms</b><p>Fog hides boats until the light finds them. Storms narrow the beam, and each flash of lightning shows every boat for a moment.</p></div></div>
+      </div>
+    </section>
+
+    <!-- settings -->
+    <section class="screen" id="settings">
+      <header class="screen-head">
+        <button class="icon-btn back" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <h2>Settings</h2>
+        <div></div>
+      </header>
+      <div class="set-list">
+        <label class="set-item"><span>Sound</span><input type="checkbox" id="setSound"><i class="toggle"></i></label>
+        <label class="set-item"><span>Vibration</span><input type="checkbox" id="setHaptics"><i class="toggle"></i></label>
+        <button class="btn" id="tipsBtn">Show the tips again</button>
+        <button class="btn danger" id="resetBtn">Reset all progress</button>
+        <p class="fine">Lighthouse Keeper works offline once installed. In Chrome, open the menu and choose Install app or Add to Home screen.</p>
+      </div>
+    </section>
+
+    <!-- pause -->
+    <section class="screen modal" id="pause">
+      <div class="card">
+        <h2>Paused</h2>
+        <p class="card-sub" id="pauseSub"></p>
+        <button class="btn primary" id="resumeBtn">Resume</button>
+        <button class="btn" id="restartBtn">Start this night again</button>
+        <button class="btn" id="pauseSoundBtn">Sound on</button>
+        <button class="btn ghost" id="quitBtn">Back to the chart</button>
+      </div>
+    </section>
+
+    <!-- results -->
+    <section class="screen modal" id="results">
+      <div class="card results-card">
+        <div class="res-kicker" id="resKicker">Night 1</div>
+        <h2 id="resTitle">Safe harbor</h2>
+        <div class="res-stars" id="resStars"></div>
+        <p class="res-line" id="resLine"></p>
+        <div class="res-grid">
+          <div><small>Score</small><b id="resScore">0</b></div>
+          <div><small>Best combo</small><b id="resCombo">x1</b></div>
+          <div><small>Oil bonus</small><b id="resOil">0</b></div>
+        </div>
+        <p class="res-note" id="resNote"></p>
+        <button class="btn primary" id="nextBtn">Next night</button>
+        <div class="btn-row">
+          <button class="btn" id="againBtn">Play again</button>
+          <button class="btn" id="resChartBtn">Chart</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="confirm screen modal" id="confirm">
+      <div class="card">
+        <h2>Reset progress?</h2>
+        <p class="card-sub">This clears every star and best score on this phone.</p>
+        <button class="btn danger" id="confirmYes">Reset</button>
+        <button class="btn" id="confirmNo">Keep my progress</button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./js/game.js"></script>
+</body>
+</html>
