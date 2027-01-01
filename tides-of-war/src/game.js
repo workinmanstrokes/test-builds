@@ -928,7 +928,7 @@ addEventListener('keydown', (e) => {
   if ((e.code === 'KeyP' || e.code === 'Escape') && (state.mode === 'sea' || state.mode === 'pause')) togglePause();
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; releaseControls(); });
 
 function hold(id, code, onDown) {
   const b = $(id);
@@ -938,7 +938,51 @@ function hold(id, code, onDown) {
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
   b.addEventListener('contextmenu', (e) => e.preventDefault());
 }
-hold('tL', 'KeyA'); hold('tR', 'KeyD'); hold('sUp', 'KeyW'); hold('sDn', 'KeyS'); hold('tQ', 'KeyQ'); hold('tE', 'KeyE');
+hold('tQ', 'KeyQ'); hold('tE', 'KeyE');
+
+// Helm: put a thumb down anywhere on the left of the screen and slide it. The rudder follows how far
+// you slide, the wheel turns with it, and letting go springs it back to centre.
+const HELM_RANGE = 62;
+const helm = { id: null, x0: 0, touch: 0, cur: 0, hard: false };
+function helmDown(e) {
+  if (helm.id !== null || state.mode !== 'sea') return;
+  e.preventDefault(); sfx.unlock(); helm.id = e.pointerId; helm.x0 = e.clientX; helm.touch = 0; $('helm').classList.add('down');
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* fine */ }
+}
+function helmMove(e) {
+  if (e.pointerId !== helm.id) return;
+  let v = -(e.clientX - helm.x0) / HELM_RANGE;
+  // Past the stop the anchor slides with the thumb, so a reverse swing answers at once.
+  if (v > 1) { helm.x0 = e.clientX + HELM_RANGE; v = 1; } else if (v < -1) { helm.x0 = e.clientX - HELM_RANGE; v = -1; }
+  helm.touch = Math.abs(v) < 0.05 ? 0 : Math.sign(v) * Math.pow(Math.abs(v), 1.25);
+  const hard = Math.abs(v) >= 0.999; if (hard && !helm.hard) buzz(6); helm.hard = hard;
+}
+function helmUp(e) { if (e.pointerId !== helm.id) return; helm.id = null; helm.touch = 0; helm.hard = false; $('helm').classList.remove('down'); }
+for (const t of [$('helmZone')]) {
+  t.addEventListener('pointerdown', helmDown); t.addEventListener('pointermove', helmMove);
+  t.addEventListener('pointerup', helmUp); t.addEventListener('pointercancel', helmUp); t.addEventListener('lostpointercapture', helmUp);
+  t.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+// Sail lever: touch or slide anywhere on it to set how much canvas is up; it clicks at each quarter.
+let sailId = null, sailNotch = -1;
+function sailAt(e) {
+  if (!player || state.mode !== 'sea' || fishing) return;
+  const r = $('sail').querySelector('.track').getBoundingClientRect();
+  let v = clamp(1 - (e.clientY - r.top) / Math.max(1, r.height), 0, 1);
+  const q = Math.round(v * 4) / 4; if (Math.abs(v - q) < 0.045) v = q;
+  player.trim = v;
+  const n = Math.round(v * 4);
+  if (n !== sailNotch && Math.abs(v * 4 - n) < 0.18) { if (sailNotch !== -1) { buzz(5); sfx.tick(); } sailNotch = n; }
+}
+$('sail').addEventListener('pointerdown', (e) => {
+  if (sailId !== null) return; e.preventDefault(); sfx.unlock(); sailId = e.pointerId; sailNotch = Math.round((player ? player.trim : 0) * 4);
+  $('sail').classList.add('down'); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* fine */ } sailAt(e);
+});
+$('sail').addEventListener('pointermove', (e) => { if (e.pointerId === sailId) sailAt(e); });
+const sailUp = (e) => { if (e.pointerId !== sailId) return; sailId = null; $('sail').classList.remove('down'); };
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) $('sail').addEventListener(ev, sailUp);
+$('sail').addEventListener('contextmenu', (e) => e.preventDefault());
+function releaseControls() { helm.id = null; helm.touch = 0; helm.cur = 0; helm.hard = false; sailId = null; $('helm').classList.remove('down'); $('sail').classList.remove('down'); }
 hold('act', 'Space', () => action());
 
 // What the big context button does right now.
@@ -960,12 +1004,17 @@ function action() {
 const LEFT = 'stbd', RIGHT = 'port';
 let qWas = false, eWas = false;
 function controlPlayer(dt) {
-  let rudder = 0;
-  if (keys.KeyA || keys.ArrowLeft) rudder += 1;
-  if (keys.KeyD || keys.ArrowRight) rudder -= 1;
+  let key = 0;
+  if (keys.KeyA || keys.ArrowLeft) key += 1;
+  if (keys.KeyD || keys.ArrowRight) key -= 1;
   if (keys.KeyW || keys.ArrowUp) player.trim = Math.min(1, player.trim + dt * 0.8);
   if (keys.KeyS || keys.ArrowDown) player.trim = Math.max(0, player.trim - dt * 0.8);
-  stepShip(player, rudder, player.trim, dt);
+  // The rudder eases toward where the helm is asked to be instead of snapping: quick under a thumb,
+  // a touch slower from the keys so a tap gives a nudge and a hold gives a full turn.
+  const target = helm.id !== null ? helm.touch : key;
+  helm.cur += (target - helm.cur) * Math.min(1, dt * (helm.id !== null ? 14 : key ? 4.5 : 9));
+  if (Math.abs(helm.cur) < 0.002) helm.cur = 0;
+  stepShip(player, helm.cur, player.trim, dt);
   if (!fishing) {
     if (keys.KeyQ && !qWas) { if (!fire(player, LEFT)) sfx.click(); }
     if (keys.KeyE && !eWas) { if (!fire(player, RIGHT)) sfx.click(); }
@@ -975,7 +1024,7 @@ function controlPlayer(dt) {
 
 // ---------------------------------------------------------------- HUD
 const el = {
-  hud: $('hud'), hpFill: $('hpFill'), hpLag: $('hpLag'), hpTxt: $('hpTxt'), holdFill: $('holdFill'), holdTxt: $('holdTxt'), sailFill: $('sailFill'),
+  hud: $('hud'), hpFill: $('hpFill'), hpLag: $('hpLag'), hpTxt: $('hpTxt'), holdFill: $('holdFill'), holdTxt: $('holdTxt'), sailFill: $('sailFill'), wheel: $('wheel'), helmArc: $('helmArc'), helmBox: $('helm'), sailBox: $('sail'),
   gold: $('goldTxt'), goldRow: $('goldRow'), pos: $('pos'), kn: $('kn'), region: $('regName'), obj: $('objLine'),
   banner: $('banner'), toast: $('toast'), tags: $('tags'), fireL: $('tQ'), fireR: $('tE'),
   act: $('act'), actLab: $('actLab'), fish: $('fishUI'), fishName: $('fishName'), fishZone: $('fishZone'), fishIcon: $('fishIcon'), fishProg: $('fishProg'),
@@ -1053,6 +1102,13 @@ function hud(dt) {
   if (holdShown !== null && save.hold.length > holdShown) bump(el.holdTxt.parentElement);
   holdShown = save.hold.length;
   width(el.sailFill, player.trim * 100);
+  const hc = Math.round(helm.cur * 100) / 100;
+  put(el.wheel, 'r', hc, (v) => {
+    el.wheel.style.transform = `rotate(${(-v * 135).toFixed(1)}deg)`;
+    el.helmArc.style.setProperty('--from', (v > 0 ? -v * 90 : 0) + 'deg'); el.helmArc.style.setProperty('--sweep', Math.abs(v * 90) + 'deg');
+    el.helmBox.setAttribute('aria-valuenow', String(Math.round(-v * 100)));
+  });
+  put(el.sailBox, 't', Math.round(player.trim * 100), (v) => { el.sailBox.style.setProperty('--t', v / 100); el.sailBox.setAttribute('aria-valuenow', String(v)); });
   // Gold counts up to its new value instead of jumping.
   if (goldShown === null) goldShown = save.gold;
   if (save.gold !== goldShown) {
@@ -1325,7 +1381,7 @@ function setSail(r) {
     clearSea(); if (player) removeShip(player);
     player = new Ship('player', R.DOCK_AT.x + 4, R.DOCK_AT.z + 22, 0); player.trim = 0.6;
     state.mode = 'sea'; state.seaT = 0; bossState = null; legendDone = false; lagHp = 100; lastAct = undefined;
-    shown.clear(); goldShown = null; holdShown = null; capCache = 0;
+    shown.clear(); goldShown = null; holdShown = null; capCache = 0; releaseControls();
     const G = R.REGIONS[r]; pirateT = G.firstPirate + (save.stats.fish < 4 ? 120 : 0);   // a new captain gets time to learn the nets
     for (let i = 0; i < G.shoals; i++) spawnShoal();
     const leg = R.legendOf(r);
@@ -1382,7 +1438,7 @@ $('cont').addEventListener('click', () => { sfx.unlock(); sfx.click(); continueV
 $('pauseBtn').addEventListener('click', () => togglePause(true));
 function togglePause(force) {
   const to = force ?? state.mode !== 'pause';
-  if (to && state.mode === 'sea') { state.mode = 'pause'; sfx.duck(true); openSettings('sea'); for (const k in keys) keys[k] = false; persist(); }
+  if (to && state.mode === 'sea') { state.mode = 'pause'; sfx.duck(true); openSettings('sea'); for (const k in keys) keys[k] = false; releaseControls(); persist(); }
   else if (!to && state.mode === 'pause') { state.mode = 'sea'; sfx.duck(false); sfx.resume(); show(null); prev = performance.now(); }
 }
 document.addEventListener('visibilitychange', () => {
