@@ -1,7 +1,7 @@
 // Tides of War service worker. Its scope is this folder only, so other arcade games keep their own
 // workers and caches. On update it deletes only its own old caches (prefix below), never another game's.
 const PREFIX = 'tides-of-war-';
-const CACHE = PREFIX + 'v7';
+const CACHE = PREFIX + 'v8';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './vendor/three.module.min.js',
   './src/game.js', './src/ai.js', './src/ballistics.js', './src/buoyancy.js', './src/ocean.js', './src/physics.js',
   './src/sailing.js', './src/rpg.js', './src/fishing.js', './src/port.js', './src/audio.js',

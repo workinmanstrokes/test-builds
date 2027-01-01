@@ -49,7 +49,7 @@ export function createPort({ root, getSave, sfx, buzz, onSail, onChange, dialog,
       market: s.hold.length > 0, tavern: s.contracts.some((c) => contractReady(s, c)), captain: s.sp > 0,
       wright: UP_ORDER.some((k) => canUpgrade(s, k, region) === 'ok'),
     };
-    root.querySelectorAll('[data-tab]').forEach((b) => { b.classList.toggle('on', b.dataset.tab === tab); b.classList.toggle('badge', !!badge[b.dataset.tab]); });
+    root.querySelectorAll('[data-tab]').forEach((b) => { const on = b.dataset.tab === tab; b.classList.toggle('on', on); b.classList.toggle('badge', !!badge[b.dataset.tab]); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   }
 
   // ------------------------------------------------------------ harbour
@@ -195,8 +195,11 @@ export function createPort({ root, getSave, sfx, buzz, onSail, onChange, dialog,
 
   const VIEWS = { harbour, market, wright, tavern, captain, log };
   function render(reset) {
-    const s = getSave(); header(s); VIEWS[tab](s);
-    if (reset) $('#pBody').scrollTop = 0;
+    const s = getSave(), body = $('#pBody');
+    // Only a tab change animates in; a sale or a refit redraws in place without a flicker.
+    body.classList.toggle('in', !!reset);
+    header(s); VIEWS[tab](s);
+    if (reset) body.scrollTop = 0;
   }
   return {
     open(r, t = 'harbour') { region = r; tab = t; render(true); },
