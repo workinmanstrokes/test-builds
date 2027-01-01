@@ -22,7 +22,8 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage blocked: not saved */ } },
 };
 const SAVE_KEY = 'tides-rpg-save';
-const prefs = Object.assign({ sound: true, shake: true, buzz: true, taught: {} }, store.get('tides-prefs', {}));
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const prefs = Object.assign({ sound: true, shake: !REDUCED, buzz: true, taught: {} }, store.get('tides-prefs', {}));
 if (typeof prefs.taught !== 'object') prefs.taught = {};
 const savePrefs = () => store.set('tides-prefs', prefs);
 const buzz = (p) => { if (prefs.buzz && navigator.vibrate) try { navigator.vibrate(p); } catch { /* not supported */ } };
@@ -99,10 +100,12 @@ const oceanUniforms = {
       uniform vec3 uCam,uSun,uDeep,uShallow,uSky,uFog;
       varying vec3 vW; varying float vFog;
       void main(){
-        float y=0.0, gx=0.0, gz=0.0;
+        float y=0.0, gx=0.0, gz=0.0, dist=length(uCam-vW);
         for(int i=0;i<4;i++){ float k=6.2831853/uDir[i].w; float ph=k*(uDir[i].x*vW.x+uDir[i].y*vW.z)-uSpeed[i]*k*uTime;
-          y+=uDir[i].z*cos(ph); float a=-uDir[i].z*k*sin(ph); gx+=a*uDir[i].x; gz+=a*uDir[i].y; }
-        float near=1.0-smoothstep(12.0,110.0,length(uCam-vW));
+          // Short waves go sub-pixel far away and shimmer in bands, so their slope fades with distance.
+          float lod=1.0-0.85*smoothstep(uDir[i].w*7.0,uDir[i].w*30.0,dist);
+          y+=uDir[i].z*cos(ph); float a=-uDir[i].z*k*sin(ph)*lod; gx+=a*uDir[i].x; gz+=a*uDir[i].y; }
+        float near=1.0-smoothstep(12.0,110.0,dist);
         vec2 q=vW.xz; float t=uTime;
         gx+=near*0.55*(0.05*cos(q.x*2.9+q.y*1.3-t*2.6)+0.035*cos(q.x*-1.7+q.y*4.1-t*3.4)+0.02*cos(q.x*6.3-q.y*2.2-t*4.4));
         gz+=near*0.55*(0.05*cos(q.y*3.1-q.x*0.9-t*2.2)+0.035*cos(q.y*-2.3+q.x*3.7-t*3.0)+0.02*cos(q.y*5.9+q.x*2.6-t*4.8));
@@ -133,6 +136,7 @@ function applyTint(id) {
   sunLight.color.setHex(t.sun); hemi.color.setHex(t.sky).lerp(new THREE.Color(0xffffff), 0.55);
   setSwell(G.swell); WAVES.forEach((w, i) => { uDir[i].z = w.amp * G.swell; });
   state.wind.speed = G.wind;
+  tintClouds(t);
 }
 
 // ---------------------------------------------------------------- materials & little helpers
@@ -168,6 +172,30 @@ const FLAGS = {
     x.beginPath(); x.moveTo(14, 16); x.quadraticCurveTo(30, 5, 44, 14); x.lineTo(52, 8); x.lineTo(52, 24); x.lineTo(44, 18); x.quadraticCurveTo(30, 27, 14, 16); x.fill();
   }),
 };
+
+// ---------------------------------------------------------------- clouds: soft banks on the horizon, tinted per sea
+const cloudTex = canvasTex(256, 128, (x, w, h) => {
+  for (let i = 0; i < 14; i++) {
+    const cx = 30 + srand() * 196, cy = 58 + srand() * 34, r = 18 + srand() * 30;
+    const g = x.createRadialGradient(cx, cy, 2, cx, cy, r);
+    g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(0.6, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+  }
+  x.globalCompositeOperation = 'destination-out';
+  const fade = x.createLinearGradient(0, 86, 0, 128); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
+  x.fillStyle = fade; x.fillRect(0, 86, w, 42);                          // flat, soft undersides
+});
+const clouds = new THREE.Group(); scene.add(clouds);
+for (let i = 0; i < 18; i++) {
+  const m = new THREE.SpriteMaterial({ map: cloudTex, transparent: true, depthWrite: false, fog: false, opacity: 0.55 + srand() * 0.3 });
+  const sp = new THREE.Sprite(m), a = (i / 18) * Math.PI * 2 + srand() * 0.3, r = 640 + srand() * 140;
+  sp.position.set(Math.sin(a) * r, 38 + srand() * 80, Math.cos(a) * r); sp.scale.set(230 + srand() * 180, 70 + srand() * 50, 1);
+  sp.userData.shade = srand(); clouds.add(sp);
+}
+function tintClouds(t) {
+  const lit = new THREE.Color(t.hor).lerp(new THREE.Color(0xffffff), 0.55), shade = new THREE.Color(t.fog).lerp(new THREE.Color(t.sky), 0.35);
+  for (const c of clouds.children) c.material.color.copy(lit).lerp(shade, c.userData.shade * 0.6);
+}
 
 // ---------------------------------------------------------------- ships
 const MASTS = { 1: [[0.08, 5.6]], 2: [[0.22, 5.4], [-0.14, 4.6]], 3: [[0.3, 5.6], [0.02, 6.0], [-0.26, 4.6]] };
@@ -238,6 +266,57 @@ function animateRig(s, t) {
   f.rotation.y = wrapPi(state.wind.fromRad - s.heading) - Math.PI / 2;
 }
 
+// Foam where the hull meets the water, and a wake that trails and spreads behind it.
+const foamTex = canvasTex(64, 128, (x, w, h) => {
+  const g = x.createRadialGradient(32, 64, 6, 32, 64, 32);
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.55, 'rgba(255,255,255,.15)'); g.addColorStop(0.8, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.save(); x.scale(1, 2); x.fillStyle = g; x.fillRect(0, 0, 64, 64); x.restore();
+});
+const WAKE_N = 34, WAKE_LIFE = 3.4;
+const wakeMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, uniforms: { uT: { value: 0 } },
+  vertexShader: 'attribute float aAge; attribute float aSide; varying float vAge; varying float vSide; varying vec2 vW; void main(){ vAge=aAge; vSide=aSide; vW=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);} ',
+  fragmentShader: `varying float vAge; varying float vSide; varying vec2 vW; uniform float uT;
+    void main(){ float edge=pow(abs(vSide),4.0)*(1.0-smoothstep(0.9,1.0,abs(vSide))*0.6); float centre=(1.0-abs(vSide))*0.18;
+      float churn=0.55+0.45*sin(vW.x*1.3+uT*2.0)*sin(vW.y*1.7-uT*1.6);
+      float a=(edge*0.9+centre*churn)*pow(1.0-vAge,1.6)*smoothstep(0.0,0.08,vAge)*0.34;
+      gl_FragColor=vec4(0.93,0.97,1.0,a); }`,
+});
+function makeWake() {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(WAKE_N * 2 * 3), 3));
+  geo.setAttribute('aAge', new THREE.BufferAttribute(new Float32Array(WAKE_N * 2).fill(1), 1));
+  geo.setAttribute('aSide', new THREE.BufferAttribute(Float32Array.from({ length: WAKE_N * 2 }, (_, i) => (i % 2 ? 1 : -1)), 1));
+  const idx = []; for (let i = 0; i < WAKE_N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  geo.setIndex(idx);
+  const m = new THREE.Mesh(geo, wakeMat); m.frustumCulled = false; m.renderOrder = 1; scene.add(m);
+  return { mesh: m, pts: [], acc: 0 };
+}
+function stepWake(s, dt) {
+  const w = s.wake; if (!w) return;
+  const sc = s.stats.scale, fx = Math.sin(s.heading), fz = Math.cos(s.heading);
+  if ((w.acc += dt) > 0.1 && s.alive) {
+    w.acc = 0;
+    // A jump (a new voyage, a tow home) starts a fresh wake instead of stretching one across the sea.
+    const last = w.pts[0];
+    if (last && Math.hypot(last.x - s.pos.x, last.z - s.pos.z) > 14 * sc) w.pts.length = 0;
+    if (s.speed > 0.5) w.pts.unshift({ x: s.pos.x - fx * 3.0 * sc, z: s.pos.z - fz * 3.0 * sc, t: state.t, k: clamp(s.speed / 4.5, 0.25, 1) * sc });
+  }
+  while (w.pts.length && (state.t - w.pts[w.pts.length - 1].t > WAKE_LIFE || w.pts.length > WAKE_N)) w.pts.pop();
+  const pos = w.mesh.geometry.attributes.position, age = w.mesh.geometry.attributes.aAge, n = w.pts.length;
+  for (let i = 0; i < WAKE_N; i++) {
+    const p = w.pts[Math.min(i, n - 1)];
+    if (!p) { age.setX(i * 2, 1); age.setX(i * 2 + 1, 1); continue; }
+    const q = w.pts[Math.min(i + 1, n - 1)], r0 = w.pts[Math.min(Math.max(i - 1, 0), n - 1)];
+    let dx = r0.x - q.x, dz = r0.z - q.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+    const a = i < n ? (state.t - p.t) / WAKE_LIFE : 1, half = (0.6 + a * 3.2) * p.k;
+    const y = oceanHeight(p.x, p.z, state.t) + 0.07;
+    pos.setXYZ(i * 2, p.x - dz * half, y, p.z + dx * half); pos.setXYZ(i * 2 + 1, p.x + dz * half, y, p.z - dx * half);
+    age.setX(i * 2, a); age.setX(i * 2 + 1, a);
+  }
+  pos.needsUpdate = true; age.needsUpdate = true;
+}
+
 class Ship {
   constructor(kind, x, z, heading) {
     this.kind = kind; this.isPlayer = kind === 'player';
@@ -256,6 +335,9 @@ class Ship {
       this.mode = 'patrol'; this.way = null; this.warned = false;
     }
     scene.add(this.vis.group);
+    const foam = new THREE.Mesh(new THREE.PlaneGeometry(HULL.beam * 2.1, HULL.len * 1.5), new THREE.MeshBasicMaterial({ map: foamTex, transparent: true, depthWrite: false, opacity: 0.5 }));
+    foam.rotation.x = -Math.PI / 2; foam.renderOrder = 1; this.foam = new THREE.Group(); this.foam.add(foam); this.foam.scale.setScalar(this.stats.scale); scene.add(this.foam);
+    this.wake = makeWake(); this.heel = 0;
     this.pos = { x, z }; this.heading = heading; this.vel = { x: 0, z: 0 };
     this.trim = 1; this.reloadPort = 0; this.reloadStbd = 0; this.alive = true; this.sinkT = 0; this.flashT = 0; this.y = 0; this.fireT = 0;
   }
@@ -362,12 +444,17 @@ const puffTex = (() => {
   x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
 })();
 const MAX_PUFFS = TOUCH ? 220 : 360;
+const spritePool = [];
+function takeSprite() {
+  const sp = spritePool.pop();
+  if (sp) { sp.visible = true; return sp; }
+  const n = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false })); scene.add(n); return n;
+}
 function puff(x, y, z, col, n, spd, grow, opts = {}) {
   for (let i = 0; i < n && puffs.length < MAX_PUFFS; i++) {
-    const mat = new THREE.SpriteMaterial({ map: puffTex, color: col, transparent: true, depthWrite: false, blending: opts.add ? THREE.AdditiveBlending : THREE.NormalBlending });
-    const sp = new THREE.Sprite(mat);
+    const sp = takeSprite(), mat = sp.material;
+    mat.color.setHex(col); mat.blending = opts.add ? THREE.AdditiveBlending : THREE.NormalBlending;
     sp.position.set(x, y, z); sp.scale.setScalar(opts.size || 0.6);
-    scene.add(sp);
     puffs.push({ sp, life: 1, alpha: opts.alpha ?? 1, fade: opts.fade || 0.9, vel: { x: (Math.random() - 0.5) * spd + (opts.vx || 0), y: Math.random() * spd * 0.7 + (opts.rise ?? 0.3), z: (Math.random() - 0.5) * spd + (opts.vz || 0) }, grow });
   }
 }
@@ -376,7 +463,7 @@ function stepPuffs(dt) {
     const p = puffs[i]; p.life -= dt * p.fade;
     p.sp.position.x += p.vel.x * dt; p.sp.position.y += p.vel.y * dt; p.sp.position.z += p.vel.z * dt;
     p.sp.scale.addScalar(p.grow * dt); p.sp.material.opacity = Math.max(0, p.life) * p.alpha;
-    if (p.life <= 0) { scene.remove(p.sp); p.sp.material.dispose(); puffs.splice(i, 1); }
+    if (p.life <= 0) { p.sp.visible = false; spritePool.push(p.sp); puffs.splice(i, 1); }
   }
 }
 
@@ -520,7 +607,8 @@ function keepOffLand(s, dt) {
 function stepShip(s, rudder, trim, dt) {
   const g = s.vis.group;
   if (!s.alive) {
-    s.sinkT += dt; g.position.y -= dt * 1.2; g.rotation.z += dt * 0.35 * (s.sinkSide || 1); g.rotateX(dt * 0.08);
+    s.sinkT += dt; g.position.y -= dt * 1.2; stepWake(s, dt);
+    if (s.foam) s.foam.children[0].material.opacity = Math.max(0, 0.6 - s.sinkT * 0.15); g.rotation.z += dt * 0.35 * (s.sinkSide || 1); g.rotateX(dt * 0.08);
     if ((s.fireT -= dt) <= 0 && s.sinkT < 5) {
       s.fireT = 0.12;
       puff(s.pos.x + (Math.random() - 0.5) * 3, g.position.y + 2, s.pos.z + (Math.random() - 0.5) * 3, 0xff8a3d, 1, 0.6, 2.2, { add: true, fade: 1.4, rise: 1.4 });
@@ -533,7 +621,14 @@ function stepShip(s, rudder, trim, dt) {
   const fp = floatPose(s.pos.x, s.pos.z, state.t, HULL.len, HULL.beam, s.heading);
   s.y = fp.y;
   g.position.set(s.pos.x, fp.y, s.pos.z);
-  g.rotation.set(0, 0, 0); g.rotateY(s.heading); g.rotateX(fp.pitchRad); g.rotateZ(-fp.rollRad);
+  // Heel: lean away from the wind in proportion to the canvas set, and outward in a turn.
+  const rel = wrapPi(state.wind.fromRad - s.heading), sp0 = s.speed;
+  const heelTo = Math.sin(rel) * s.trim * 0.11 * (state.wind.speed / 3.5) + clamp(rudder, -1, 1) * Math.min(1, sp0 / 4) * 0.09;
+  s.heel += (heelTo - s.heel) * (1 - Math.exp(-2.2 * dt));
+  g.rotation.set(0, 0, 0); g.rotateY(s.heading); g.rotateX(fp.pitchRad); g.rotateZ(-fp.rollRad + s.heel);
+  s.foam.position.set(s.pos.x, fp.y + 0.12, s.pos.z); s.foam.rotation.y = s.heading;
+  s.foam.children[0].material.opacity = 0.32 + Math.min(0.4, sp0 * 0.08);
+  stepWake(s, dt);
   if (s.flashT > 0) { s.flashT -= dt; s.vis.hullMat.emissive.setRGB(Math.max(0, s.flashT) * 3, Math.max(0, s.flashT) * 0.9, 0); }
   const sp = s.speed;
   if (sp > 1.6 && Math.random() < 0.25 + sp * 0.05) {
@@ -550,6 +645,7 @@ function stepMoored(dt) {
   const fp = floatPose(player.pos.x, player.pos.z, state.t, HULL.len, HULL.beam, player.heading);
   player.y = fp.y; const g = player.vis.group;
   g.position.set(player.pos.x, fp.y, player.pos.z); g.rotation.set(0, 0, 0); g.rotateY(player.heading); g.rotateX(fp.pitchRad * 0.5); g.rotateZ(-fp.rollRad * 0.5);
+  player.foam.position.set(player.pos.x, fp.y + 0.12, player.pos.z); player.foam.rotation.y = player.heading; player.foam.children[0].material.opacity = 0.28; stepWake(player, dt);
 }
 
 const ballGeo = new THREE.SphereGeometry(0.22, 8, 6), ballMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.4 });
@@ -720,6 +816,8 @@ function separate() {
 }
 function removeShip(s) {
   scene.remove(s.vis.group);
+  if (s.foam) { scene.remove(s.foam); s.foam.children[0].geometry.dispose(); s.foam.children[0].material.dispose(); }
+  if (s.wake) { scene.remove(s.wake.mesh); s.wake.mesh.geometry.dispose(); }
   s.vis.group.traverse((o) => { if (o.isMesh && !mats.has(o.material)) o.geometry.dispose(); });
   if (s.tag) { s.tag.remove(); s.tag = null; }
   if (s.arrow) { s.arrow.remove(); s.arrow = null; }
@@ -753,7 +851,9 @@ function bite() {
   const f = R.FISH[id];
   fishing.phase = 'bout'; fishing.id = id; fishing.kg = R.rollWeight(id);
   fishing.bout = newBout(f.diff, st.zone, st.tire);
-  el.fish.classList.remove('wait');
+  el.fishTrackW = el.fishZone.parentElement.clientWidth || 300;
+  el.fish.classList.remove('wait'); el.fish.classList.remove('bite'); void el.fish.offsetWidth; el.fish.classList.add('bite');
+  kick(0.18); fishing.wasIn = true; fishing.slipT = 0;
   el.fishName.textContent = f.legend ? 'Something enormous!' : f.diff > 0.5 ? 'A strong one!' : f.diff > 0.3 ? 'A good fighter' : 'Fish on!';
   sfx.plop(); sfx.splash(); buzz([20, 30, 20]);
   const side = sideVec(); puff(player.pos.x + side.x * 7, player.y + 0.3, player.pos.z + side.z * 7, 0xffffff, 10, 2, 1.4, { rise: 2.4, fade: 1.3 });
@@ -797,10 +897,14 @@ function stepFishing(dt) {
   const r = stepBout(b, dt, holding);
   if (holding && (fishing.tick -= dt) <= 0) { fishing.tick = 0.09; sfx.tick(); }
   if (Math.abs(b.vel) > 0.9 && Math.random() < 0.25) puff(bx, bob.position.y + 0.2, bz, 0xeaf6ff, 2, 1.4, 1.2, { rise: 1.6, fade: 1.6 });
-  el.fishZone.style.left = ((b.x - b.w / 2) * 100).toFixed(2) + '%'; el.fishZone.style.width = (b.w * 100).toFixed(2) + '%';
+  // The fish slipping out of the net is the moment to react to: flash the zone and tick the phone.
+  if (fishing.wasIn && !b.inside) { el.fishZone.classList.remove('slip'); void el.fishZone.offsetWidth; el.fishZone.classList.add('slip'); buzz(8); }
+  fishing.wasIn = b.inside;
+  el.fishZone.style.transform = `translateX(${(b.x - b.w / 2) * el.fishTrackW}px)`; el.fishZone.style.width = (b.w * 100).toFixed(2) + '%';
   el.fishZone.classList.toggle('in', b.inside);
-  el.fishIcon.style.left = (b.fish * 100).toFixed(2) + '%';
-  el.fishProg.style.width = (b.progress * 100).toFixed(1) + '%';
+  el.fishIcon.style.transform = `translate(${(b.fish * el.fishTrackW).toFixed(1)}px,-50%) scaleX(${b.vel > 0.05 ? -1 : 1})`;
+  el.fishProg.style.transform = `scaleX(${clamp(b.progress, 0, 1).toFixed(3)})`;
+  el.fish.classList.toggle('near', b.progress > 0.75); el.fish.classList.toggle('danger', b.progress < 0.18);
   if (r) endFishing(r);
 }
 let catchT = 0;
@@ -872,7 +976,7 @@ function controlPlayer(dt) {
 // ---------------------------------------------------------------- HUD
 const el = {
   hud: $('hud'), hpFill: $('hpFill'), hpLag: $('hpLag'), hpTxt: $('hpTxt'), holdFill: $('holdFill'), holdTxt: $('holdTxt'), sailFill: $('sailFill'),
-  gold: $('goldTxt'), pos: $('pos'), kn: $('kn'), region: $('regName'), obj: $('objLine'),
+  gold: $('goldTxt'), goldRow: $('goldRow'), pos: $('pos'), kn: $('kn'), region: $('regName'), obj: $('objLine'),
   banner: $('banner'), toast: $('toast'), tags: $('tags'), fireL: $('tQ'), fireR: $('tE'),
   act: $('act'), actLab: $('actLab'), fish: $('fishUI'), fishName: $('fishName'), fishZone: $('fishZone'), fishIcon: $('fishIcon'), fishProg: $('fishProg'),
   catchCard: $('catch'),
@@ -930,24 +1034,39 @@ const ACT = {
 const cmp = document.querySelector('#compass canvas').getContext('2d');
 const mm = document.querySelector('#minimap canvas').getContext('2d');
 let hudClock = 0, ironsT = 0, lastAct = null;
+// The HUD runs every frame, so it only touches the page when a value actually changes.
+const shown = new Map();
+function put(node, key, v, fn) { const k = node.id + key; if (shown.get(k) !== v) { shown.set(k, v); fn(v); } }
+const text = (node, v) => put(node, 't', v, (x) => { node.textContent = x; });
+const width = (node, pct) => put(node, 'w', Math.round(pct * 10) / 10, (x) => { node.style.width = x + '%'; });
+function bump(node) { node.classList.remove('pulse'); void node.offsetWidth; node.classList.add('pulse'); }
+let goldShown = null, holdShown = null, capCache = 0;
 function hud(dt) {
-  const st = R.boatStats(save);
+  const cap = capCache || (capCache = R.boatStats(save).cap);
   const hpPct = Math.max(0, player.hp / player.maxhp * 100);
-  el.hpFill.style.width = hpPct + '%'; el.hpFill.classList.toggle('low', hpPct < 30);
-  lagHp = hpPct > lagHp ? hpPct : lagHp; el.hpLag.style.width = lagHp + '%'; lagHp = Math.max(hpPct, lagHp - dt * 25);
-  el.hpTxt.textContent = Math.ceil(player.hp) + ' / ' + player.maxhp;
-  el.holdFill.style.width = Math.min(100, save.hold.length / st.cap * 100) + '%';
-  el.holdTxt.textContent = save.hold.length + ' / ' + st.cap;
-  el.holdFill.classList.toggle('full', save.hold.length >= st.cap);
-  el.sailFill.style.width = player.trim * 100 + '%';
-  el.gold.textContent = save.gold.toLocaleString();
-  el.region.textContent = R.REGIONS[state.region].name;
-  el.obj.textContent = R.objectiveLine(save);
+  width(el.hpFill, hpPct); put(el.hpFill, 'low', hpPct < 30, (v) => el.hpFill.classList.toggle('low', v));
+  lagHp = hpPct > lagHp ? hpPct : lagHp; width(el.hpLag, lagHp); lagHp = Math.max(hpPct, lagHp - dt * 25);
+  text(el.hpTxt, Math.ceil(player.hp) + ' / ' + player.maxhp);
+  width(el.holdFill, Math.min(100, save.hold.length / cap * 100));
+  text(el.holdTxt, save.hold.length + ' / ' + cap);
+  put(el.holdFill, 'full', save.hold.length >= cap, (v) => el.holdFill.classList.toggle('full', v));
+  if (holdShown !== null && save.hold.length > holdShown) bump(el.holdTxt.parentElement);
+  holdShown = save.hold.length;
+  width(el.sailFill, player.trim * 100);
+  // Gold counts up to its new value instead of jumping.
+  if (goldShown === null) goldShown = save.gold;
+  if (save.gold !== goldShown) {
+    if (save.gold > goldShown && Math.abs(save.gold - goldShown) >= 1 && !el.goldRow.classList.contains("pulse")) bump(el.goldRow);
+    goldShown += (save.gold - goldShown) * Math.min(1, dt * 7); if (Math.abs(save.gold - goldShown) < 0.6) goldShown = save.gold;
+  }
+  text(el.gold, Math.round(goldShown).toLocaleString());
+  text(el.region, R.REGIONS[state.region].name);
+  text(el.obj, R.objectiveLine(save));
 
   const a = actionState();
   if (a !== lastAct) {
     lastAct = a; el.act.classList.toggle('show', !!a);
-    if (a) { el.actLab.textContent = ACT[a][0]; el.act.dataset.kind = ACT[a][1]; }
+    if (a) { el.actLab.textContent = ACT[a][0]; el.act.dataset.kind = ACT[a][1]; el.act.setAttribute('aria-label', ACT[a][0].toLowerCase()); }
     if (a === 'cast' || a === 'slow') tips.show('shoal', 0);
     if (a === 'dock' || a === 'slowdock') tips.show('dock', 0);
   }
@@ -1037,8 +1156,10 @@ function worldTags() {
     if (!show) { if (e.tag) e.tag.style.display = 'none'; if (e.arrow) e.arrow.style.display = 'none'; continue; }
     if (!e.tag) {
       e.tag = document.createElement('div'); e.tag.className = 'hpTag' + (e.info.boss ? ' boss' : '');
-      e.tag.innerHTML = `<b>${e.info.boss ? e.info.name : ''}</b><u><i></i></u>`; el.tags.appendChild(e.tag);
+      e.tag.innerHTML = '<b></b><u><i></i></u>'; el.tags.appendChild(e.tag);
     }
+    const nm = e.info.boss || e.mode === 'hunt' ? e.info.name : '';
+    if (e.tag._nm !== nm) { e.tag._nm = nm; e.tag.firstChild.textContent = nm; }
     if (!e.arrow) { e.arrow = document.createElement('div'); e.arrow.className = 'edgeArrow'; el.tags.appendChild(e.arrow); }
     const p = project(e.pos.x, e.y + 7 * e.stats.scale, e.pos.z);
     const on = !p.behind && Math.abs(p.nx) < 1 && Math.abs(p.ny) < 1;
@@ -1167,8 +1288,9 @@ function newVoyage() {
   fadeThen(() => {
     toPort('shallows');
     const ch = R.STORY[0];
-    dialog({ over: 'SALTMARSH, 1715', title: 'A boat and a debt', text: 'Your father was lost at sea last winter, when pirates under Captain Silas Rook burned his first boat. He left you the Kestrel: a tanbark-sailed fishing smack, two swivel guns, and a harbour bill.' });
-    dialog({ over: 'CHAPTER 1', title: ch.title, who: ch.who, text: ch.text, extra: [ch.goal, 'Tap SET SAIL, find a shoal, cast your net. Sell your catch here at the Market.'] });
+    dialog({ over: 'SALTMARSH, 1715 \u00b7 CHAPTER 1', title: ch.title, who: ch.who,
+      text: 'Rook\u2019s pirates sank your father\u2019s boat last winter. He left you the Kestrel, two swivel guns and 200 doubloons of harbour dues. Go and fish. Sell the catch here and pay me.',
+      extra: [ch.goal], buttons: [{ label: 'SET SAIL', primary: true, fn: () => setSail('shallows') }] });
   });
 }
 function continueVoyage() { fadeThen(() => toPort(save.port)); }
@@ -1203,12 +1325,13 @@ function setSail(r) {
     clearSea(); if (player) removeShip(player);
     player = new Ship('player', R.DOCK_AT.x + 4, R.DOCK_AT.z + 22, 0); player.trim = 0.6;
     state.mode = 'sea'; state.seaT = 0; bossState = null; legendDone = false; lagHp = 100; lastAct = undefined;
-    const G = R.REGIONS[r]; pirateT = G.firstPirate;
+    shown.clear(); goldShown = null; holdShown = null; capCache = 0;
+    const G = R.REGIONS[r]; pirateT = G.firstPirate + (save.stats.fish < 4 ? 120 : 0);   // a new captain gets time to learn the nets
     for (let i = 0; i < G.shoals; i++) spawnShoal();
     const leg = R.legendOf(r);
     if (Math.random() < (save.log[leg] ? 0.3 : 0.5) && save.stats.voyages > 1) spawnShoal(true);
     // Make sure the first shoal of a new captain is a short sail from the harbour.
-    if (save.stats.fish === 0) { const s = shoals[0]; s.x = 40; s.z = -70; s.g.position.set(40, 0, -70); }
+    if (save.stats.fish === 0) { const s = shoals[0]; s.x = 28; s.z = -92; s.g.position.set(28, 0, -92); }
     hudOn(true); fitCamera(); snapCamera();
     banner(G.name.toUpperCase(), voyage ? `A fair wind out of ${G.port}` : `Out of ${G.port}. ${R.STORY[save.chapter] ? R.STORY[save.chapter].goal : 'Good fishing.'}`, 3);
     tips.show('steer', 3.5);
@@ -1300,8 +1423,8 @@ function frame(now) {
   let dt = realDt;
   if (state.slowT > 0) { state.slowT -= realDt; dt *= 0.35; }
   simulate(dt, realDt);
-  oceanUniforms.uTime.value = state.t;
-  sky.position.copy(camera.position);
+  oceanUniforms.uTime.value = state.t; wakeMat.uniforms.uT.value = state.t;
+  sky.position.copy(camera.position); clouds.position.set(camera.position.x, 0, camera.position.z);
   updateCamera(dt, realDt);
   oceanUniforms.uCam.value.copy(camera.position);
   renderer.render(scene, camera);

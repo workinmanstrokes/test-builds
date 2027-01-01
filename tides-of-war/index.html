@@ -48,7 +48,6 @@
   #hpFill.low { background:linear-gradient(90deg,#d8433b,var(--ember)); }
   #sailFill { background:linear-gradient(90deg,var(--brass2),var(--brass)); }
   #status { top:var(--st); left:var(--sl); width:168px; }
-  #status .bar:last-child { margin-bottom:2px; }
 
   #compass { top:var(--st); left:50%; transform:translateX(-50%); padding:5px 10px 6px; text-align:center; width:128px; }
   #compass canvas { width:64px; height:64px; display:block; margin:0 auto; }
@@ -57,11 +56,6 @@
   #kn { font-size:11px; color:var(--mist); font-variant-numeric:tabular-nums; }
 
   #objective { top:var(--st); right:calc(var(--sr) + 54px); text-align:right; min-width:112px; }
-  #waveNo { font-family:var(--serif); color:var(--brass); font-weight:700; font-size:16px; letter-spacing:.08em; }
-  #remain { font-size:12px; }
-  #score { font-size:12px; color:var(--mist); font-variant-numeric:tabular-nums; }
-  #chain { font-size:11px; color:var(--ember); font-weight:700; letter-spacing:.08em; display:none; }
-  #chain.on { display:block; animation:bannerIn .3s cubic-bezier(.34,1.56,.64,1); }
   #pauseBtn { position:absolute; top:var(--st); right:var(--sr); width:46px; height:46px; pointer-events:auto; border-radius:12px;
     background:var(--panel); border:1px solid var(--edge); display:grid; place-items:center; cursor:pointer; }
   #pauseBtn svg { width:18px; height:18px; fill:var(--parch); }
@@ -125,11 +119,6 @@
   @keyframes bannerOut { from { opacity:1; } to { opacity:0; transform:translateY(-10px); } }
   #banner b { display:block; font-family:var(--serif); font-size:clamp(26px,5.5vw,46px); letter-spacing:.12em; color:var(--brass); font-weight:700; }
   #banner span { font-size:14px; color:var(--parch); letter-spacing:.04em; }
-  #next { position:absolute; top:calc(max(26%, calc(var(--st) + 110px)) + 84px); left:50%; transform:translateX(-50%); display:none; pointer-events:auto; cursor:pointer;
-    background:var(--panel); border:1px solid rgba(232,195,122,.6); border-radius:999px; padding:0 20px; min-height:44px; white-space:nowrap;
-    font-weight:600; letter-spacing:.04em; }
-  #next.show { display:block; }
-  #next small { color:var(--brass); margin-left:8px; font-size:11px; letter-spacing:.12em; }
   #toast { position:absolute; left:50%; bottom:calc(var(--sb) + 96px); transform:translate(-50%,10px); max-width:min(420px,70vw); text-align:center;
     background:var(--panel); border:1px solid var(--edge); border-radius:12px; padding:8px 14px; font-size:13px; opacity:0; transition:opacity .3s, transform .3s; }
   #toast.on { opacity:1; transform:translate(-50%,0); }
@@ -182,12 +171,6 @@
     background:rgba(255,255,255,.04); border:1px solid rgba(232,195,122,.16); cursor:pointer; font-weight:600; }
   .opt i { font-style:normal; font-size:12px; letter-spacing:.1em; color:var(--mist); }
   .opt[aria-pressed="true"] i { color:var(--jade); }
-  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:12px 0 6px; }
-  .stats div { background:rgba(255,255,255,.04); border:1px solid rgba(232,195,122,.16); border-radius:12px; padding:8px 4px; }
-  .stats b { display:block; font-family:var(--serif); font-size:22px; color:var(--parch); font-variant-numeric:tabular-nums; }
-  .stats small { font-size:9.5px; letter-spacing:.14em; color:var(--mist); }
-  #endNote { color:var(--brass); font-size:13px; margin:6px 0 14px; min-height:18px; }
-  #endTitle.record { color:var(--brass); }
 
   #fade { position:fixed; inset:0; background:var(--ink); pointer-events:none; opacity:1; transition:opacity .45s; z-index:20;
     display:grid; place-items:center; text-align:center; padding:24px; }
@@ -203,21 +186,21 @@
     #compass { width:112px; padding:4px 8px 5px; } #compass canvas { width:54px; height:54px; }
     .panel { padding:6px 10px; } #status { width:150px; }
     .sailbtn { height:38px; bottom:calc(var(--sb) + var(--btn) + 10px); }
-    #banner { top:calc(var(--st) + 96px); } #next { top:calc(var(--st) + 172px); }
+    #banner { top:calc(var(--st) + 96px); }
     #title { gap:7px; padding-bottom:calc(var(--sb) + 10px); } h1 { font-size:clamp(36px,8vh,64px); }
-    .card { padding:14px 16px; } .how { margin:8px 0 10px; gap:7px; } .stats { margin:8px 0 4px; }
+    .card { padding:14px 16px; } .how { margin:8px 0 10px; gap:7px; }
   }
   @media (max-width:560px) {
     :root { --btn:70px; --fire:80px; }
     #status { width:124px; } #compass { width:96px; } #compass canvas { width:52px; height:52px; } #pos { font-size:9px; letter-spacing:.08em; }
     #objective { top:calc(var(--st) + 54px); right:var(--sr); min-width:0; }
     #minimap { top:calc(var(--st) + 154px); } #minimap canvas { width:82px; height:82px; }
-    .how { grid-template-columns:1fr; } .stats { grid-template-columns:repeat(2,1fr); }
+    .how { grid-template-columns:1fr; }
     #toast { bottom:calc(var(--sb) + var(--btn) + 64px); max-width:86vw; }
-    #banner { top:34%; } #next { top:calc(34% + 84px); }
+    #banner { top:34%; }
   }
   @media (max-width:380px) { #status { width:112px; padding:6px 9px; } #compass { width:84px; } }
-  @media (prefers-reduced-motion:reduce) { .prompt, .fire.bear, #turn svg { animation:none; } #banner.show { animation-duration:.01s; } }
+  @media (prefers-reduced-motion:reduce) { .prompt, .fire.bear, #turn svg, #act[data-kind="go"], .fishing #act.down svg, #fishUI.danger .prog, .pbody.in > *, .pulse, #fishUI.bite #fishName, #fishZone.slip { animation:none !important; } #banner.show, #act.show { animation-duration:.01s; } #catch { transition:opacity .2s; } }
 
   /* ------------------------------------------------------------------ the fishing RPG */
   .coin { width:1em; height:1em; vertical-align:-.15em; fill:var(--brass); }
@@ -257,11 +240,23 @@
   #fishUI.on { opacity:1; transform:translate(-50%,0); }
   #fishName { font-family:var(--serif); color:var(--brass); font-weight:700; letter-spacing:.06em; font-size:14px; text-align:center; margin-bottom:6px; }
   .track { position:relative; height:30px; border-radius:15px; background:linear-gradient(180deg,rgba(8,40,60,.95),rgba(4,24,38,.95)); border:1px solid rgba(143,227,255,.3); overflow:hidden; }
-  #fishZone { position:absolute; top:2px; bottom:2px; border-radius:13px; background:rgba(232,195,122,.22); border:2px solid rgba(232,195,122,.75); transition:background .12s, border-color .12s; }
+  #fishZone { position:absolute; left:0; top:2px; bottom:2px; border-radius:13px; will-change:transform; background:rgba(232,195,122,.22); border:2px solid rgba(232,195,122,.75); transition:background .12s, border-color .12s; }
   #fishZone.in { background:rgba(127,224,168,.3); border-color:var(--jade); }
-  #fishIcon { position:absolute; top:50%; width:30px; height:16px; margin-left:-15px; transform:translateY(-50%); fill:#e7f4ff; filter:drop-shadow(0 0 4px rgba(143,227,255,.8)); }
+  #fishZone.slip { animation:slip .35s ease-out; }
+  @keyframes slip { 0% { border-color:var(--crimson); box-shadow:0 0 14px rgba(224,88,79,.8); } 100% { box-shadow:none; } }
+  #fishIcon { position:absolute; left:0; top:50%; width:30px; height:16px; margin-left:-15px; transform:translateY(-50%); will-change:transform; transition:filter .2s; fill:#e7f4ff; filter:drop-shadow(0 0 4px rgba(143,227,255,.8)); }
   .prog { height:6px; border-radius:3px; background:rgba(255,255,255,.08); margin-top:7px; overflow:hidden; }
-  #fishProg { height:100%; background:linear-gradient(90deg,#4fd08a,var(--jade)); width:30%; }
+  #fishProg { height:100%; width:100%; background:linear-gradient(90deg,#4fd08a,var(--jade)); transform-origin:0 50%; transform:scaleX(.36); transition:background .2s; }
+  #fishUI.near #fishProg { background:linear-gradient(90deg,var(--brass2),#fff1c4); }
+  #fishUI.danger .prog { animation:danger .6s ease-in-out infinite; } #fishUI.danger #fishProg { background:linear-gradient(90deg,#d8433b,var(--ember)); }
+  @keyframes danger { 50% { box-shadow:0 0 0 2px rgba(224,88,79,.55); } }
+  #fishUI.bite #fishName { animation:bite .45s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes bite { 0% { transform:scale(1.6); color:#fff; } 100% { transform:none; } }
+  .fishing #act.down svg { animation:reel .5s linear infinite; }
+  @keyframes reel { to { transform:rotate(360deg); } }
+  .pulse { animation:pulseUp .5s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes pulseUp { 30% { transform:scale(1.18); filter:brightness(1.5); } }
+  #goldRow { display:inline-block; transform-origin:left center; } .lab { transform-origin:left center; }
   #fishUI.wait .track, #fishUI.wait .prog { opacity:.25; }
   #fishUI.wait #fishName { animation:pulse 1.2s ease-in-out infinite; color:var(--parch); }
   /* a landed fish */
@@ -306,6 +301,10 @@
   .prail button.on { background:linear-gradient(90deg,rgba(232,195,122,.24),rgba(232,195,122,.06)); border-color:var(--brass); color:var(--parch); }
   .prail em { position:absolute; top:7px; left:25px; width:9px; height:9px; border-radius:50%; background:var(--ember); box-shadow:0 0 0 2px var(--ink); display:none; }
   .prail button.badge em { display:block; }
+  .pbody.in > * { animation:tabIn .26s cubic-bezier(.22,1,.36,1) both; }
+  .pbody.in > *:nth-child(2) { animation-delay:.04s; } .pbody.in > *:nth-child(3) { animation-delay:.08s; }
+  @keyframes tabIn { from { opacity:0; transform:translateY(8px); } }
+  button:focus-visible, .chart:focus-visible { outline:2px solid var(--brass); outline-offset:2px; }
   .pbody { overflow:auto; touch-action:pan-y; padding-right:2px; min-height:0; -webkit-overflow-scrolling:touch; }
   .pbody h4 { margin:0 0 8px; font-size:11px; letter-spacing:.18em; color:var(--mist); font-weight:700; text-transform:uppercase; }
   .pbody h4 small { letter-spacing:.04em; text-transform:none; color:var(--parch2); font-weight:500; margin-left:6px; }
@@ -427,7 +426,7 @@
     <div class="panel" id="fishUI"><div id="fishName">Fish on!</div>
       <div class="track"><div id="fishZone"></div><svg id="fishIcon" viewBox="0 0 48 24"><path d="M2 12c6-8 16-10 26-8 4 1 8 3 11 6l7-6v16l-7-6c-3 3-7 5-11 6C18 22 8 20 2 12z"/></svg></div>
       <div class="prog"><div id="fishProg"></div></div></div>
-    <div id="toast"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
     <div id="keys"><b>A / D</b> steer &nbsp;·&nbsp; <b>W / S</b> sails &nbsp;·&nbsp; <b>Space</b> cast, reel, tie up &nbsp;·&nbsp; <b>Q / E</b> guns &nbsp;·&nbsp; <b>P</b> pause</div>
     <button class="sailbtn" id="sDn" aria-label="Shorten sail"><svg viewBox="0 0 24 24"><path d="M12 19 4 9h16z"/></svg>SAIL</button>
     <button class="sailbtn" id="sUp" aria-label="Make more sail"><svg viewBox="0 0 24 24"><path d="M12 5 20 15H4z"/></svg>SAIL</button>
