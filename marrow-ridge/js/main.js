@@ -202,6 +202,7 @@
   }
   function frame(now) {
     g.requestAnimationFrame(frame); var dt = Math.min(0.1, (now - last) / 1000 || 0); last = now; tick(dt);
+    if (fpsBox) { fpsN++; fpsW = Math.max(fpsW, dt); if (now - fpsT > 1000) { fpsBox.textContent = Math.round(fpsN * 1000 / (now - fpsT)) + ' fps, worst ' + Math.round(fpsW * 1000) + ' ms'; fpsN = 0; fpsW = 0; fpsT = now; } }
   }
   /* The battle runs at 60 steps a second; a 120 Hz screen draws between steps instead of twice on the same one. */
   function mark() { [game.units, game.bullets, game.nades].forEach(function (L) { for (var i = 0; i < L.length; i++) { L[i].px = L[i].x; L[i].py = L[i].y; } }); }
@@ -276,5 +277,8 @@
       setTimeout(next, 70);
     })();
   })();
+  /* add #fps to the address to show the frame rate, for testing on phones */
+  var fpsBox = null, fpsN = 0, fpsW = 0, fpsT = 0;
+  if (/fps/.test(g.location.hash)) { fpsBox = document.createElement('div'); fpsBox.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 2px);z-index:99;font:700 12px system-ui,sans-serif;color:#ffe9a8;background:rgba(0,0,0,.6);padding:2px 6px;border-radius:4px;pointer-events:none'; document.body.appendChild(fpsBox); }
   applySettings(); show('title'); g.requestAnimationFrame(frame);
 })(typeof globalThis !== 'undefined' ? globalThis : this);
