@@ -59,12 +59,13 @@ function fit() {
   if (vw / vh > 0.66) w = Math.round(vh * 0.5); // on a wide screen keep a phone shaped column
   stage.style.width = w + 'px';
   stage.style.height = vh + 'px';
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(window.devicePixelRatio || 1, typeof dprCap === 'number' ? dprCap : 2);
   R.resize(w, vh, dpr);
   if (sim) sim.resize(R.W, R.H);
   if (demo) demo.resize(R.W, R.H);
 }
-window.addEventListener('resize', fit);
+let fitT = 0;
+window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fit, 120); });
 window.addEventListener('orientationchange', () => setTimeout(fit, 250));
 
 // ---------- screens ----------
@@ -515,9 +516,32 @@ tap('#againBtn', () => {
 tap('#resChartBtn', goChart);
 
 // ---------- loop ----------
+// If the phone can't keep up, draw at a lower resolution instead of stuttering.
+let perfT = 0, perfN = 0, perfSlow = 0, dprCap = 2;
+const fpsEl = new URLSearchParams(location.search).get('fps') === '1' ? document.body.appendChild(Object.assign(document.createElement('div'), { style: 'position:fixed;left:6px;bottom:6px;z-index:9;font:12px monospace;color:#ffd98a;background:#0008;padding:2px 6px;border-radius:6px;pointer-events:none' })) : null;
+function perf(rawDt) {
+  perfT += rawDt;
+  perfN++;
+  if (perfT >= 1) {
+    const fps = perfN / perfT;
+    if (fpsEl) fpsEl.textContent = `${fps.toFixed(0)} fps · ${Math.min(window.devicePixelRatio || 1, dprCap).toFixed(2)}x`;
+    if (fps < 45 && document.visibilityState === 'visible') perfSlow++;
+    else perfSlow = 0;
+    if (perfSlow >= 3 && dprCap > 1) {
+      dprCap = dprCap > 1.5 ? 1.5 : 1;
+      perfSlow = 0;
+      fit();
+    }
+    perfT = 0;
+    perfN = 0;
+  }
+}
+
 function frame(now) {
-  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  const raw = Math.max(0, (now - last) / 1000);
+  const dt = Math.min(0.05, raw);
   last = now;
+  if (raw < 0.5) perf(raw);
   if (introT > 0) {
     introT -= dt;
     if (introT <= 0) $('#intro').classList.remove('show');

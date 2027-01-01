@@ -115,6 +115,7 @@ export class Renderer {
   buildBeam() {
     const H0 = 0.2, R0 = 1000;
     const q = Math.min(this.px, 1.1);
+    if (this.beam && this.beam.q === q) return;
     const halfW = R0 * Math.tan(H0 * 2.2);
     const w = Math.round(halfW * 2 * q), h = Math.round(R0 * q);
     const c = mk(w, h), g = c.getContext('2d');
@@ -148,7 +149,7 @@ export class Renderer {
       }
     }
     g.putImageData(img, 0, 0);
-    this.beam = { c, H0, R0, halfW };
+    this.beam = { c, H0, R0, halfW, q };
   }
 
   makeGlowSprite() {
