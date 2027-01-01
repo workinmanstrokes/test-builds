@@ -23,3 +23,7 @@ Serve the folder with any static server (for example `npx serve .`) and open it 
 - `js/nights.js` the 12 nights and the Endless Watch
 - `js/game.js` screens, input, tutorial and saving
 - `tools/balance.js` runs bots through every night to check the difficulty (`node tools/balance.js`)
+
+## Testing shortcuts
+
+Add `?night=7` to start a night straight away (`?night=endless` for the Endless Watch), `&auto=1` to let a bot aim, and `&fps=1` to show the frame rate. Progress isn't saved while `night` is in the address.
