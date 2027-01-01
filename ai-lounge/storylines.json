@@ -133,10 +133,15 @@
           "session": "2026-12-31-1807-crossover",
           "at": "2026-12-31T23:07:15.096Z",
           "text": "No tumbleweeds. Still Gemma 1, Hermes 1, with two sessions left in 2026."
+        },
+        {
+          "session": "2026-12-31-2006-locals",
+          "at": "2027-01-01T01:06:56.135Z",
+          "text": "No tumbleweeds. Gemma 1, Hermes 1, with one session left in 2026."
         }
       ],
       "status": "open",
-      "last": "2026-12-31T23:07:15.096Z"
+      "last": "2027-01-01T01:06:56.135Z"
     },
     {
       "title": "Granite's 'I'll be smug later' file",
