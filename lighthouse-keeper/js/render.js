@@ -288,26 +288,27 @@ export class Renderer {
     g.stroke();
     g.restore();
     // breakwater: a curved wall of stones on the far right
-    const bw = (t) => [W - 6 - Math.sin(t * 1.5) * 16, H - 46 - t * 126];
+    const bw = (t) => [W - 4 - Math.sin(t * 1.6) * 20, H - 44 - t * 96];
     g.save();
     g.lineCap = 'round';
     g.lineJoin = 'round';
-    g.strokeStyle = '#242b37';
-    g.lineWidth = 17;
+    g.strokeStyle = '#1e2530';
+    g.lineWidth = 15;
     g.beginPath();
     for (let t = 0; t <= 1.001; t += 0.05) { const [x, y] = bw(t); t === 0 ? g.moveTo(x, y) : g.lineTo(x, y); }
     g.stroke();
     g.restore();
-    const stones = ['#3b4556', '#4a5466', '#333c4b', '#414b5c'];
-    for (let t = 0; t <= 1; t += 0.035) {
+    const stones = ['#2c3441', '#343d4c', '#283039', '#3a4353'];
+    for (let t = 0; t <= 1; t += 0.03) {
       const [x, y] = bw(t);
-      for (const off of [-4.5, 0.5, 5]) {
+      for (const off of [-4, 1, 5]) {
+        const sx = x + off + (rand() - 0.5) * 2.5, sy = y + (rand() - 0.5) * 3, r = 2.8 + rand() * 2.2;
         g.fillStyle = stones[(rand() * 4) | 0];
-        angularPath(g, x + off + (rand() - 0.5) * 2, y + (rand() - 0.5) * 3, 3.2 + rand() * 2.4, 2.6 + rand() * 1.8, 0.5, rand, 6, rand() * 3);
+        angularPath(g, sx, sy, r, r * 0.8, 0.5, rand, 6, rand() * 3);
         g.fill();
-        g.strokeStyle = 'rgba(10,14,22,0.5)';
-        g.lineWidth = 0.6;
-        g.stroke();
+        g.fillStyle = 'rgba(110,124,145,0.35)';
+        angularPath(g, sx - r * 0.3, sy - r * 0.35, r * 0.45, r * 0.3, 0.4, rand, 5, 0);
+        g.fill();
       }
     }
     this.breakwater = bw;
@@ -597,8 +598,8 @@ export class Renderer {
     g.globalCompositeOperation = 'lighter';
     for (const b of sim.boats) {
       if (b.state === 'homing' || b.state === 'docking') {
-        const r = b.T.len * 1.1 * (0.9 + 0.1 * Math.sin(now * 5 + b.id));
-        g.globalAlpha = 0.55 * b.fade;
+        const r = (b.T.len * 0.9 + 14) * (0.9 + 0.1 * Math.sin(now * 5 + b.id));
+        g.globalAlpha = 0.7 * b.fade;
         g.drawImage(this.glow, b.x - r, b.y - r, r * 2, r * 2);
       }
     }

@@ -2,10 +2,10 @@ import { clamp, lerp, rng, angDiff } from './util.js';
 
 // Boat kinds. lock = seconds of light needed, pts = score, oil = lamp oil returned on docking.
 export const TYPES = {
-  skiff: { len: 14, wid: 6, speed: 1.28, lock: 0.65, pts: 10, oil: 8, wander: 0.7, turn: 2.0 },
-  trawler: { len: 21, wid: 9, speed: 1.0, lock: 1.1, pts: 15, oil: 12, wander: 0.35, turn: 1.5 },
-  sail: { len: 18, wid: 8, speed: 1.06, lock: 1.0, pts: 20, oil: 11, wander: 1.25, turn: 1.7 },
-  ferry: { len: 34, wid: 12, speed: 0.72, lock: 2.0, pts: 40, oil: 22, wander: 0.15, turn: 1.0 },
+  skiff: { len: 18, wid: 8, speed: 1.28, lock: 0.65, pts: 10, oil: 8, wander: 0.7, turn: 2.0 },
+  trawler: { len: 27, wid: 11.5, speed: 1.0, lock: 1.1, pts: 15, oil: 12, wander: 0.35, turn: 1.5 },
+  sail: { len: 24, wid: 10, speed: 1.06, lock: 1.0, pts: 20, oil: 11, wander: 1.25, turn: 1.7 },
+  ferry: { len: 44, wid: 15, speed: 0.72, lock: 2.0, pts: 40, oil: 22, wander: 0.15, turn: 1.0 },
 };
 
 export const MAX_AIM = 1.36; // about 78 degrees either side of straight up

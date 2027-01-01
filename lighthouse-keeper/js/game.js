@@ -521,7 +521,7 @@ function frame(now) {
   if (mode === 'play' && sim) {
     if (keys.left) sim.nudge(-2.4 * dt);
     if (keys.right) sim.nudge(2.4 * dt);
-    sim.update(dt);
+    sim.update(dt, autoPlay);
     for (const e of sim.events) handle(e);
     sim.events.length = 0;
     tutorialChecks(dt);
@@ -553,6 +553,14 @@ function frame(now) {
 
 fit();
 refreshTitle();
+// testing shortcuts: ?night=5 starts that night, ?night=endless the Endless Watch, &auto=1 lets a bot aim
+const qs = new URLSearchParams(location.search);
+const autoPlay = qs.get('auto') === '1';
+if (qs.get('night')) {
+  const q = qs.get('night');
+  if (q === 'endless') startNight(0, true);
+  else startNight(clamp((parseInt(q, 10) || 1) - 1, 0, N - 1));
+}
 requestAnimationFrame((t) => { last = t; frame(t); });
 
 // ---------- offline install ----------
