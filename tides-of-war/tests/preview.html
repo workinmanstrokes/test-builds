@@ -25,7 +25,7 @@
     --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
     --sl:max(12px,env(safe-area-inset-left)); --sr:max(12px,env(safe-area-inset-right));
     --st:max(10px,env(safe-area-inset-top)); --sb:max(12px,env(safe-area-inset-bottom));
-    --btn:76px; --fire:86px;
+    --btn:76px; --fire:86px; --helm:118px;
   }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { margin:0; height:100%; overflow:hidden; background:var(--ink); color:var(--parch);
@@ -68,14 +68,36 @@
     backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); transition:transform .08s, background .12s, border-color .12s; touch-action:none; }
   .tbtn svg { width:46%; height:46%; fill:currentColor; }
   .tbtn.down { transform:scale(.92); background:rgba(232,195,122,.28); border-color:var(--brass); }
-  #tL, #tR { width:var(--btn); height:var(--btn); bottom:var(--sb); }
-  #tL { left:var(--sl); } #tR { left:calc(var(--sl) + var(--btn) + 12px); }
-  .sailbtn { position:absolute; pointer-events:auto; height:42px; width:var(--btn); border-radius:21px; bottom:calc(var(--sb) + var(--btn) + 12px);
-    background:rgba(11,22,32,.58); border:1.5px solid rgba(232,195,122,.3); font-size:11px; letter-spacing:.12em; font-weight:700;
-    display:flex; align-items:center; justify-content:center; gap:5px; color:var(--parch2); transition:transform .08s, background .12s; touch-action:none; }
-  .sailbtn svg { width:12px; height:12px; fill:currentColor; }
-  .sailbtn.down { transform:scale(.94); background:rgba(232,195,122,.25); color:var(--parch); }
-  #sDn { left:var(--sl); } #sUp { left:calc(var(--sl) + var(--btn) + 12px); }
+  /* helm: drag anywhere on the left half; the wheel follows the thumb and springs back */
+  #helmZone { position:absolute; left:0; bottom:0; width:44vw; height:64%; pointer-events:auto; touch-action:none; }
+  #helm { position:absolute; left:var(--sl); bottom:var(--sb); width:var(--helm); height:var(--helm); pointer-events:none; color:var(--brass);
+    filter:drop-shadow(0 3px 6px rgba(0,0,0,.55)); transition:transform .12s; }
+  #helm.down { transform:scale(1.06); }
+  #wheel { width:100%; height:100%; overflow:visible; will-change:transform; }
+  #wheel .spokes path { stroke:#8a5a2e; stroke-width:5; stroke-linecap:round; fill:none; }
+  #wheel .grips circle { fill:#a06a37; stroke:#5a3516; stroke-width:1.2; }
+  #wheel .rim { fill:none; stroke:#6e4522; stroke-width:9; }
+  #wheel .rim2 { fill:none; stroke:rgba(232,195,122,.55); stroke-width:1.4; }
+  #wheel .hub { fill:#c9a25a; stroke:#5a3516; stroke-width:2; }
+  #wheel .king { fill:var(--brass2); }
+  #helm.down #wheel .rim2 { stroke:var(--brass2); }
+  #helmArc { position:absolute; inset:-7px; border-radius:50%; --from:0deg; --sweep:0deg;
+    background:conic-gradient(from var(--from) at 50% 50%, rgba(255,211,140,.85) 0 var(--sweep), transparent 0);
+    -webkit-mask:radial-gradient(closest-side, transparent 88%, #000 89% 100%); mask:radial-gradient(closest-side, transparent 88%, #000 89% 100%); opacity:.9; }
+  /* sail lever: slide up for more canvas, with notches every quarter */
+  #sail { position:absolute; left:calc(var(--sl) + var(--helm) + 14px); bottom:var(--sb); width:46px; height:var(--helm); pointer-events:auto; touch-action:none;
+    display:flex; flex-direction:column; align-items:center; gap:5px; }
+  #sail .track { position:relative; flex:1; width:22px; border-radius:11px; background:rgba(11,22,32,.62); border:1.5px solid rgba(232,195,122,.38);
+    backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); overflow:visible; }
+  #sailLvl { position:absolute; left:2px; right:2px; bottom:2px; height:calc((100% - 4px) * var(--t,.7)); border-radius:8px;
+    background:linear-gradient(0deg,#a4553a,#e0a46a); }
+  #sail u { position:absolute; left:-5px; right:-5px; height:1.5px; background:rgba(232,195,122,.45); }
+  #sail u:nth-of-type(1) { bottom:25%; } #sail u:nth-of-type(2) { bottom:50%; } #sail u:nth-of-type(3) { bottom:75%; }
+  #sailKnob { position:absolute; left:50%; bottom:calc((100% - 4px) * var(--t,.7) + 2px); width:40px; height:22px; margin:0 0 -11px -20px; border-radius:11px;
+    background:linear-gradient(180deg,#f3d9a4,#c9a25a); border:1.5px solid #5a3516; box-shadow:0 2px 6px rgba(0,0,0,.5); transition:transform .1s; }
+  #sail.down #sailKnob { transform:scale(1.12); }
+  #sail span { font-size:10px; letter-spacing:.14em; font-weight:700; color:var(--parch2); text-shadow:0 1px 3px #000; }
+  .fishing #sail { opacity:.35; pointer-events:none; }
 
   .fire { width:var(--fire); height:var(--fire); bottom:var(--sb); --p:1; --c:var(--brass);
     background:radial-gradient(closest-side, rgba(11,22,32,.78) 80%, transparent 81%),
@@ -95,7 +117,7 @@
     text-shadow:0 1px 3px #000; white-space:nowrap; letter-spacing:.02em; }
   #keys b { color:var(--brass); font-weight:700; }
   @media (hover:none) { #keys { display:none; } }
-  @media (hover:hover) and (pointer:fine) { .tbtn:not(.fire), .sailbtn { display:none; } .fire { opacity:.9; } }
+  @media (hover:hover) and (pointer:fine) { #helm, #sail, #helmZone { display:none; } .fire { opacity:.9; } }
 
   /* world tags */
   #tags { position:absolute; inset:0; overflow:hidden; }
@@ -181,17 +203,16 @@
 
   /* compact phones */
   @media (max-height:420px) {
-    :root { --btn:68px; --fire:78px; }
+    :root { --btn:68px; --fire:78px; --helm:104px; }
     #minimap { top:calc(var(--st) + 92px); } #minimap canvas { width:88px; height:88px; }
     #compass { width:112px; padding:4px 8px 5px; } #compass canvas { width:54px; height:54px; }
     .panel { padding:6px 10px; } #status { width:150px; }
-    .sailbtn { height:38px; bottom:calc(var(--sb) + var(--btn) + 10px); }
     #banner { top:calc(var(--st) + 96px); }
     #title { gap:7px; padding-bottom:calc(var(--sb) + 10px); } h1 { font-size:clamp(36px,8vh,64px); }
     .card { padding:14px 16px; } .how { margin:8px 0 10px; gap:7px; }
   }
   @media (max-width:560px) {
-    :root { --btn:70px; --fire:80px; }
+    :root { --btn:70px; --fire:80px; --helm:108px; }
     #status { width:124px; } #compass { width:96px; } #compass canvas { width:52px; height:52px; } #pos { font-size:9px; letter-spacing:.08em; }
     #objective { top:calc(var(--st) + 54px); right:var(--sr); min-width:0; }
     #minimap { top:calc(var(--st) + 154px); } #minimap canvas { width:82px; height:82px; }
@@ -227,7 +248,7 @@
   #act[data-kind="busy"] svg { fill:var(--parch2); }
   #act[data-kind="go"] { animation:bannerIn .3s cubic-bezier(.34,1.56,.64,1), glow 1.6s ease-in-out infinite .3s; }
   @keyframes glow { 50% { box-shadow:0 0 30px 6px rgba(143,227,255,.5); } }
-  .fishing .fire, .fishing .sailbtn { display:none; }
+  .fishing .fire { display:none; }
   .fishing #act { width:calc(var(--fire) * 2 + 14px); height:calc(var(--fire) + 8px); bottom:var(--sb); justify-content:center; border-radius:calc(var(--fire) / 2 + 4px); font-size:17px; }
   .fishing #act svg { width:34px; height:34px; }
   .fishing #act[data-kind="reel"] { border-color:var(--jade); box-shadow:0 0 26px rgba(127,224,168,.45); }
@@ -427,11 +448,20 @@
       <div class="track"><div id="fishZone"></div><svg id="fishIcon" viewBox="0 0 48 24"><path d="M2 12c6-8 16-10 26-8 4 1 8 3 11 6l7-6v16l-7-6c-3 3-7 5-11 6C18 22 8 20 2 12z"/></svg></div>
       <div class="prog"><div id="fishProg"></div></div></div>
     <div id="toast" role="status" aria-live="polite"></div>
+    <div id="helmZone" aria-hidden="true"></div>
     <div id="keys"><b>A / D</b> steer &nbsp;·&nbsp; <b>W / S</b> sails &nbsp;·&nbsp; <b>Space</b> cast, reel, tie up &nbsp;·&nbsp; <b>Q / E</b> guns &nbsp;·&nbsp; <b>P</b> pause</div>
-    <button class="sailbtn" id="sDn" aria-label="Shorten sail"><svg viewBox="0 0 24 24"><path d="M12 19 4 9h16z"/></svg>SAIL</button>
-    <button class="sailbtn" id="sUp" aria-label="Make more sail"><svg viewBox="0 0 24 24"><path d="M12 5 20 15H4z"/></svg>SAIL</button>
-    <button class="tbtn" id="tL" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15.5 4 7 12l8.5 8 1.9-2L10.8 12l6.6-6z"/></svg></button>
-    <button class="tbtn" id="tR" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M8.5 4 17 12l-8.5 8-1.9-2 6.6-6-6.6-6z"/></svg></button>
+    <div id="helm" role="slider" aria-label="Helm" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+      <svg id="wheel" viewBox="-50 -50 100 100" aria-hidden="true">
+        <g class="spokes"><path d="M0-47V47M-47 0H47M-33.2-33.2 33.2 33.2M-33.2 33.2 33.2-33.2"/></g>
+        <g class="grips"><circle cx="0" cy="-46" r="4.2"/><circle cx="0" cy="46" r="4.2"/><circle cx="-46" cy="0" r="4.2"/><circle cx="46" cy="0" r="4.2"/>
+          <circle cx="-32.5" cy="-32.5" r="4.2"/><circle cx="32.5" cy="32.5" r="4.2"/><circle cx="-32.5" cy="32.5" r="4.2"/><circle cx="32.5" cy="-32.5" r="4.2"/></g>
+        <circle class="rim" r="33"/><circle class="rim2" r="33"/><circle class="hub" r="9"/><circle class="king" cx="0" cy="-33" r="3.4"/>
+      </svg>
+      <i id="helmArc"></i>
+    </div>
+    <div id="sail" role="slider" aria-label="Sail" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70">
+      <div class="track"><i id="sailLvl"></i><u></u><u></u><u></u><b id="sailKnob"></b></div><span>SAIL</span>
+    </div>
     <button class="tbtn fire ready" id="tQ" aria-label="Fire left broadside"><span class="cap"><svg viewBox="0 0 32 32"><path d="M3 16 11 9v4h8a5 5 0 0 1 0 10h-8v4z" opacity=".9"/><circle cx="25" cy="18" r="3.2"/></svg><small>LEFT</small></span></button>
     <button class="tbtn fire ready" id="tE" aria-label="Fire right broadside"><span class="cap"><svg viewBox="0 0 32 32"><path d="M29 16 21 9v4h-8a5 5 0 0 0 0 10h8v4z" opacity=".9"/><circle cx="7" cy="18" r="3.2"/></svg><small>RIGHT</small></span></button>
     <button id="act" data-kind="go"><svg viewBox="0 0 24 24"><path d="M3 12c3-4.5 7-6 11-6 3 0 5.5 1.3 7 3l2-2v10l-2-2c-1.5 1.7-4 3-7 3-4 0-8-1.5-11-6zm13-1.3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg><span id="actLab">CAST NET</span></button>
@@ -456,7 +486,7 @@
     <div class="card">
       <h2>HOW TO PLAY</h2>
       <div class="how">
-        <div><b>Find the fish</b>Gulls circling over rippling water mark a shoal. It shows on the map as a blue fish. Golden gulls mean a legend.</div>
+        <div><b>Sail and find fish</b>Drag anywhere on the left of the screen to turn the wheel, and slide the sail lever up for speed. Gulls over rippling water mark a shoal, a blue fish on the map.</div>
         <div><b>Cast and reel</b>Sail in slowly and tap Cast Net. When a fish bites, hold Reel to push the net right and let go to drift left. Keep the fish inside to land it.</div>
         <div><b>Sell and refit</b>Tie up at the pier (the anchor on the map) to sell your catch, take tavern contracts, and buy better hull, sails, hold, nets and guns.</div>
         <div><b>Pirates</b>Black sails hunt fishing boats. Your guns fire out of the sides: tap the glowing cannon. Lose a fight and you lose your catch, so run for the harbour guns if it goes badly.</div>
