@@ -50,10 +50,10 @@ const sky = (() => {
   const g = new THREE.SphereGeometry(900, 32, 16);
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color(0x2463a0) }, hor: { value: new THREE.Color(0xf0d7ae) }, fog: { value: FOG }, sun: { value: sun } },
+    uniforms: { top: { value: new THREE.Color(0x3a7dc2) }, hor: { value: new THREE.Color(0xf6e0bc) }, fog: { value: FOG }, sun: { value: sun } },
     vertexShader: 'varying vec3 v; void main(){ v=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);} ',
     fragmentShader: `varying vec3 v; uniform vec3 top,hor,fog,sun; void main(){
-      float y=v.y; vec3 c=mix(hor,top,smoothstep(0.0,0.55,y));
+      float y=v.y; vec3 c=mix(hor,top,pow(smoothstep(0.0,0.42,y),0.7));
       c=mix(fog,c,smoothstep(-0.04,0.06,y));
       float d=max(dot(normalize(v),normalize(sun)),0.0);
       c+=vec3(1.0,0.8,0.55)*pow(d,8.0)*0.22 + vec3(1.0,0.93,0.78)*pow(d,900.0)*2.5;
@@ -68,8 +68,8 @@ const uDir = WAVES.map((w) => new THREE.Vector4(w.dx, w.dz, w.amp, w.len));
 const oceanUniforms = {
   uTime: { value: 0 }, uDir: { value: uDir }, uSpeed: { value: WAVES.map((w) => w.speed) },
   uCam: { value: new THREE.Vector3() }, uSun: { value: sun },
-  uDeep: { value: new THREE.Color(0x082034) }, uShallow: { value: new THREE.Color(0x1d7285) },
-  uSky: { value: new THREE.Color(0xb9d2dc) }, uFog: { value: FOG },
+  uDeep: { value: new THREE.Color(0x0a2c46) }, uShallow: { value: new THREE.Color(0x24899c) },
+  uSky: { value: new THREE.Color(0xd3dcd2) }, uFog: { value: FOG },
   uFogNear: { value: FOG_NEAR }, uFogFar: { value: FOG_FAR },
 };
 const ocean = (() => {
@@ -80,24 +80,34 @@ const ocean = (() => {
     uniforms: oceanUniforms,
     vertexShader: `
       uniform float uTime; uniform vec4 uDir[4]; uniform float uSpeed[4]; uniform float uFogNear, uFogFar;
-      varying vec3 vN; varying float vH; varying vec3 vW; varying float vFog;
+      varying vec3 vW; varying float vFog;
       float H(vec2 p){ float y=0.0; for(int i=0;i<4;i++){ float k=6.2831853/uDir[i].w;
         float ph=k*(uDir[i].x*p.x+uDir[i].y*p.y)-uSpeed[i]*k*uTime; y+=uDir[i].z*cos(ph);} return y; }
-      void main(){ vec3 p=(modelMatrix*vec4(position,1.0)).xyz; float y=H(p.xz); p.y=y; vH=y;
-        float e=0.6; float hx=H(p.xz+vec2(e,0.0)), hz=H(p.xz+vec2(0.0,e));
-        vN=normalize(vec3(y-hx,e,y-hz)); vW=p;
+      void main(){ vec3 p=(modelMatrix*vec4(position,1.0)).xyz; p.y=H(p.xz); vW=p;
         vec4 mv=viewMatrix*vec4(p,1.0); vFog=smoothstep(uFogNear,uFogFar,-mv.z);
         gl_Position=projectionMatrix*mv; }`,
+    // Height, slope and foam are evaluated per pixel, so crests stay smooth however coarse the mesh.
     fragmentShader: `
+      uniform float uTime; uniform vec4 uDir[4]; uniform float uSpeed[4];
       uniform vec3 uCam,uSun,uDeep,uShallow,uSky,uFog;
-      varying vec3 vN; varying float vH; varying vec3 vW; varying float vFog;
-      void main(){ vec3 N=normalize(vN); vec3 V=normalize(uCam-vW);
-        float fres=pow(1.0-max(dot(N,V),0.0),3.0);
-        vec3 col=mix(uDeep,uShallow,clamp(vH*0.45+0.5,0.0,1.0));
-        col=mix(col,uSky,fres*0.6);
-        vec3 Lh=normalize(uSun+V); col+=vec3(1.0,0.86,0.62)*pow(max(dot(N,Lh),0.0),120.0)*1.1;
-        col*=0.62+0.48*max(dot(N,normalize(uSun)),0.0);
-        col=mix(col,vec3(0.93,0.97,1.0),smoothstep(0.55,0.95,vH)*0.65);
+      varying vec3 vW; varying float vFog;
+      void main(){
+        float y=0.0, gx=0.0, gz=0.0;
+        for(int i=0;i<4;i++){ float k=6.2831853/uDir[i].w; float ph=k*(uDir[i].x*vW.x+uDir[i].y*vW.z)-uSpeed[i]*k*uTime;
+          y+=uDir[i].z*cos(ph); float a=-uDir[i].z*k*sin(ph); gx+=a*uDir[i].x; gz+=a*uDir[i].y; }
+        float near=1.0-smoothstep(12.0,110.0,length(uCam-vW));
+        vec2 q=vW.xz; float t=uTime;
+        gx+=near*0.55*(0.05*cos(q.x*2.9+q.y*1.3-t*2.6)+0.035*cos(q.x*-1.7+q.y*4.1-t*3.4)+0.02*cos(q.x*6.3-q.y*2.2-t*4.4));
+        gz+=near*0.55*(0.05*cos(q.y*3.1-q.x*0.9-t*2.2)+0.035*cos(q.y*-2.3+q.x*3.7-t*3.0)+0.02*cos(q.y*5.9+q.x*2.6-t*4.8));
+        vec3 N=normalize(vec3(-gx,1.0,-gz)); vec3 V=normalize(uCam-vW); vec3 L=normalize(uSun);
+        float fres=pow(1.0-max(dot(N,V),0.0),4.0);
+        vec3 col=mix(uDeep,uShallow,clamp(y*0.42+0.45,0.0,1.0));
+        col*=0.72+0.4*max(dot(N,L),0.0);
+        col+=uShallow*0.35*pow(max(dot(-L,V),0.0)*clamp(y*0.6+0.5,0.0,1.0),2.0);        // light through the crests
+        col=mix(col,uSky,0.05+fres*0.55);
+        vec3 Hh=normalize(L+V); col+=vec3(1.0,0.86,0.6)*pow(max(dot(N,Hh),0.0),160.0)*1.4*(0.35+0.65*near);
+        float foam=smoothstep(0.85,1.25,y+0.25*sin(q.x*0.9+t)*sin(q.y*0.7-t*0.8));
+        col=mix(col,vec3(0.92,0.96,0.98),foam*0.45);
         col=mix(col,uFog,vFog); gl_FragColor=vec4(col,1.0); }`,
   });
   const mesh = new THREE.Mesh(geo, mat);
@@ -327,24 +337,38 @@ function puff(x, y, z, col, n, spd, grow, opts = {}) {
     const sp = new THREE.Sprite(mat);
     sp.position.set(x, y, z); sp.scale.setScalar(opts.size || 0.6);
     scene.add(sp);
-    puffs.push({ sp, life: 1, fade: opts.fade || 0.9, vel: { x: (Math.random() - 0.5) * spd + (opts.vx || 0), y: Math.random() * spd * 0.7 + (opts.rise ?? 0.3), z: (Math.random() - 0.5) * spd + (opts.vz || 0) }, grow });
+    puffs.push({ sp, life: 1, alpha: opts.alpha ?? 1, fade: opts.fade || 0.9, vel: { x: (Math.random() - 0.5) * spd + (opts.vx || 0), y: Math.random() * spd * 0.7 + (opts.rise ?? 0.3), z: (Math.random() - 0.5) * spd + (opts.vz || 0) }, grow });
   }
 }
 function stepPuffs(dt) {
   for (let i = puffs.length - 1; i >= 0; i--) {
     const p = puffs[i]; p.life -= dt * p.fade;
     p.sp.position.x += p.vel.x * dt; p.sp.position.y += p.vel.y * dt; p.sp.position.z += p.vel.z * dt;
-    p.sp.scale.addScalar(p.grow * dt); p.sp.material.opacity = Math.max(0, p.life);
+    p.sp.scale.addScalar(p.grow * dt); p.sp.material.opacity = Math.max(0, p.life) * p.alpha;
     if (p.life <= 0) { scene.remove(p.sp); p.sp.material.dispose(); puffs.splice(i, 1); }
   }
 }
 
 // Gun-arc wedges on the water either side of the player: brighten when a broadside would bear.
 const GUN_ARC = 0.45;
+const WEDGE_R = 62;
 function makeWedge(centre) {
-  const geo = new THREE.RingGeometry(7, 62, 28, 1, centre - GUN_ARC, GUN_ARC * 2);
+  const geo = new THREE.RingGeometry(6, WEDGE_R, 32, 4, centre - GUN_ARC - 0.02, GUN_ARC * 2 + 0.04);
   geo.rotateX(-Math.PI / 2);
-  const mat = new THREE.MeshBasicMaterial({ color: 0xe8c37a, transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { uColor: { value: new THREE.Color(0xe8c37a) }, uOpacity: { value: 0.2 }, uCentre: { value: centre }, uArc: { value: GUN_ARC }, uR: { value: WEDGE_R } },
+    vertexShader: 'varying vec2 vP; void main(){ vP=vec2(position.x,-position.z); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);} ',
+    fragmentShader: `varying vec2 vP; uniform vec3 uColor; uniform float uOpacity, uCentre, uArc, uR;
+      void main(){ float r=length(vP); float a=atan(vP.y,vP.x)-uCentre; a=atan(sin(a),cos(a));
+        float edge=uArc-abs(a); if(edge<0.0) discard;
+        float line=1.0-smoothstep(0.0,0.05,edge);
+        float rim=1.0-smoothstep(0.0,1.6,uR-r);
+        float ticks=(1.0-smoothstep(0.0,0.5,abs(r-uR*0.5)))*0.5;
+        float fill=0.3*(1.0-r/uR);
+        float fade=smoothstep(6.0,12.0,r);
+        gl_FragColor=vec4(uColor, uOpacity*fade*clamp(max(max(line,rim),ticks)+fill,0.0,1.0)); }`,
+  });
   const m = new THREE.Mesh(geo, mat); m.renderOrder = 2; return m;
 }
 const arcs = new THREE.Group();
@@ -402,8 +426,8 @@ function stepShip(s, rudder, trim, dt) {
   const sp = s.speed;
   if (sp > 1.6 && Math.random() < 0.25 + sp * 0.05) {
     const bx = Math.sin(s.heading), bz = Math.cos(s.heading);
-    puff(s.pos.x - bx * 3.4 * s.stats.scale, fp.y + 0.15, s.pos.z - bz * 3.4 * s.stats.scale, 0xeef6ff, 1, 0.5, 2.4, { rise: 0.05, fade: 0.55 });
-    if (Math.random() < 0.35) puff(s.pos.x + bx * 4.2 * s.stats.scale, fp.y + 0.2, s.pos.z + bz * 4.2 * s.stats.scale, 0xffffff, 1, 1.4, 1.6, { fade: 1.6 });
+    puff(s.pos.x - bx * 3.4 * s.stats.scale, fp.y + 0.15, s.pos.z - bz * 3.4 * s.stats.scale, 0xeef6ff, 1, 0.5, 1.8, { rise: 0.05, fade: 0.6, alpha: 0.45 });
+    if (Math.random() < 0.35) puff(s.pos.x + bx * 4.2 * s.stats.scale, fp.y + 0.2, s.pos.z + bz * 4.2 * s.stats.scale, 0xffffff, 1, 1.4, 1.4, { fade: 1.6, alpha: 0.7 });
   }
 }
 
@@ -613,10 +637,12 @@ function hud(dt) {
   if ((bearL || bearR) && waves.n === 1) tips.show('bear', 0);
   arcs.visible = true;
   arcs.position.set(player.pos.x, 1.45, player.pos.z); arcs.rotation.y = player.heading;
-  const pulse = 0.18 + 0.08 * Math.sin(state.t * 8);
-  wedge.stbd.material.opacity = bearL ? pulse : player.reloadStbd <= 0 ? 0.07 : 0.025;
-  wedge.port.material.opacity = bearR ? pulse : player.reloadPort <= 0 ? 0.07 : 0.025;
-  wedge.stbd.material.color.setHex(bearL ? 0xff8a3d : 0xe8c37a); wedge.port.material.color.setHex(bearR ? 0xff8a3d : 0xe8c37a);
+  const pulse = 0.75 + 0.25 * Math.sin(state.t * 8);
+  const wset = (w, bear, rl) => {
+    w.material.uniforms.uOpacity.value = bear ? pulse : rl <= 0 ? 0.3 : 0.1;
+    w.material.uniforms.uColor.value.setHex(bear ? 0xff8a3d : 0xe8c37a);
+  };
+  wset(wedge.stbd, bearL, player.reloadStbd); wset(wedge.port, bearR, player.reloadPort);
 
   // point of sail + speed
   const pos = pointOfSail(player.heading, state.wind.fromRad);
@@ -699,7 +725,7 @@ function fitCamera() {
   camera.aspect = a;
   // Keep at least ~78 degrees across so broadsides stay in view; portrait gets a taller view.
   const vf = 2 * Math.atan(Math.tan((78 * Math.PI) / 360) / a) * 180 / Math.PI;
-  camera.fov = clamp(vf, 50, 96);
+  camera.fov = clamp(vf, 50, 88);
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 }
@@ -708,15 +734,21 @@ function updateCamera(dt, realDt) {
   const portrait = innerHeight > innerWidth;
   if (state.mode === 'title') {
     state.menuA += realDt * 0.08;                                  // slow orbit, ~4.6 degrees a second
-    const r = 24, a = state.menuA + 2.3;
-    camera.position.set(player.pos.x + Math.sin(a) * r, 7.5, player.pos.z + Math.cos(a) * r);
-    camera.lookAt(player.pos.x + Math.sin(a + 1.9) * 6, 4.2, player.pos.z + Math.cos(a + 1.9) * 6);
+    const r = portrait ? 30 : 24, a = state.menuA + 2.3;
+    camera.position.set(player.pos.x + Math.sin(a) * r, portrait ? 10 : 7.5, player.pos.z + Math.cos(a) * r);
+    // Frame the ship on the right third in landscape (the title sits on the left), and in the
+    // upper half in portrait (the title sits at the bottom).
+    const dx = player.pos.x - camera.position.x, dz = player.pos.z - camera.position.z, d = Math.hypot(dx, dz);
+    const rx = -dz / d, rz = dx / d;                               // camera-right on the water plane
+    const side = portrait ? 0 : -7.5;
+    camLook.set(player.pos.x + rx * side - (portrait ? dx * 0.3 : 0), portrait ? 0.5 : 3.6, player.pos.z + rz * side - (portrait ? dz * 0.3 : 0));
+    camera.lookAt(camLook);
     return;
   }
-  const back = portrait ? 34 : 29, up = portrait ? 17 : 12.5;
+  const back = portrait ? 27 : 29, up = portrait ? 21 : 12.5, ahead = portrait ? 13 : 9;
   camTarget.set(player.pos.x - Math.sin(player.heading) * back, player.vis.group.position.y + up, player.pos.z - Math.cos(player.heading) * back);
   camera.position.lerp(camTarget, 1 - Math.pow(0.002, dt));
-  camLook.set(player.pos.x + Math.sin(player.heading) * 9, 2, player.pos.z + Math.cos(player.heading) * 9);
+  camLook.set(player.pos.x + Math.sin(player.heading) * ahead, 2, player.pos.z + Math.cos(player.heading) * ahead);
   camera.lookAt(camLook);
   if (state.shake > 0.01) {
     const s = state.shake * state.shake * 0.6;
@@ -840,4 +872,4 @@ bestLine();
 snapCamera();
 requestAnimationFrame(frame);
 requestAnimationFrame(() => { window.__booted = true; $('fade').classList.add('off'); });
-if (location.hash === '#qa') window.__tow = { simulate, keys, state, camera, startVoyage, togglePause, get player() { return player; }, get enemies() { return enemies; }, get waves() { return waves; }, get score() { return score; }, get balls() { return projectiles; }, scene, sfx };
+if (location.hash === '#qa') window.__tow = { simulate, keys, state, camera, renderer, fire, startVoyage, togglePause, get player() { return player; }, get enemies() { return enemies; }, get waves() { return waves; }, get score() { return score; }, get balls() { return projectiles; }, scene, sfx };

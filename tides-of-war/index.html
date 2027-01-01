@@ -163,6 +163,11 @@
   #turn svg { width:16px; height:16px; fill:currentColor; animation:spin 2.4s ease-in-out infinite; }
   @keyframes spin { 0%,30% { transform:rotate(0); } 60%,100% { transform:rotate(-90deg); } }
   @media (orientation:portrait) and (hover:none) { #turn { display:flex; } }
+  @media (orientation:landscape) {
+    #title { align-items:flex-start; text-align:left; justify-content:center; padding-left:calc(var(--sl) + 24px);
+      background:linear-gradient(90deg, rgba(11,22,32,.82) 0%, rgba(11,22,32,.55) 38%, rgba(11,22,32,0) 62%); }
+    #title .row { justify-content:flex-start; } #title .tag { max-width:min(380px,48vw); }
+  }
 
   .card { background:rgba(11,22,32,.86); border:1px solid var(--edge); border-radius:18px; padding:18px 20px; width:min(460px,92vw);
     max-height:calc(100dvh - 40px); overflow:auto; touch-action:pan-y; box-shadow:0 20px 60px rgba(0,0,0,.5); }
@@ -303,7 +308,8 @@
     // If the game can't start (no 3D graphics, a file failed to load), say so instead of a blank screen.
     window.bootFail = function (msg) {
       var f = document.getElementById('fade'), m = document.getElementById('bootMsg');
-      if (!f || window.__booted) return;
+      if (!f || window.__booted || window.__failed) return;
+      window.__failed = true;
       f.classList.remove('off'); m.className = 'err';
       m.innerHTML = '<b>The fleet can\u2019t sail</b>' + (msg || 'Something went wrong while loading.') + '<br><br>Try reloading the page.';
     };

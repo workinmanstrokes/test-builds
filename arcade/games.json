@@ -1,7 +1,23 @@
 {
  "generated": "2027-01-01",
- "count": 63,
+ "count": 64,
  "games": [
+  {
+   "id": "tides-of-war",
+   "title": "Tides of War",
+   "kind": "game",
+   "genre": "3D Naval Combat",
+   "desc": "Age-of-sail naval battles on a living 3D ocean. Catch the wind, line up broadsides with glowing gun arcs, chain sinkings for bounty, grab timber crates and hold the line against endless enemy fleets. Landscape, works offline.",
+   "icon": "../tides-of-war/icons/icon-192.png",
+   "art": null,
+   "artPos": null,
+   "play": "../tides-of-war/",
+   "apk": null,
+   "repo": null,
+   "added": "2027-01-01",
+   "updated": "2027-01-01",
+   "isNew": true
+  },
   {
    "id": "solaris-drift",
    "title": "Solaris Drift",
