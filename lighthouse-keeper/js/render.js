@@ -30,6 +30,18 @@ function blobPath(g, cx, cy, rx, ry, jag, rand, n = 12, rot = 0) {
   g.closePath();
 }
 
+function angularPath(g, cx, cy, rx, ry, jag, rand, n = 7, rot = 0) {
+  g.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = rot + (i / n) * Math.PI * 2 + (rand() - 0.5) * 0.4;
+    const k = 1 + (rand() - 0.5) * jag;
+    const x = cx + Math.cos(a) * rx * k, y = cy + Math.sin(a) * ry * k;
+    if (i === 0) g.moveTo(x, y);
+    else g.lineTo(x, y);
+  }
+  g.closePath();
+}
+
 // Fill a shape a few times with small offsets and a darker wet edge, like a watercolor wash.
 function wash(g, draw, color, rand, alpha = 0.9, edge = 0.22) {
   g.save();
@@ -87,6 +99,7 @@ export class Renderer {
     this.H = cssH / this.s;
     this.px = this.s * dpr; // device pixels per world unit
     this.buildStatic();
+    this.buildBeam();
     this.rockKey = null;
     this.initAmbient();
   }
@@ -96,6 +109,46 @@ export class Renderer {
     const g = c.getContext('2d');
     g.setTransform(this.px, 0, 0, this.px, 0, 0);
     return [c, g];
+  }
+
+  // A soft cone of light pointing up from its apex at the bottom centre, drawn once per size.
+  buildBeam() {
+    const H0 = 0.2, R0 = 1000;
+    const q = Math.min(this.px, 1.1);
+    const halfW = R0 * Math.tan(H0 * 2.2);
+    const w = Math.round(halfW * 2 * q), h = Math.round(R0 * q);
+    const c = mk(w, h), g = c.getContext('2d');
+    const img = g.createImageData(w, h);
+    const d = img.data;
+    const rand = rng(5);
+    const streak = [];
+    for (let i = 0; i < 64; i++) streak.push(rand());
+    for (let y = 0; y < h; y++) {
+      const dy = (h - y) / q;
+      for (let x = 0; x < w; x++) {
+        const dx = (x - w / 2) / q;
+        const dist = Math.hypot(dx, dy);
+        if (dist > R0) continue;
+        const th = Math.atan2(dx, dy) / H0; // 1.0 at the beam edge
+        const core = Math.exp(-Math.pow(Math.abs(th) / 0.95, 3.2));
+        const halo = Math.exp(-th * th / 3.2) * 0.22;
+        let ang = core + halo;
+        if (ang < 0.004) continue;
+        const si = (th * 14 + 32) | 0;
+        const st = streak[((si % 64) + 64) % 64];
+        ang *= 0.9 + 0.2 * st;
+        const k = dist / R0;
+        const rad = Math.pow(1 - k, 1.4) * (0.55 + 0.45 * Math.exp(-k * 7));
+        const a = Math.min(1, ang * rad * (0.96 + rand() * 0.08));
+        const i4 = (y * w + x) * 4;
+        d[i4] = 255;
+        d[i4 + 1] = 208 + 30 * rad;
+        d[i4 + 2] = 120 + 60 * rad;
+        d[i4 + 3] = a * 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    this.beam = { c, H0, R0, halfW };
   }
 
   makeGlowSprite() {
@@ -194,9 +247,9 @@ export class Renderer {
     const lampY = H - 150, cx = W / 2;
     // harbor basin, lighter calm water on the right
     g.save();
-    g.globalAlpha = 0.35;
+    g.globalAlpha = 0.18;
     g.fillStyle = '#2a6688';
-    blobPath(g, W - 50, H - 70, 70, 60, 0.3, rand, 12);
+    blobPath(g, W - 50, H - 70, 60, 50, 0.3, rand, 12);
     g.fill();
     g.restore();
 
@@ -234,12 +287,31 @@ export class Renderer {
     }
     g.stroke();
     g.restore();
-    // breakwater on the far right
-    for (let i = 0; i < 11; i++) {
-      const t = i / 10;
-      const x = W - 10 - Math.sin(t * 1.4) * 14, y = H - 52 - t * 118;
-      wash(g, () => blobPath(g, x, y, 9 + rand() * 4, 7 + rand() * 3, 0.4, rand, 8), i % 2 ? '#3b4556' : '#465163', rand, 1, 0.35);
+    // breakwater: a curved wall of stones on the far right
+    const bw = (t) => [W - 6 - Math.sin(t * 1.5) * 16, H - 46 - t * 126];
+    g.save();
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.strokeStyle = '#242b37';
+    g.lineWidth = 17;
+    g.beginPath();
+    for (let t = 0; t <= 1.001; t += 0.05) { const [x, y] = bw(t); t === 0 ? g.moveTo(x, y) : g.lineTo(x, y); }
+    g.stroke();
+    g.restore();
+    const stones = ['#3b4556', '#4a5466', '#333c4b', '#414b5c'];
+    for (let t = 0; t <= 1; t += 0.035) {
+      const [x, y] = bw(t);
+      for (const off of [-4.5, 0.5, 5]) {
+        g.fillStyle = stones[(rand() * 4) | 0];
+        angularPath(g, x + off + (rand() - 0.5) * 2, y + (rand() - 0.5) * 3, 3.2 + rand() * 2.4, 2.6 + rand() * 1.8, 0.5, rand, 6, rand() * 3);
+        g.fill();
+        g.strokeStyle = 'rgba(10,14,22,0.5)';
+        g.lineWidth = 0.6;
+        g.stroke();
+      }
     }
+    this.breakwater = bw;
+
     // pier
     const px = W - 58;
     g.save();
@@ -368,20 +440,35 @@ export class Renderer {
     const [c, g] = this.layer();
     for (const r of sim.rocks) {
       const rand = rng(r.seed);
-      // dark water shadow around the rock
       g.save();
-      g.globalAlpha = 0.35;
-      g.fillStyle = '#071425';
-      blobPath(g, r.x + 2, r.y + 4, r.r * 1.5, r.r * 1.1, 0.3, rand, 10);
+      g.globalAlpha = 0.4;
+      g.fillStyle = '#061222';
+      blobPath(g, r.x + 3, r.y + 5, r.r * 1.35, r.r * 0.95, 0.35, rand, 10);
       g.fill();
       g.restore();
-      wash(g, () => blobPath(g, r.x, r.y, r.r, r.r * 0.78, 0.45, rand, 10), '#2e3646', rand, 1, 0.4);
-      wash(g, () => blobPath(g, r.x - r.r * 0.25, r.y - r.r * 0.25, r.r * 0.55, r.r * 0.4, 0.4, rand, 8), '#4a5568', rand, 0.9, 0.2);
-      g.globalAlpha = 0.5;
-      g.fillStyle = '#566377';
-      blobPath(g, r.x - r.r * 0.35, r.y - r.r * 0.35, r.r * 0.22, r.r * 0.15, 0.3, rand, 6);
-      g.fill();
-      g.globalAlpha = 1;
+      const chunks = [[0, 0, 1], [(rand() - 0.5) * r.r * 1.3, r.r * (0.15 + rand() * 0.3), 0.5 + rand() * 0.2], [(rand() - 0.5) * r.r * 1.1, -r.r * 0.3, 0.35 + rand() * 0.15]];
+      for (const [ox, oy, k] of chunks) {
+        const cx = r.x + ox, cy = r.y + oy, rr = r.r * k, rot = rand() * 3;
+        const seedA = rand() * 1e6;
+        const shape = () => angularPath(g, cx, cy, rr, rr * 0.78, 0.45, rng(seedA), 7, rot);
+        g.fillStyle = '#262e3b';
+        shape();
+        g.fill();
+        g.save();
+        shape();
+        g.clip();
+        g.fillStyle = '#434e61';
+        angularPath(g, cx - rr * 0.35, cy - rr * 0.4, rr * 0.85, rr * 0.6, 0.5, rand, 6, rot);
+        g.fill();
+        g.fillStyle = 'rgba(120,136,158,0.55)';
+        angularPath(g, cx - rr * 0.45, cy - rr * 0.55, rr * 0.38, rr * 0.22, 0.4, rand, 5, rot);
+        g.fill();
+        g.restore();
+        g.strokeStyle = 'rgba(6,10,18,0.55)';
+        g.lineWidth = 0.9;
+        shape();
+        g.stroke();
+      }
     }
     this.rocksLayer = c;
     this.rockKey = sim.id + ':' + this.c.width + 'x' + this.c.height;
@@ -467,14 +554,31 @@ export class Renderer {
 
     // rocks and their foam
     g.drawImage(this.rocksLayer, 0, 0, W, H);
+    g.lineCap = 'round';
     for (let i = 0; i < sim.rocks.length; i++) {
       const r = sim.rocks[i];
-      const p = 0.5 + 0.5 * Math.sin(now * 1.6 + i * 2);
-      g.strokeStyle = `rgba(225,238,250,${(0.14 + 0.16 * p + storm * 0.1).toFixed(3)})`;
-      g.lineWidth = 1.2;
-      g.beginPath();
-      g.ellipse(r.x, r.y + 1, r.r * (1.12 + p * 0.12), r.r * (0.9 + p * 0.1), 0, 0.2, Math.PI * 2 - 0.4);
-      g.stroke();
+      for (let k = 0; k < 6; k++) {
+        const p = 0.5 + 0.5 * Math.sin(now * 1.4 + i * 2 + k * 1.7);
+        const a0 = k * 1.05 + now * 0.08 + i;
+        const rad = r.r * (1.18 + p * 0.22);
+        g.strokeStyle = `rgba(225,238,250,${(0.1 + 0.22 * p + storm * 0.12).toFixed(3)})`;
+        g.lineWidth = 0.8 + p * 0.8;
+        g.beginPath();
+        g.ellipse(r.x, r.y + 2, rad, rad * 0.78, 0, a0, a0 + 0.45 + p * 0.3);
+        g.stroke();
+      }
+    }
+    // foam along the breakwater
+    if (this.breakwater) {
+      for (let k = 0; k < 9; k++) {
+        const t = k / 8, [x, y] = this.breakwater(t);
+        const p = 0.5 + 0.5 * Math.sin(now * 1.3 + k * 1.9);
+        g.strokeStyle = `rgba(225,238,250,${(0.08 + 0.2 * p + storm * 0.12).toFixed(3)})`;
+        g.lineWidth = 1;
+        g.beginPath();
+        g.arc(x - 9 - p * 3, y, 5 + p * 3, Math.PI * 0.6, Math.PI * 1.4);
+        g.stroke();
+      }
     }
 
     // wakes
@@ -750,20 +854,15 @@ export class Renderer {
     if (sim.lampOut) I *= Math.max(0, 1 - (sim._dark || 0) * 2);
     g.save();
     g.globalCompositeOperation = 'lighter';
-    const layers = [[1.0, 0.09], [0.72, 0.09], [0.46, 0.1], [0.22, 0.12]];
-    for (const [w, a] of layers) {
-      const gr = g.createRadialGradient(L.x, L.y, 4, L.x, L.y, reach);
-      gr.addColorStop(0, `rgba(255,232,160,${(a * 2.2 * I).toFixed(3)})`);
-      gr.addColorStop(0.35, `rgba(255,220,140,${(a * 1.3 * I).toFixed(3)})`);
-      gr.addColorStop(0.62, `rgba(255,205,120,${(a * 0.7 * I).toFixed(3)})`);
-      gr.addColorStop(1, 'rgba(255,200,110,0)');
-      g.fillStyle = gr;
-      g.beginPath();
-      g.moveTo(L.x, L.y);
-      g.arc(L.x, L.y, reach, dir - half * w, dir + half * w);
-      g.closePath();
-      g.fill();
-    }
+    const B = this.beam;
+    g.translate(L.x, L.y);
+    g.rotate(sim.beamA);
+    g.scale(Math.tan(half) / Math.tan(B.H0), reach / B.R0);
+    g.globalAlpha = clamp(0.62 * I, 0, 1);
+    g.drawImage(B.c, -B.halfW, -B.R0, B.halfW * 2, B.R0);
+    g.restore();
+    g.save();
+    g.globalCompositeOperation = 'lighter';
     // mark where the light can still guide a boat
     const lr = sim.lockRange;
     g.strokeStyle = `rgba(255,225,150,${(0.12 * I).toFixed(3)})`;
