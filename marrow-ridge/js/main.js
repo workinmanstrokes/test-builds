@@ -151,7 +151,7 @@
     $('r-next').onclick = function () { snd.play('tap'); if (!win) retry(); else if (lastM) show('epilogue'); else { sel = Math.min(game.mid + 1, MR.MISSIONS.length - 1); show('brief'); } };
   }
   function toast(s) { var v = /: "/.test(s); toasts.push({ s: s, v: v }); if (toasts.length > 6) toasts.shift(); pump(); }
-  function pump() { var box = $('toasts'); if (box.children.length >= (toasts.length && toasts[0].v ? 1 : 2) || !toasts.length) return; var q = toasts.shift(), p = el('p', q.v ? 'voice' : '', q.s); box.appendChild(p); setTimeout(function () { p.remove(); pump(); }, q.v ? 2200 + q.s.length * 38 : 1500 + q.s.length * 26); }
+  function pump() { var box = $('toasts'); if (box.children.length >= (toasts.length && toasts[0].v ? 1 : 2) || !toasts.length) return; var q = toasts.shift(), p = el('p', q.v ? 'voice' : '', q.v ? '' : q.s); if (q.v) { var at = q.s.indexOf(': "'); p.appendChild(el('b', '', q.s.slice(0, at))); p.appendChild(document.createTextNode(q.s.slice(at + 2))); } box.appendChild(p); setTimeout(function () { p.remove(); pump(); }, q.v ? 2200 + q.s.length * 38 : 1500 + q.s.length * 26); }
   function banner(a, b) { var n = $('banner'); n.children[0].textContent = a; n.children[1].textContent = b; n.hidden = false; bannerT = 2.6; }
   function buzz(n) { if (S.buzz && navigator.vibrate && !(navigator.userActivation && !navigator.userActivation.hasBeenActive)) { try { navigator.vibrate(n); } catch (e) { /* not allowed yet */ } } }
   function events() {
@@ -212,7 +212,7 @@
     try { fn(); } finally { for (i = 0; i < all.length; i++) { q = all[i]; q.x = q.sx0; q.y = q.sy0; delete q.sx0; delete q.sy0; } }
   }
   /* Lower the drawing resolution one notch if this phone keeps missing frames. */
-  var CAPS = [2.5, 2, 1.5, 1.1], capI = 0, slowN = 0, seenN = 0;
+  var CAPS = [2, 1.6, 1.3, 1.1], capI = 0, slowN = 0, seenN = 0;
   function watch(dt) {
     seenN++; if (dt > 1 / 45) slowN++; if (seenN < 150) return;
     if (slowN > 50 && capI < CAPS.length - 1) { capI++; ren.cap = CAPS[capI]; ren.resize($('app').clientWidth, $('app').clientHeight, g.devicePixelRatio || 1); }

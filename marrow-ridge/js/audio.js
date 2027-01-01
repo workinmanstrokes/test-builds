@@ -55,12 +55,12 @@
       case 'flare': this.burst(0.7, 'bandpass', 700, 2600, 0.25 * v, 2); break;
       case 'reload': this.burst(0.04, 'bandpass', 2400, 1800, 0.4 * v, 4); this.burst(0.05, 'bandpass', 1500, 1100, 0.4 * v, 4, 0.18); break;
       case 'loaded': this.burst(0.04, 'bandpass', 3000, 2100, 0.45 * v, 5); this.burst(0.05, 'bandpass', 1700, 1500, 0.45 * v, 5, 0.09); break;
-      case 'empty': this.burst(0.03, 'bandpass', 3300, 3000, 0.3 * v, 6); break;
+      case 'empty': this.burst(0.03, 'bandpass', 3300, 3000, 0.9 * v, 6); this.tone('square', 420, 380, 0.03, 0.03 * v); break;
       case 'puff': this.burst(0.09, 'lowpass', 900, 220, 0.18 * v); break;
       case 'hit': this.burst(0.1, 'lowpass', 700, 180, 0.4 * v); break;
       case 'hurt': this.tone('sine', 130, 55, 0.18, 0.7 * v); this.burst(0.12, 'lowpass', 1000, 200, 0.4 * v); break;
       case 'stab': this.burst(0.12, 'bandpass', 900, 300, 0.6 * v, 1.5); break;
-      case 'step': this.burst(0.07, 'lowpass', 420, 160, 0.1 * v); break;
+      case 'step': this.burst(0.07, 'lowpass', 420, 160, 0.22 * v); break;
       case 'pick': this.tone('triangle', 520, 520, 0.09, 0.2 * v); this.tone('triangle', 780, 780, 0.14, 0.2 * v, 0.08); break;
       case 'done': this.tone('triangle', 392, 392, 0.22, 0.22 * v); this.tone('triangle', 494, 494, 0.22, 0.22 * v, 0.14); this.tone('triangle', 587, 587, 0.5, 0.24 * v, 0.28); break;
       case 'win': [294, 392, 494, 587, 784].forEach(function (f, i) { this.tone('triangle', f, f, 0.7, 0.2, i * 0.17); }, this); break;
@@ -71,10 +71,10 @@
       case 'thump': this.tone('sine', 150, 48, 0.22, 0.7 * v); this.burst(0.16, 'lowpass', 600, 120, 0.5 * v); break;
       case 'cannon': this.burst(0.6, 'lowpass', 1300, 60, 1.1 * v); this.tone('sine', 110, 30, 0.4, 0.9 * v); break;
       case 'engine': this.tone('sawtooth', 46, 41, 0.3, 0.13 * v); this.burst(0.2, 'lowpass', 220, 90, 0.22 * v); break;
-      case 'tick': this.burst(0.025, 'bandpass', 2600, 2200, 0.22 * v, 5); break;
-      case 'kill': this.burst(0.05, 'bandpass', 1500, 900, 0.4 * v, 4); this.tone('triangle', 660, 520, 0.09, 0.12 * v); break;
+      case 'tick': this.burst(0.025, 'bandpass', 2600, 2200, 0.5 * v, 5); this.tone('triangle', 1900, 1500, 0.045, 0.1 * v); break;
+      case 'kill': this.burst(0.05, 'bandpass', 1500, 900, 0.6 * v, 4); this.tone('triangle', 660, 520, 0.11, 0.2 * v); this.tone('sine', 190, 80, 0.14, 0.28 * v); break;
       case 'medal': this.tone('triangle', 784, 784, 0.5, 0.2 * v); this.tone('sine', 1568, 1568, 0.7, 0.08 * v, 0.02); this.burst(0.05, 'bandpass', 2200, 1600, 0.35 * v, 4); break;
-      case 'tap': this.burst(0.03, 'bandpass', 1500, 1200, 0.2 * v, 3); break;
+      case 'tap': this.burst(0.03, 'bandpass', 1500, 1200, 0.4 * v, 3); this.tone('triangle', 880, 660, 0.035, 0.07 * v); break;
       case 'thunder': this.burst(2.2, 'lowpass', 300, 40, 0.8 * v); break;
       case 'wire': this.burst(0.06, 'bandpass', 4200, 3500, 0.12 * v, 9); break;
     }

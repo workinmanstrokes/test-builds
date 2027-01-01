@@ -1,5 +1,5 @@
 /* Fresh files when the network answers quickly, the saved copy when it is slow or absent. Raise NAME with every release. */
-var NAME = 'marrow-ridge-v7';
+var NAME = 'marrow-ridge-v8';
 var FILES = ['./', 'index.html', 'css/style.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   'js/util.js', 'js/map.js', 'js/data.js', 'js/game.js', 'js/store.js', 'js/audio.js', 'js/ground.js', 'js/render.js', 'js/input.js', 'js/scene.js', 'js/main.js'];
 self.addEventListener('install', function (e) {
