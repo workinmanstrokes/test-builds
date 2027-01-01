@@ -265,7 +265,7 @@
   #fishUI.wait .track, #fishUI.wait .prog { opacity:.25; }
   #fishUI.wait #fishName { animation:pulse 1.2s ease-in-out infinite; color:var(--parch); }
   /* a landed fish */
-  #catch { position:absolute; top:calc(var(--st) + 104px); left:50%; transform:translate(-50%,-12px) scale(.9); opacity:0; display:flex; align-items:center; gap:12px;
+  #catch { position:absolute; bottom:calc(var(--sb) + 6px); left:50%; transform:translate(-50%,12px) scale(.9); opacity:0; display:flex; align-items:center; gap:12px;
     padding:8px 16px 8px 10px; transition:opacity .3s, transform .35s cubic-bezier(.34,1.56,.64,1); min-width:220px; }
   #catch.on { opacity:1; transform:translate(-50%,0) scale(1); }
   #catch svg { width:54px; height:27px; flex:none; }
@@ -321,7 +321,8 @@
   .pbar i { position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg,var(--brass2),var(--brass)); border-radius:10px; }
   .pbar.hp i { background:linear-gradient(90deg,#4fd08a,var(--jade)); } .pbar.low i { background:linear-gradient(90deg,#d8433b,var(--ember)); }
   .pbar span { position:relative; display:block; text-align:center; font-size:11.5px; line-height:20px; font-weight:700; color:var(--parch); text-shadow:0 1px 2px rgba(0,0,0,.7); font-variant-numeric:tabular-nums; }
-  .primary.sm, .ghost.sm { min-height:42px; padding:0 16px; font-size:12.5px; letter-spacing:.08em; }
+  .primary.sm, .ghost.sm { min-height:42px; padding:0 16px; font-size:12.5px; letter-spacing:.08em; white-space:nowrap; }
+  .primary .coin { fill:#1b1408; } .primary .coin path { stroke:#f3d48e; }
   button:disabled { opacity:.42; cursor:default; filter:grayscale(.4); }
   .hint { color:var(--mist) !important; font-size:12px !important; }
   .ok { color:var(--jade) !important; }
@@ -378,7 +379,6 @@
   #cont { }
 
   @media (max-height:420px) {
-    #catch { top:calc(var(--st) + 92px); }
     #act { height:48px; bottom:calc(var(--sb) + var(--fire) + 10px); }
     .pname b { font-size:19px; } .phead .primary { min-height:42px; padding:0 18px; } .iconBtn { width:42px; height:42px; }
     .prail button { min-height:40px; } .prail { gap:5px; } #portScreen { gap:8px; }
@@ -397,7 +397,9 @@
     #objective { max-width:46vw; }
     #fishUI { width:min(440px,92vw); bottom:calc(var(--sb) + var(--fire) + 24px); }
     .fishing #toast { bottom:calc(var(--sb) + var(--fire) + 120px); }
-    #catch { top:calc(var(--st) + 150px); }
+    #catch { bottom:calc(var(--sb) + var(--fire) + 84px); }
+    #objective { top:calc(var(--st) + 100px); max-width:62vw; } #minimap { top:calc(var(--st) + 178px); }
+    .phead .primary { padding:0 16px; font-size:13px; } .pstat { gap:6px; } .pstat > span { padding:5px 10px; font-size:13px; }
   }
 </style>
 
