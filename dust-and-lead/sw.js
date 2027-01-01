@@ -1,5 +1,5 @@
 // Dust & Lead service worker: network first so installed copies update on open, cache as offline fallback.
-const VERSION = 'dust-and-lead-v1';
+const VERSION = 'dust-and-lead-v2';
 const SHELL = [
   './', './index.html', './style.css', './manifest.webmanifest',
   './js/main.js', './js/game.js', './js/bosses.js', './js/art.js', './js/audio.js', './js/data.js', './js/save.js',

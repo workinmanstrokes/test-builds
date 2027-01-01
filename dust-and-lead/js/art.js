@@ -74,9 +74,12 @@ function sign(g, x, y, w, h, text, bg = '#2A1A10', fg = P.parchment, size = 14) 
 function windowFrame(g, x, y, w, h, interior = '#1C1210', shutters = '#5A3A22') {
   rr(g, x, y, w, h, 2); ink(g, interior, 2.4);
   // warm lamp glow inside
-  const gr = g.createRadialGradient(x + w / 2, y + h * 0.7, 2, x + w / 2, y + h * 0.7, w);
-  gr.addColorStop(0, 'rgba(242,193,78,0.25)'); gr.addColorStop(1, 'rgba(242,193,78,0)');
+  // lamplight: a warm pool low in the frame, so outlaws read as dark shapes against a lit room
+  const gr = g.createRadialGradient(x + w / 2, y + h * 0.78, 1, x + w / 2, y + h * 0.7, w * 0.95);
+  gr.addColorStop(0, 'rgba(255,205,110,0.62)'); gr.addColorStop(0.45, 'rgba(232,150,60,0.3)'); gr.addColorStop(1, 'rgba(242,193,78,0)');
   g.fillStyle = gr; g.fillRect(x, y, w, h);
+  g.strokeStyle = 'rgba(26,15,10,0.55)'; g.lineWidth = 1.4; // window muntins
+  g.beginPath(); g.moveTo(x + w / 2, y + 1); g.lineTo(x + w / 2, y + h * 0.45); g.moveTo(x + 1, y + h * 0.45); g.lineTo(x + w - 1, y + h * 0.45); g.stroke();
   // shutters
   g.fillStyle = shutters; g.strokeStyle = INK; g.lineWidth = 2;
   g.fillRect(x - 9, y, 8, h); g.strokeRect(x - 9, y, 8, h);

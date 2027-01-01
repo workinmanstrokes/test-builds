@@ -29,6 +29,10 @@ export class FX {
   }
   hat(x, y, s, color) { this.add({ t: 'hat', x, y, vx: rand(-90, 90), vy: rand(-320, -220), g: 700, rot: 0, vr: rand(-14, 14), s, c: color, life: 1.6, max: 1.6 }); }
   muzzle(x, y) { this.add({ t: 'flash', x, y, r: 26, life: 0.07, max: 0.07 }); }
+  // a spiky white impact star where a bullet lands on a target
+  impact(x, y, s = 1, c = '#FFF6DA') { this.add({ t: 'impact', x, y, r: 16 * s, rot: rand(0, TAU), c, life: 0.14, max: 0.14 }); }
+  // a short knockdown: the target jolts back, tips over and drops out of sight instead of vanishing
+  ko(o) { this.add({ t: 'ko', life: 0.42, max: 0.42, dir: o.dir || (Math.random() < 0.5 ? -1 : 1), ...o }); }
   hole(x, y) { this.add({ t: 'hole', x, y, life: 1.2, max: 1.2 }); }
   trail(x0, y0, x1, y1, kind) { this.add({ t: 'trail', x0, y0, x1, y1, kind, life: 0.16, max: 0.16 }); if (kind === 'ghost') for (let i = 0; i < 6; i++) { const f = i / 6; this.add({ t: 'puff', x: x0 + (x1 - x0) * f, y: y0 + (y1 - y0) * f, vx: 0, vy: -10, r: 6, gr: 18, life: 0.6, max: 0.6, c: '95,242,208' }); } }
   text(x, y, str, c = P.gold, size = 18) { this.texts.push({ x, y, str, c, size, life: 0.9, max: 0.9 }); }
@@ -43,11 +47,29 @@ export class FX {
       const a = Math.max(0, q.life / q.max);
       switch (q.t) {
         case 'dot': g.fillStyle = q.c; g.globalAlpha = a; g.fillRect(q.x - q.r / 2, q.y - q.r / 2, q.r, q.r); break;
-        case 'puff': g.globalAlpha = a * 0.55; g.fillStyle = `rgba(${q.c},1)`; g.beginPath(); g.arc(q.x, q.y, q.r, 0, TAU); g.fill(); break;
+        case 'puff': g.globalAlpha = a * 0.55; g.fillStyle = `rgba(${q.c},1)`; g.beginPath(); g.arc(q.x, q.y, Math.max(0.1, q.r), 0, TAU); g.fill(); break;
         case 'spark': g.globalAlpha = a; g.strokeStyle = q.c; g.lineWidth = 2; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x - q.vx * 0.03, q.y - q.vy * 0.03); g.stroke(); break;
         case 'shard': g.globalAlpha = a; g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.fillStyle = q.c; g.fillRect(-q.r, -q.r / 2, q.r * 2, q.r); g.restore(); break;
         case 'flash': { g.globalAlpha = a; const gr = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.r); gr.addColorStop(0, 'rgba(255,248,210,1)'); gr.addColorStop(0.4, 'rgba(255,200,90,0.8)'); gr.addColorStop(1, 'rgba(255,140,40,0)'); g.fillStyle = gr; g.beginPath(); g.arc(q.x, q.y, q.r, 0, TAU); g.fill(); break; }
         case 'hat': g.globalAlpha = Math.min(1, a * 2); drawHat(g, q.x, q.y, q.s, q.c, q.rot); break;
+        case 'impact': { g.globalAlpha = a; g.save(); g.translate(q.x, q.y); g.rotate(q.rot); const rr = q.r * (1.25 - a * 0.5);
+          g.beginPath(); for (let i = 0; i < 16; i++) { const an = i / 16 * TAU, rad = i % 2 ? rr * 0.38 : rr; g.lineTo(Math.cos(an) * rad, Math.sin(an) * rad); } g.closePath();
+          g.fillStyle = q.c; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke(); g.restore(); break; }
+        case 'ko': {
+          const p = 1 - a, e = p * p * (3 - 2 * p), s = q.s;
+          g.save();
+          if (q.clip) { g.beginPath(); g.rect(q.clip[0], q.clip[1], q.clip[2], q.clip[3]); g.clip(); }
+          g.globalAlpha = Math.min(1, a * 2.2);
+          const jolt = p < 0.15 ? Math.sin(p / 0.15 * Math.PI) * 5 * s : 0;
+          if (q.legs) { g.translate(q.x + q.dir * jolt, q.y + 36 * s); g.rotate(q.dir * e * 1.35); g.translate(0, -36 * s); } // standing: topple over the feet
+          else { g.translate(q.x + q.dir * jolt, q.y + e * 70 * s); g.rotate(q.dir * e * 0.95); } // behind cover: tip back and drop
+          if (q.legs) drawLegs(g, 0, 0, s, 0, q.legs);
+          if (q.folk) drawFolk(g, 0, 0, s, { t: 0, miner: q.miner, lady: q.lady });
+          else drawOutlaw(g, 0, 0, s, { band: q.band, hat: false, t: 0, seed: q.seed, aim: 0, eyeGlow: 0 });
+          // first frames: a white hit flash over the body
+          if (p < 0.22) { g.globalAlpha = (1 - p / 0.22) * 0.75; g.globalCompositeOperation = 'lighter'; g.fillStyle = '#FFE9C0';
+            g.beginPath(); g.ellipse(0, -34 * s, 24 * s, 40 * s, 0, 0, TAU); g.fill(); g.globalCompositeOperation = 'source-over'; }
+          g.restore(); break; }
         case 'hole': g.globalAlpha = a; g.fillStyle = INK; g.beginPath(); g.arc(q.x, q.y, 2.6, 0, TAU); g.fill(); g.strokeStyle = 'rgba(255,230,180,0.6)'; g.lineWidth = 1; g.beginPath(); g.arc(q.x, q.y, 4.5, 0, TAU); g.stroke(); break;
         case 'trail': {
           g.globalAlpha = a; const k = q.kind;
@@ -487,6 +509,12 @@ export class Showdown {
     const wanted = this.sd.type === 'wanted' || this.sd.color === 'mixed';
     const wrongBand = !isFolk && wanted && e.band !== this.wantedColor;
     // drop them
+    const popped = e.k === 'outlaw' || e.k === 'folk', rise = popped ? (1 - e.up) * 75 * e.s : 0;
+    const bob = e.k === 'runner' || e.k === 'runfolk' ? Math.abs(Math.sin((e.t || 0) * 10)) * 4 : 0;
+    const clip = !popped ? null : e.slot && e.slot.k === 'window' ? [e.slot.r[0], e.slot.r[1], e.slot.r[2], e.slot.r[3] + 1] : [-40, -400, W + 80, e.y + 403];
+    this.G.fx.ko({ x: e.x, y: e.y + rise - bob, s: e.s, band: e.band, seed: e.seed, folk: isFolk, miner: e.miner, lady: e.lady && !e.miner, clip,
+      legs: popped ? null : isFolk ? '#4A4A52' : '#3A2A20', dir: x < e.x ? 1 : -1 });
+    this.G.fx.impact(x, y, Math.max(0.8, e.s));
     e.phase = 'dead'; e.t = 0; if (e.slot) e.slot.busy = false; e.phase = 'gone';
     if (e.hat) this.G.fx.hat(e.x, cy - 30 * e.s, e.s, isFolk ? '#3A3A3E' : '#3A2A1E');
     this.G.fx.dust(e.x, cy, e.s, isFolk ? 14 : 24, isFolk ? '#F0E8DC' : '#C9A878');

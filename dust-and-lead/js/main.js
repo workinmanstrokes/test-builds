@@ -14,12 +14,13 @@ const S = () => SV.S;
 // ------------------------------------------------------------------ view
 const view = { dpr: 1, vw: 0, vh: 0, sc: 1, LW: W, LH: H, ox: 0, oy: 0, safeTop: 0, safeBottom: 0, k: 1 };
 let layers = null, layersFor = '', sceneId = 'main';
+let vignette = null, backdrop = null, backdropFor = ''; // cached full-screen gradients (built once per size or scene)
 const probe = document.createElement('div');
 probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);visibility:hidden;pointer-events:none';
 document.body.appendChild(probe);
 
 function resize() {
-  view.dpr = Math.min(3, window.devicePixelRatio || 1);
+  view.dpr = Math.min(2.5, window.devicePixelRatio || 1); // 2.5x is sharp on any phone; 3x+ only adds fill cost
   view.vw = window.innerWidth; view.vh = window.innerHeight;
   cv.width = Math.round(view.vw * view.dpr); cv.height = Math.round(view.vh * view.dpr);
   cv.style.width = view.vw + 'px'; cv.style.height = view.vh + 'px';
@@ -29,7 +30,7 @@ function resize() {
   const cs = getComputedStyle(probe);
   view.safeTop = parseFloat(cs.paddingTop) || 0; view.safeBottom = parseFloat(cs.paddingBottom) || 0;
   view.k = view.dpr * view.sc;
-  layersFor = '';
+  layersFor = ''; vignette = null; backdrop = null;
 }
 function ensureLayers() {
   const key = sceneId + '@' + view.k.toFixed(3);
@@ -52,27 +53,37 @@ let run = null;          // current campaign/daily/range/standoff run
 let mode = 'title';      // title | menu | poster | play | paused | payout
 let tumbleweeds = [];
 let timeScaleSteady = 1;
+// HUD juice: the score rolls up to its value, and the score and combo badge pop when they change
+const hudFx = { shown: 0, last: 0, pop: 0, mult: 1, pulse: 0, reloads: 0 };
 
+const reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+const shakeK = () => (S().settings.shake === undefined ? !reducedMotion.matches : S().settings.shake) ? 1 : 0.15;
 const G = {
   fx, sfx, trail: 'none',
-  kick() { cam.kx += (Math.random() - 0.5) * 6; cam.ky += 4 + Math.random() * 3; cam.sway += (Math.random() - 0.5) * 4; },
-  shake(n) { cam.shake = Math.max(cam.shake, n); },
+  kick() { const k = shakeK(); cam.kx += (Math.random() - 0.5) * 6 * k; cam.ky += (4 + Math.random() * 3) * k; cam.sway += (Math.random() - 0.5) * 4 * k; },
+  shake(n) { cam.shake = Math.max(cam.shake, n * shakeK()); },
   hurt(a = 1) { hurtA = Math.max(hurtA, 0.55 * a); G.shake(6 * a); G.haptic([20, 30, 40]); },
   haptic(p) { if (S().settings.haptics && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} },
   hitStop() { if (sd) sd.hitStop = 0.04; },
   setSlow(on) { timeScaleSteady = on ? 0.35 : 1; musicSlow(on); },
   setSlowMo(t) { slowmoT = t; },
   bell() { sfx.bell(); },
-  hatLost() { flashA = 0.6; },
+  hatLost() { flashA = 0.6 * (shakeK() < 1 ? 0.5 : 1); },
 };
 
 // ------------------------------------------------------------------ loop
 let last = performance.now();
 function frame(now) {
-  const realDt = Math.min(0.05, (now - last) / 1000); last = now;
+  const realDt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; // never negative (resume sets last from a later clock)
   let dt = realDt * timeScaleSteady;
   if (slowmoT > 0) { slowmoT -= realDt; dt *= 0.3; }
   if (mode === 'play' && sd) sd.update(dt, realDt);
+  if (sd) {
+    if (sd.score !== hudFx.last) { if (sd.score > hudFx.last) hudFx.pop = 1; hudFx.last = sd.score; }
+    hudFx.shown += (sd.score - hudFx.shown) * Math.min(1, realDt * 12); if (Math.abs(sd.score - hudFx.shown) < 1) hudFx.shown = sd.score;
+    const m = comboMult(sd.combo); if (m !== hudFx.mult) { if (m > hudFx.mult) hudFx.pulse = 1; hudFx.mult = m; }
+  }
+  hudFx.pop = Math.max(0, hudFx.pop - realDt * 5); hudFx.pulse = Math.max(0, hudFx.pulse - realDt * 2.5);
   if (mode !== 'paused') fx.update(dt);
   cam.kx *= Math.pow(0.0005, realDt); cam.ky *= Math.pow(0.0005, realDt); cam.sway *= Math.pow(0.002, realDt);
   cam.shake = Math.max(0, cam.shake - realDt * 40);
@@ -99,9 +110,11 @@ function render(t) {
   const cx = cam.kx + shx, cy = cam.ky + shy;
   g.setTransform(k, 0, 0, k, (ox + cx) * k, (oy + cy) * k);
   // extended backdrop (fog beyond the 9:19.5 field)
-  const gr = g.createLinearGradient(0, -oy, 0, H + oy);
-  gr.addColorStop(0, sky.top); gr.addColorStop(Math.min(0.9, (oy + 300) / (H + 2 * oy)), sky.low); gr.addColorStop(Math.min(0.95, (oy + 380) / (H + 2 * oy)), sky.ground); gr.addColorStop(1, sky.ground2);
-  g.fillStyle = gr; g.fillRect(-ox - 20, -oy - 20, LW + 40, LH + 40);
+  if (!backdrop || backdropFor !== sceneId) {
+    backdrop = g.createLinearGradient(0, -oy, 0, H + oy); backdropFor = sceneId;
+    backdrop.addColorStop(0, sky.top); backdrop.addColorStop(Math.min(0.9, (oy + 300) / (H + 2 * oy)), sky.low); backdrop.addColorStop(Math.min(0.95, (oy + 380) / (H + 2 * oy)), sky.ground); backdrop.addColorStop(1, sky.ground2);
+  }
+  g.fillStyle = backdrop; g.fillRect(-ox - 20, -oy - 20, LW + 40, LH + 40);
   const pad = layers.pad, lw = W + pad * 2;
   const sway = cam.sway;
   g.drawImage(layers.far, -pad + sway * 0.15, 0, lw, H);
@@ -124,22 +137,41 @@ function render(t) {
   }
   // warm vignette
   g.setTransform(1, 0, 0, 1, 0, 0);
-  const vg = g.createRadialGradient(cv.width / 2, cv.height * 0.45, cv.height * 0.25, cv.width / 2, cv.height * 0.5, cv.height * 0.75);
-  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,5,2,0.55)'); g.fillStyle = vg; g.fillRect(0, 0, cv.width, cv.height);
+  if (!vignette) vignette = makeVignette();
+  g.drawImage(vignette, 0, 0, cv.width, cv.height);
   if (timeScaleSteady < 1) { g.fillStyle = 'rgba(30,60,70,0.18)'; g.fillRect(0, 0, cv.width, cv.height); }
   if (hurtA > 0) { const hg = g.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * 0.2, cv.width / 2, cv.height / 2, cv.height * 0.7); hg.addColorStop(0, 'rgba(179,38,30,0)'); hg.addColorStop(1, `rgba(179,38,30,${hurtA})`); g.fillStyle = hg; g.fillRect(0, 0, cv.width, cv.height); }
   if (flashA > 0) { g.fillStyle = `rgba(255,240,210,${flashA * 0.3})`; g.fillRect(0, 0, cv.width, cv.height); }
   if (sd && (mode === 'play' || mode === 'paused')) { g.setTransform(k, 0, 0, k, ox * k, oy * k); drawHud(t); }
 }
 
+function makeVignette() {
+  // painted once at quarter size and stretched: a soft gradient needs no more pixels than that
+  const c = document.createElement('canvas'); c.width = Math.max(2, cv.width >> 2); c.height = Math.max(2, cv.height >> 2);
+  const v = c.getContext('2d'), w = c.width, h = c.height;
+  const vg = v.createRadialGradient(w / 2, h * 0.45, h * 0.25, w / 2, h * 0.5, h * 0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,5,2,0.55)'); v.fillStyle = vg; v.fillRect(0, 0, w, h);
+  return c;
+}
+
 function drawAmbient(t) {
   // drifting dust motes / embers / stars twinkle by scene
   g.save();
-  for (let i = 0; i < 18; i++) {
-    const x = ((i * 53 + t * (8 + (i % 5) * 4)) % (W + 40)) - 20, y = 80 + ((i * 97) % 300) + Math.sin(t + i) * 8;
-    g.globalAlpha = 0.25 + (i % 4) * 0.1;
-    g.fillStyle = sceneId === 'canyon' ? '#F1E3C6' : sceneId === 'mine' ? '#F2C14E' : '#FFE6B0';
-    g.fillRect(x, y, 2, 2);
+  const col = sceneId === 'canyon' ? '#F1E3C6' : sceneId === 'mine' ? '#F2C14E' : '#FFE6B0';
+  g.fillStyle = col;
+  for (let i = 0; i < 22; i++) {
+    const depth = 0.5 + (i % 3) * 0.35; // near motes are bigger and faster
+    const x = ((i * 53 + t * (6 + (i % 5) * 4) * depth) % (W + 40)) - 20, y = 70 + ((i * 97) % 320) + Math.sin(t * 0.9 + i) * 10;
+    g.globalAlpha = (0.18 + (i % 4) * 0.08) * (0.7 + 0.3 * Math.sin(t * 2 + i * 1.7));
+    g.beginPath(); g.arc(x, y, 0.9 * depth + 0.5, 0, TAU); g.fill();
+  }
+  // a low band of drifting street dust where the buildings meet the ground
+  if (sceneId !== 'mine') {
+    for (let i = 0; i < 3; i++) {
+      const x = ((t * (9 + i * 5) + i * 140) % (W + 240)) - 120, y = 384 + i * 10;
+      const hz = g.createRadialGradient(x, y, 0, x, y, 110); hz.addColorStop(0, 'rgba(255,220,170,0.10)'); hz.addColorStop(1, 'rgba(255,220,170,0)');
+      g.globalAlpha = 1; g.fillStyle = hz; g.fillRect(x - 110, y - 40, 220, 80);
+    }
   }
   g.restore();
 }
@@ -164,17 +196,26 @@ function drawHud(t) {
   g.fillStyle = tg; g.fillRect(-view.ox - 2, top - view.safeTop / view.sc - 2, view.LW + 4, barH + view.safeTop / view.sc + 2);
   g.fillStyle = 'rgba(242,193,78,0.5)'; g.fillRect(-view.ox, top + barH, view.LW, 1.5);
   g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-  g.fillStyle = 'rgba(241,227,198,0.6)'; g.font = '12px "Bebas Neue"'; g.fillText(sd.mode === 'standoff' ? 'STANDOFF' : 'SCORE', 12, top + 16);
-  g.fillStyle = P.parchment; g.font = '30px "Bebas Neue"'; g.fillText(String(sd.score).padStart(5, '0'), 12, top + 44);
-  const acc = sd.shots ? Math.round(sd.hits / sd.shots * 100) : 100;
-  g.fillStyle = 'rgba(241,227,198,0.7)'; g.font = '13px "Bebas Neue"'; g.fillText(`ACC ${acc}%`, 12, top + 57);
-  // combo badge
-  const m = comboMult(sd.combo);
-  g.save(); g.translate(96, top + 32);
-  starPath(g, 0, 0, 19, 10, 6); ink(g, m > 1 ? P.gold : '#5A4A3A', 2);
-  g.fillStyle = INK; g.font = '17px "Bebas Neue"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('x' + m, 0, 1);
+  g.fillStyle = 'rgba(241,227,198,0.82)'; g.font = '14px "Bebas Neue"'; g.fillText(sd.mode === 'standoff' ? 'STANDOFF' : 'SCORE', 12, top + 15);
+  // score rolls up and pops gold on every gain; dim leading zeros keep the width steady
+  const shown = Math.round(hudFx.shown), digits = String(shown).padStart(5, '0'), lead = digits.length - String(shown).length;
+  g.save(); g.translate(12, top + 43); const ps = 1 + hudFx.pop * 0.14; g.scale(ps, ps);
+  g.font = '30px "Bebas Neue"';
+  const zeros = digits.slice(0, lead), rest = digits.slice(lead);
+  g.fillStyle = 'rgba(241,227,198,0.3)'; g.fillText(zeros, 0, 0);
+  g.fillStyle = hudFx.pop > 0.05 ? mixCol(P.parchment, P.gold, hudFx.pop) : P.parchment; g.fillText(rest, g.measureText(zeros).width, 0);
   g.restore();
-  g.fillStyle = 'rgba(241,227,198,0.7)'; g.font = '12px "Bebas Neue"'; g.textAlign = 'center'; g.fillText(`${sd.combo} IN A ROW`, 96, top + 62);
+  const acc = sd.shots ? Math.round(sd.hits / sd.shots * 100) : 100;
+  g.fillStyle = acc < 75 ? '#FF9A8A' : 'rgba(241,227,198,0.85)'; g.font = '14px "Bebas Neue"'; g.fillText(`AIM ${acc}%`, 12, top + 58);
+  // combo badge: dark until a streak starts, then gold with a glow that pulses when the multiplier climbs
+  const m = comboMult(sd.combo);
+  g.save(); g.translate(100, top + 30);
+  if (m > 1) { g.save(); g.globalAlpha = 0.35 + hudFx.pulse * 0.5; const gl = g.createRadialGradient(0, 0, 4, 0, 0, 34 + hudFx.pulse * 10); gl.addColorStop(0, 'rgba(255,210,110,0.9)'); gl.addColorStop(1, 'rgba(255,210,110,0)'); g.fillStyle = gl; g.beginPath(); g.arc(0, 0, 44, 0, TAU); g.fill(); g.restore(); }
+  const bs = 1 + hudFx.pulse * 0.35; g.scale(bs, bs); g.rotate(hudFx.pulse * 0.4);
+  starPath(g, 0, 0, 20, 11, 6); ink(g, m > 1 ? P.gold : '#4A3A2E', 2);
+  g.fillStyle = m > 1 ? INK : 'rgba(241,227,198,0.75)'; g.font = '18px "Bebas Neue"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('x' + m, 0, 1);
+  g.restore();
+  g.fillStyle = sd.combo ? P.gold : 'rgba(241,227,198,0.7)'; g.font = '14px "Bebas Neue"'; g.textAlign = 'center'; g.fillText(sd.combo ? `${sd.combo} IN A ROW` : 'COMBO', 100, top + 63);
   // timer (sheriff badge clock)
   g.save(); g.translate(180, top + 30);
   if (sd.timeLimit !== Infinity) {
@@ -216,25 +257,42 @@ function drawHud(t) {
   else if (sd.weapon === 'revolver') drawCylinder(g, cyl.x, cyl.y, 42, sd.maxAmmo, sd.ammo, rl * TAU * 2);
   else drawAmmoRow(cyl.x, cyl.y, rl);
   if (sd.ammo === 0 && !sd.noReload && sd.reloading === 0) {
-    g.fillStyle = Math.floor(t * 3) % 2 ? P.gold : P.parchment; g.font = '15px "Bebas Neue"'; g.textAlign = 'center'; g.fillText('TAP TO RELOAD', cyl.x, cyl.y + 62);
-  } else { g.fillStyle = 'rgba(241,227,198,0.55)'; g.font = '12px "Bebas Neue"'; g.textAlign = 'center'; g.fillText(sd.noReload ? 'NO RELOAD THIS ROUND' : 'TAP OR SWIPE DOWN: RELOAD', cyl.x, cyl.y + 62); }
+    g.fillStyle = Math.floor(t * 3) % 2 ? P.gold : P.parchment; g.font = '17px "Bebas Neue"'; g.textAlign = 'center'; g.fillText('TAP TO RELOAD', cyl.x, cyl.y + 62);
+    // a gold ring pulses round the empty cylinder so the reload target is obvious
+    g.save(); g.globalAlpha = 0.5 + 0.5 * Math.sin(t * 8); g.strokeStyle = P.gold; g.lineWidth = 3; g.beginPath(); g.arc(cyl.x, cyl.y, 50 + Math.sin(t * 8) * 3, 0, TAU); g.stroke(); g.restore();
+  } else if (sd.noReload || hudFx.reloads < 3) { // the how-to line steps aside once the player has reloaded a few times
+    g.fillStyle = 'rgba(241,227,198,0.78)'; g.font = '14px "Bebas Neue"'; g.textAlign = 'center'; g.fillText(sd.noReload ? 'NO RELOAD THIS ROUND' : 'TAP OR SWIPE DOWN: RELOAD', cyl.x, cyl.y + 62); }
   // hats (lives)
   const hats = run && run.hats !== undefined ? run.hats : (sd.mode === 'standoff' ? sd.hats : null);
   const maxH = run && run.maxHats ? run.maxHats : 3;
   if (hats !== null) {
-    g.fillStyle = 'rgba(241,227,198,0.6)'; g.font = '12px "Bebas Neue"'; g.textAlign = 'left'; g.fillText('HATS', 16, zt + 56);
-    for (let i = 0; i < maxH; i++) { g.save(); g.globalAlpha = i < hats ? 1 : 0.22; const hs = maxH > 3 ? 0.78 : 0.9, step = maxH > 3 ? 24 : 30; drawHat(g, 28 + i * step, zt + 86, hs, i < hats ? '#5A3A26' : '#2A2020'); g.restore(); }
+    g.fillStyle = 'rgba(241,227,198,0.82)'; g.font = '14px "Bebas Neue"'; g.textAlign = 'left'; g.fillText('HATS', 16, zt + 56);
+    for (let i = 0; i < maxH; i++) { g.save(); g.globalAlpha = i < hats ? 1 : 0.28; const hs = maxH > 3 ? 0.74 : 0.84, step = maxH > 3 ? 27 : 34; drawHat(g, 30 + i * step, zt + 86, hs, i < hats ? '#6B4A2E' : '#2A2020'); g.restore(); }
   }
   // steady hand meter
   const sx = 320, sy = zt + 88;
   const avail = !sd.steadyUsed, act = sd.steady > 0;
   g.beginPath(); g.arc(sx, sy, 24, 0, TAU); ink(g, act ? '#0E3A33' : '#2A1A10', 2);
   if (act) { g.strokeStyle = P.teal; g.lineWidth = 4; g.beginPath(); g.arc(sx, sy, 20, -Math.PI / 2, -Math.PI / 2 + TAU * (sd.steady / sd.steadyDur)); g.stroke(); }
-  // heart icon
-  g.save(); g.translate(sx, sy); const beat = act ? 1 + Math.max(0, Math.sin(t * 9)) * 0.15 : 1; g.scale(beat, beat);
-  g.beginPath(); g.moveTo(0, 8); g.bezierCurveTo(-14, -2, -8, -14, 0, -6); g.bezierCurveTo(8, -14, 14, -2, 0, 8); g.fillStyle = avail || act ? P.teal : '#4A3A34'; g.fill(); g.restore();
-  g.fillStyle = 'rgba(241,227,198,0.6)'; g.font = '12px "Bebas Neue"'; g.textAlign = 'center'; g.fillText(avail ? 'HOLD GUN: STEADY' : act ? 'STEADY' : 'USED', sx, zt + 56);
+  // hourglass icon: Steady Hand slows time
+  g.save(); g.translate(sx, sy); const beat = act ? 1 + Math.max(0, Math.sin(t * 9)) * 0.12 : 1; g.scale(beat, beat);
+  const hc = avail || act ? P.teal : '#5A4A40';
+  g.strokeStyle = hc; g.lineWidth = 2.4; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-8, -11); g.lineTo(8, -11); g.moveTo(-8, 11); g.lineTo(8, 11); g.stroke();
+  g.beginPath(); g.moveTo(-6, -11); g.lineTo(6, -11); g.lineTo(0, 0); g.lineTo(6, 11); g.lineTo(-6, 11); g.lineTo(0, 0); g.closePath(); g.stroke();
+  g.fillStyle = hc; g.beginPath(); const sand = act ? sd.steady / sd.steadyDur : avail ? 1 : 0;
+  g.moveTo(-4 * sand, -9 + (1 - sand) * 7); g.lineTo(4 * sand, -9 + (1 - sand) * 7); g.lineTo(0, -1); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(-5, 10); g.lineTo(5, 10); g.lineTo(0, 10 - (1 - sand) * 7 - 1); g.closePath(); g.fill();
+  g.restore();
+  g.fillStyle = avail ? 'rgba(241,227,198,0.82)' : act ? P.teal : 'rgba(241,227,198,0.5)'; g.font = '14px "Bebas Neue"'; g.textAlign = 'center'; g.fillText(act ? 'SLOWING TIME' : 'STEADY HAND', sx, zt + 56);
+  if (avail) { g.fillStyle = 'rgba(241,227,198,0.7)'; g.font = '13px "Bebas Neue"'; g.fillText('HOLD THE GUN', sx, sy + 40); } else if (!act) { g.fillStyle = 'rgba(241,227,198,0.5)'; g.font = '13px "Bebas Neue"'; g.fillText('USED', sx, sy + 40); }
   // wanted chip
+}
+
+function mixCol(a, b, t) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const c = [16, 8, 0].map(sh => Math.round(((pa >> sh) & 255) + ((((pb >> sh) & 255) - ((pa >> sh) & 255)) * t)));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
 }
 
 function drawGoalRibbon(y) {
@@ -293,12 +351,12 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => {
   const r = pointers.get(e.pointerId); if (!r || r.swiped || !sd) return;
   const p = toCore(e);
-  if (p.y - r.y0 > 55 && Math.abs(p.x - r.x0) < 70 && performance.now() - r.t0 < 450) { r.swiped = true; if (r.holdTimer) clearTimeout(r.holdTimer); sd.reload(); }
+  if (p.y - r.y0 > 55 && Math.abs(p.x - r.x0) < 70 && performance.now() - r.t0 < 450) { r.swiped = true; if (r.holdTimer) clearTimeout(r.holdTimer); if (sd.reload()) hudFx.reloads++; }
 });
 function endPointer(e) {
   const r = pointers.get(e.pointerId); if (!r) return; pointers.delete(e.pointerId);
   if (r.holdTimer) clearTimeout(r.holdTimer);
-  if (r.onGun && !r.held && !r.swiped && sd && mode === 'play') sd.reload();
+  if (r.onGun && !r.held && !r.swiped && sd && mode === 'play' && sd.reload()) hudFx.reloads++;
 }
 cv.addEventListener('pointerup', endPointer);
 cv.addEventListener('pointercancel', endPointer);
@@ -321,6 +379,7 @@ const ICON = {
   on: '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#F1E3C6"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#F1E3C6" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
   off: '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#F1E3C6" opacity=".6"/><path d="M16 9l6 6M22 9l-6 6" stroke="#FF8A7A" stroke-width="2.2" stroke-linecap="round"/></svg>',
   pause: '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="#F1E3C6"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="#F1E3C6"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="#C9A878" stroke="#1A0F0A" stroke-width="1.6"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="#C9A878" stroke-width="2.4"/><circle cx="12" cy="15.5" r="1.6" fill="#1A0F0A"/></svg>',
   back: '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M15 5l-7 7 7 7" stroke="#F1E3C6" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   hat: (on) => `<svg viewBox="-20 -16 40 22" width="34" height="19"><ellipse cx="0" cy="1" rx="18" ry="4" fill="${on ? '#6B4A2E' : '#3A2E28'}" stroke="#1A0F0A" stroke-width="2"/><path d="M-10 0 L-9 -11 -3 -13 0 -11 3 -13 9 -11 10 0Z" fill="${on ? '#6B4A2E' : '#3A2E28'}" stroke="#1A0F0A" stroke-width="2" stroke-linejoin="round"/><rect x="-10" y="-3.5" width="20" height="3" fill="${on ? '#8C2F1B' : '#2A2020'}"/></svg>`,
 };
@@ -357,13 +416,13 @@ function showTitle() {
   const m = SV.modesUnlocked();
   show(`
     <div class="topbar"><span class="stars-chip">★ ${SV.wallet()}</span><button class="iconbtn mute" data-go="mute" aria-label="Mute">${muteIcon()}</button></div>
-    <div class="logo"><h1>DUST<span class="amp">&amp;</span>LEAD</h1><p>“Six bullets. One long night. Every outlaw in Perdition Gulch already died once.”</p></div>
+    <div class="logo"><h1>DUST<span class="amp">&amp;</span>LEAD</h1><p>Six bullets. One long night.<br>Every outlaw in Perdition Gulch already died once.</p></div>
     <div class="spacer"></div>
     <div class="title-actions">
       <button class="btn primary" data-go="board">Ride Out</button>
       <div class="row">
-        <button class="btn small" data-go="standoff" ${m.standoff ? '' : 'disabled'}>Standoff${m.standoff ? '' : '<span class="lock">· Bounty 2</span>'}</button>
-        <button class="btn small" data-go="daily" ${m.daily ? '' : 'disabled'}>Daily${m.daily ? '' : '<span class="lock">· Bounty 3</span>'}</button>
+        ${modeBtn('standoff', 'Standoff', m.standoff, 'Clear bounty 2')}
+        ${modeBtn('daily', 'Daily', m.daily, 'Clear bounty 3')}
       </div>
       <div class="row">
         <button class="btn small dark" data-go="smith">Gunsmith</button>
@@ -372,12 +431,17 @@ function showTitle() {
     </div>`, 'clear');
 }
 
+function modeBtn(go, name, open, need) {
+  return open ? `<button class="btn small" data-go="${go}">${name}</button>`
+    : `<button class="btn small locked" disabled aria-label="${name}, locked. ${need}.">${ICON.lock}<span class="lk"><span>${name}</span><small>${need}</small></span></button>`;
+}
+
 function showBoard() {
   mode = 'menu'; setScene('main');
   const cards = BOUNTIES.map((b, i) => {
     const un = SV.bountyUnlocked(i), st = SV.bountyStars(i), rk = rankFor(st).name;
     return `<button class="bcard ${un ? '' : 'locked'} ${S().cleared[i] ? 'done' : ''}" ${un ? `data-go="bounty" data-b="${i}"` : 'disabled'}>
-      <span class="num">${i + 1}</span>
+      <span class="num">${un ? i + 1 : ICON.lock}</span>
       <span><div class="nm">${b.name}</div><div class="meta">${b.time} · ${un ? 'Boss: ' + b.boss : 'Clear bounty ' + i + ' to ride here'}</div></span>
       <span><div class="st">★ ${st}<small style="opacity:.6">/24</small></div><div class="rank">${un && st ? rk.toUpperCase() : ''}</div></span></button>`;
   }).join('');
@@ -476,6 +540,7 @@ function beginShowdown() {
   });
   if (sdef.type === 'lastsix') { sd.maxAmmo = 6; sd.ammo = 6; }
   timeScaleSteady = 1; slowmoT = 0; fx.p = []; fx.texts = [];
+  hudFx.shown = 0; hudFx.last = 0; hudFx.pop = 0; hudFx.mult = 1; hudFx.pulse = 0;
   mode = 'play';
   show(`<div class="hudbtns"><button class="iconbtn mute" data-go="mute" aria-label="Mute">${muteIcon()}</button><button class="iconbtn" data-go="pause" aria-label="Pause">${ICON.pause}</button></div>`, 'clear');
   if (sdef.type === 'boss') sfx.bell();
@@ -509,10 +574,11 @@ function onShowdownEnd(res) {
   if (run.kind === 'standoff') {
     const best = res.score > S().standoffBest; if (best) { S().standoffBest = res.score; SV.save(); }
     sd = null; sfx.lose();
-    return show(`<div class="spacer"></div><div class="card"><h3>${best ? 'New Best!' : 'Standoff Over'}</h3><div class="sub">Lasted ${Math.floor(res.elapsed)} seconds</div>
+    const se = show(`<div class="spacer"></div><div class="card"><h3>${best ? 'New Best!' : 'Standoff Over'}</h3><div class="sub">Lasted ${Math.floor(res.elapsed)} seconds</div>
       <div class="bigscore">${res.score}</div>
       <div class="lines"><div><span>Accuracy</span><b>${accPct}%</b></div><div><span>Best combo</span><b>${res.bestCombo}</b></div><div><span>Best ever</span><b>${S().standoffBest}</b></div></div>
       <div class="col"><button class="btn primary" data-go="standoff">Again</button><button class="btn small dark" data-go="title">Menu</button></div></div><div class="spacer"></div>`, 'dim');
+    countUp(se.querySelector('.bigscore'), res.score); return se;
   }
   let extra = '', gained = 0;
   if (run.kind === 'campaign' || run.kind === 'range') {
@@ -540,8 +606,17 @@ function onShowdownEnd(res) {
     ${extra}
     <div class="col"><button class="btn primary" data-go="next">${nextLabel}</button>
     ${run.kind !== 'daily' ? `<button class="btn small dark" data-go="${res.success && run.kind === 'campaign' ? 'quit' : 'retry'}">${res.success && run.kind === 'campaign' ? 'Back to the bounty' : 'Replay this showdown'}</button>` : ''}</div></div><div class="spacer"></div>`, 'dim');
+  countUp(el.querySelector('.bigscore'), res.score);
   const svgs = el.querySelectorAll('.stars svg');
   for (let i = 0; i < res.stars; i++) setTimeout(() => { svgs[i].classList.add('on'); svgs[i].querySelector('path').setAttribute('fill', '#F2C14E'); sfx.coin(); G.haptic(10); }, 350 + i * 300);
+}
+
+function countUp(node, to, ms = 700) {
+  if (!node || !to) return;
+  const t0 = performance.now(); node.textContent = '0';
+  const step = now => { const f = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - f, 3); node.textContent = Math.round(to * e);
+    if (f < 1) requestAnimationFrame(step); else node.classList.add('land'); };
+  requestAnimationFrame(step);
 }
 
 function nextAfterPayout() {
@@ -588,9 +663,10 @@ function finishDaily() {
   if (d.seed !== seed) { d.seed = seed; d.best = 0; d.awarded = 0; }
   const best = run.total > d.best; if (best) d.best = run.total;
   const award = Math.max(0, run.cleared - d.awarded); d.awarded = Math.max(d.awarded, run.cleared); S().bonus += award; SV.save();
-  show(`<div class="spacer"></div><div class="card"><h3>Daily Payout</h3><div class="sub">${run.cleared} of 5 showdowns cleared</div>
+  const de = show(`<div class="spacer"></div><div class="card"><h3>Daily Payout</h3><div class="sub">${run.cleared} of 5 showdowns cleared</div>
     <div class="bigscore">${run.total}</div><div class="lines"><div><span>Today's best</span><b>${d.best}</b></div><div><span>Stars earned</span><b>+${award} ★</b></div></div>
     <div class="col"><button class="btn primary" data-go="title">Menu</button></div></div><div class="spacer"></div>`, 'dim');
+  countUp(de.querySelector('.bigscore'), run.total);
   run = null;
 }
 
@@ -623,13 +699,15 @@ function showSettings() {
       <label>Music <input type="range" min="0" max="1" step="0.05" value="${st.music}" data-set="music"></label>
       <label>Sound <input type="range" min="0" max="1" step="0.05" value="${st.sfx}" data-set="sfx"></label>
       <label>Haptics <span class="toggle ${st.haptics ? 'on' : ''}" data-tog="haptics" role="switch" aria-checked="${st.haptics}"></span></label>
+      <label>Screen shake <span class="toggle ${shakeK() === 1 ? 'on' : ''}" data-tog="shake" role="switch" aria-checked="${shakeK() === 1}"></span></label>
       <label>Outlaw difficulty ${m.outlaw ? `<span class="toggle ${S().outlawMode ? 'on' : ''}" data-tog="outlaw" role="switch"></span>` : '<span class="lock">BEAT THE PALE RIDER</span>'}</label>
       <button class="btn small dark" id="reset">Reset all progress</button>
     </div>
     <div class="spacer"></div>
     <div class="fine">Dust &amp; Lead · an original game. Fonts: Rye, Bebas Neue and Alfa Slab One (SIL Open Font License). All art and sound are made in code.</div>`, 'dim');
   el.querySelectorAll('[data-set]').forEach(r => r.addEventListener('input', () => { st[r.dataset.set] = +r.value; setVolumes({ [r.dataset.set]: +r.value }); SV.save(); }));
-  el.querySelectorAll('[data-tog]').forEach(t => t.addEventListener('click', () => { const k = t.dataset.tog; if (k === 'outlaw') { S().outlawMode = !S().outlawMode; t.classList.toggle('on', S().outlawMode); } else { st[k] = !st[k]; t.classList.toggle('on', st[k]); if (k === 'haptics' && st[k]) G.haptic(20); } SV.save(); sfx.ui(); }));
+  el.querySelectorAll('[data-tog]').forEach(t => t.addEventListener('click', () => { const k = t.dataset.tog; if (k === 'outlaw') { S().outlawMode = !S().outlawMode; t.classList.toggle('on', S().outlawMode); } else if (k === 'shake') { st.shake = shakeK() !== 1; t.classList.toggle('on', st.shake); t.setAttribute('aria-checked', st.shake); if (st.shake) G.shake(8); }
+    else { st[k] = !st[k]; t.classList.toggle('on', st[k]); t.setAttribute('aria-checked', st[k]); if (k === 'haptics' && st[k]) G.haptic(20); } SV.save(); sfx.ui(); }));
   const rb = el.querySelector('#reset'); let armed = false;
   rb.addEventListener('click', () => { if (!armed) { armed = true; rb.textContent = 'Tap again to erase everything'; return; } SV.resetAll(); showTitle(); });
 }
