@@ -1,7 +1,23 @@
 {
  "generated": "2027-01-01",
- "count": 64,
+ "count": 65,
  "games": [
+  {
+   "id": "marrow-ridge",
+   "title": "Marrow Ridge",
+   "kind": "game",
+   "genre": "Shooter",
+   "desc": "Top-down WWI trench campaign for phones: fourteen missions from 1917 to the last whistle plus an endless Last Stand, with quartermaster upgrades, medals and a service record. Portrait, works offline.",
+   "icon": "../marrow-ridge/icons/icon-192.png",
+   "art": null,
+   "artPos": null,
+   "play": "../marrow-ridge/",
+   "apk": null,
+   "repo": null,
+   "added": "2027-01-01",
+   "updated": "2027-01-01",
+   "isNew": true
+  },
   {
    "id": "tides-of-war",
    "title": "Tides of War",
