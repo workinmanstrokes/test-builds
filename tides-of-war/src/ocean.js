@@ -9,12 +9,17 @@ export const WAVES = [
   { dx: 0.20, dz: -0.98, amp: 0.12, len: 4.3, speed: 1.65 },
 ];
 
+// Each sea has its own swell; the shader's amplitudes are scaled by the same factor.
+let swell = 1;
+export function setSwell(k) { swell = k; }
+export const getSwell = () => swell;
+
 export function oceanHeight(x, z, t) {
   let y = 0;
   for (const w of WAVES) {
     const k = (2 * Math.PI) / w.len;
     const phase = k * (w.dx * x + w.dz * z) - w.speed * k * t;
-    y += w.amp * Math.cos(phase);
+    y += w.amp * swell * Math.cos(phase);
   }
   return y;
 }
@@ -24,7 +29,7 @@ export function oceanNormal(x, z, t) {
   for (const w of WAVES) {
     const k = (2 * Math.PI) / w.len;
     const phase = k * (w.dx * x + w.dz * z) - w.speed * k * t;
-    const a = w.amp * Math.sin(phase) * k;   // d/d(arg) of amp*cos = -amp*sin; arg deriv = k*dir
+    const a = w.amp * swell * Math.sin(phase) * k;   // d/d(arg) of amp*cos = -amp*sin; arg deriv = k*dir
     dYdx += -a * w.dx;
     dYdz += -a * w.dz;
   }
