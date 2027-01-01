@@ -194,6 +194,14 @@
   .opt i { font-style:normal; font-size:12px; letter-spacing:.1em; color:var(--mist); }
   .opt[aria-pressed="true"] i { color:var(--jade); }
 
+  /* a painterly frame: warm light from above, the corners fall away into shadow */
+  #grade { position:fixed; inset:0; pointer-events:none;
+    background:radial-gradient(ellipse 75% 70% at 50% 46%, transparent 58%, rgba(6,12,22,.42) 100%),
+      linear-gradient(180deg, rgba(255,196,130,.07), transparent 38%, transparent 70%, rgba(8,20,32,.18)); }
+  #title.on > * { animation:riseIn .7s cubic-bezier(.22,1,.36,1) both; }
+  #title.on > *:nth-child(2) { animation-delay:.08s; } #title.on > *:nth-child(3) { animation-delay:.16s; }
+  #title.on > *:nth-child(4) { animation-delay:.24s; } #title.on > *:nth-child(5) { animation-delay:.32s; } #title.on > *:nth-child(6) { animation-delay:.4s; }
+  @keyframes riseIn { from { opacity:0; transform:translateY(14px); letter-spacing:inherit; } }
   #fade { position:fixed; inset:0; background:var(--ink); pointer-events:none; opacity:1; transition:opacity .45s; z-index:20;
     display:grid; place-items:center; text-align:center; padding:24px; }
   #bootMsg { font-family:var(--serif); color:var(--brass); letter-spacing:.2em; font-size:13px; animation:pulse 1.6s ease-in-out infinite; }
@@ -222,7 +230,7 @@
     #banner { top:34%; }
   }
   @media (max-width:380px) { #status { width:112px; padding:6px 9px; } #compass { width:84px; } }
-  @media (prefers-reduced-motion:reduce) { .prompt, .fire.bear, #turn svg, #act[data-kind="go"], .fishing #act.down svg, #fishUI.danger .prog, .pbody.in > *, .pulse, #fishUI.bite #fishName, #fishZone.slip { animation:none !important; } #banner.show, #act.show { animation-duration:.01s; } #catch { transition:opacity .2s; } }
+  @media (prefers-reduced-motion:reduce) { .prompt, .fire.bear, #turn svg, #act[data-kind="go"], .fishing #act.down svg, #fishUI.danger .prog, .pbody.in > *, .pulse, #fishUI.bite #fishName, #fishZone.slip, #title.on > * { animation:none !important; } #banner.show, #act.show { animation-duration:.01s; } #catch { transition:opacity .2s; } }
 
   /* ------------------------------------------------------------------ the fishing RPG */
   .coin { width:1em; height:1em; vertical-align:-.15em; fill:var(--brass); }
@@ -428,6 +436,7 @@
 </head>
 <body>
   <canvas id="c" aria-label="Tides of War, a fishing boat adventure on the high seas"></canvas>
+  <div id="grade" aria-hidden="true"></div>
 
   <div id="hud" aria-hidden="true">
     <div id="tags"></div>
@@ -501,6 +510,7 @@
       <h2 id="setTitle">SETTINGS</h2>
       <div class="opts">
         <button class="opt" data-pref="sound">Sound<i></i></button>
+        <button class="opt" data-pref="music">Music<i></i></button>
         <button class="opt" data-pref="shake">Screen shake<i></i></button>
         <button class="opt" data-pref="buzz">Vibration<i></i></button>
       </div>

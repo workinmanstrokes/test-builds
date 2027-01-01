@@ -1,6 +1,6 @@
 // Synthesised sound: every effect is built from noise and oscillators, so there are no audio files.
 export function createSfx(prefs) {
-  let ctx = null, master = null, bus = null, amb = null;
+  let ctx = null, master = null, bus = null, amb = null, mus = null;
   const noise = (len) => { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * len), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
   const env = (g, t, peak, dur, attack = 0.005) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); };
   const vary = () => 1 + (Math.random() * 2 - 1) * 0.08;
@@ -25,7 +25,41 @@ export function createSfx(prefs) {
     const hp = ctx.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 1800; hp.Q.value = 0.4;
     const wg = ctx.createGain(); wg.gain.value = 0.012; w.connect(hp); hp.connect(wg); wg.connect(amb); w.start();
   }
+  // Music: a quiet shanty made up as it plays, in D dorian and three-four time. A bass note on the
+  // downbeat, the chord on the off-beats, and a fiddle-like tune built from short phrases that repeat.
+  const SCALE = [0, 2, 3, 5, 7, 9, 10], ROOT = 146.83;
+  const hz = (deg) => ROOT * Math.pow(2, (SCALE[((deg % 7) + 7) % 7] + 12 * Math.floor(deg / 7)) / 12);
+  const MOTIFS = [[0, null, 2, 4, null, 2], [4, 5, 4, 2, 0, null], [7, null, 6, 4, null, null], [2, 4, 2, 0, -1, 0], [4, null, null, 2, null, 0], [0, 2, 4, 7, null, 4], [5, 4, 2, 4, null, null]];
+  const CHORDS = [0, -1, 0, -3, 0, -1, -3, 0];
+  function pluck(freq, t, dur, vol, type, out) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function startMusic() {
+    if (mus || !ctx) return;
+    const out = ctx.createGain(); out.gain.value = 0.0001; out.connect(master); out.gain.setTargetAtTime(0.5, ctx.currentTime, 2.5);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200; lp.connect(out);
+    const beat = 60 / 100; let next = ctx.currentTime + 0.3, bar = 0, phrase = [];
+    const pick = () => Array.from({ length: 4 }, () => MOTIFS[Math.floor(Math.random() * MOTIFS.length)]);
+    function scheduleBar(t, n) {
+      const root = CHORDS[n % CHORDS.length], rest = n % 16 >= 14;
+      pluck(hz(root - 7), t, beat * 2.6, 0.09, 'triangle', lp);
+      for (const b of [1, 2]) for (const d of [2, 4]) pluck(hz(root + d - 7), t + b * beat, beat * 0.8, 0.025, 'sine', lp);
+      if (n % 8 === 0) phrase = pick();
+      if (rest) return;
+      const motif = phrase[n % 4];
+      motif.forEach((d, i) => { if (d === null) return; const f = hz(root + d); const at = t + i * beat / 2; pluck(f, at, beat * 0.55, 0.05, 'triangle', lp); pluck(f * 2, at, beat * 0.4, 0.012, 'sine', lp); });
+    }
+    const timer = setInterval(() => { if (!ctx || ctx.state !== 'running') return; if (next < ctx.currentTime) next = ctx.currentTime + 0.1; while (next < ctx.currentTime + 0.8) { scheduleBar(next, bar++); next += beat * 3; } }, 200);
+    mus = { out, timer };
+  }
+  function stopMusic() {
+    if (!mus) return; const m = mus; mus = null; clearInterval(m.timer);
+    m.out.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.4); setTimeout(() => m.out.disconnect(), 2500);
+  }
   return {
+    music(on) { if (on) startMusic(); else stopMusic(); },
     unlock() {
       if (!ctx) {
         try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
@@ -33,6 +67,7 @@ export function createSfx(prefs) {
         bus = ctx.createGain(); bus.gain.value = 0.9; bus.connect(master);
         amb = ctx.createGain(); amb.gain.value = 1; amb.connect(master);
         ambient();
+        if (prefs.music) startMusic();
       }
       master.gain.value = prefs.sound ? 1 : 0;
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
