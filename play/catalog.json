@@ -1447,6 +1447,23 @@
    "repos": [],
    "private": false,
    "cover": "covers/tides-of-war.jpg"
+  },
+  {
+   "id": "lighthouse-keeper",
+   "title": "Lighthouse Keeper",
+   "kind": "game",
+   "genre": "Casual arcade",
+   "desc": "Sweep a lighthouse beam through the fog with one thumb and guide every boat home. Twelve nights of thickening fog and storms plus an Endless Watch, with lamp oil, combos and soft watercolor art. Portrait, works offline.",
+   "play": "../lighthouse-keeper/",
+   "apk": null,
+   "icon": "../lighthouse-keeper/icons/icon-192.png",
+   "art": null,
+   "updated": "2027-01-01",
+   "added": "2027-01-01",
+   "orient": "portrait",
+   "repos": [],
+   "private": false,
+   "cover": "covers/lighthouse-keeper.jpg"
   }
  ],
  "repos": [

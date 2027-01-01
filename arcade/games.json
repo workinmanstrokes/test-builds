@@ -1,7 +1,23 @@
 {
  "generated": "2027-01-01",
- "count": 65,
+ "count": 66,
  "games": [
+  {
+   "id": "lighthouse-keeper",
+   "title": "Lighthouse Keeper",
+   "kind": "game",
+   "genre": "Casual arcade",
+   "desc": "Sweep a lighthouse beam through the fog with one thumb and guide every boat home. Twelve nights of thickening fog and storms plus an Endless Watch, with lamp oil, combos and soft watercolor art. Portrait, works offline.",
+   "icon": "../lighthouse-keeper/icons/icon-192.png",
+   "art": null,
+   "artPos": null,
+   "play": "../lighthouse-keeper/",
+   "apk": null,
+   "repo": null,
+   "added": "2027-01-01",
+   "updated": "2027-01-01",
+   "isNew": true
+  },
   {
    "id": "marrow-ridge",
    "title": "Marrow Ridge",

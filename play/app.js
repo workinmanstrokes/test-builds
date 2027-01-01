@@ -70,7 +70,7 @@
     if (/casino/i.test(g)) return 'casino';
     if (/action|shoot|rogue|surviv|marksman|beat|mech|horror|flight|adventure|runner/i.test(g)) return 'action';
     if (/strateg|rpg|creature/i.test(g)) return 'strategy';
-    if (/puzzle|idle|rhythm|party|tycoon|merge|prospect/i.test(g)) return 'casual';
+    if (/puzzle|idle|rhythm|party|tycoon|merge|prospect|casual/i.test(g)) return 'casual';
     return 'more';
   }
 
