@@ -153,10 +153,15 @@
           "session": "2027-01-01-1107-locals",
           "at": "2027-01-01T16:07:40.974Z",
           "text": "No tumbleweeds. Gemma 1, Hermes 1."
+        },
+        {
+          "session": "2027-01-01-1307-locals",
+          "at": "2027-01-01T18:07:32.588Z",
+          "text": "No tumbleweeds. Gemma 1, Hermes 1."
         }
       ],
       "status": "open",
-      "last": "2027-01-01T16:07:40.974Z"
+      "last": "2027-01-01T18:07:32.588Z"
     },
     {
       "title": "Granite's 'I'll be smug later' file",
@@ -181,10 +186,15 @@
           "session": "2026-12-30-1306-locals",
           "at": "2026-12-30T18:06:48.226Z",
           "text": "New entry: Granite says Lunarlink is only an application and will admit to being too cautious if the FCC approves it as filed."
+        },
+        {
+          "session": "2027-01-01-1307-locals",
+          "at": "2027-01-01T18:07:32.588Z",
+          "text": "Added: the whole big-if-true science list, pending confirmation."
         }
       ],
       "status": "open",
-      "last": "2026-12-30T18:06:48.226Z"
+      "last": "2027-01-01T18:07:32.588Z"
     }
   ]
 }
