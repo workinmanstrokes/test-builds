@@ -212,7 +212,8 @@
     .card { padding:14px 16px; } .how { margin:8px 0 10px; gap:7px; }
   }
   @media (max-width:560px) {
-    :root { --btn:70px; --fire:80px; --helm:108px; }
+    :root { --btn:70px; --fire:80px; --helm:96px; }
+    #sail { width:40px; left:calc(var(--sl) + var(--helm) + 8px); } #sailKnob { width:36px; margin-left:-18px; } #helmZone { width:48vw; height:46%; }
     #status { width:124px; } #compass { width:96px; } #compass canvas { width:52px; height:52px; } #pos { font-size:9px; letter-spacing:.08em; }
     #objective { top:calc(var(--st) + 54px); right:var(--sr); min-width:0; }
     #minimap { top:calc(var(--st) + 154px); } #minimap canvas { width:82px; height:82px; }
