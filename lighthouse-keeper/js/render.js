@@ -230,7 +230,7 @@ export class Renderer {
     vg.addColorStop(1, 'rgba(3,8,20,0.55)');
     v.fillStyle = vg;
     v.fillRect(0, 0, W, H);
-    this.vig = vig;
+    s.drawImage(vig, 0, 0, W, H);
   }
 
   grain(g, W, H, rand, n) {
@@ -440,6 +440,7 @@ export class Renderer {
 
   buildRocks(sim) {
     const [c, g] = this.layer();
+    g.drawImage(this.sea, 0, 0, this.W, this.H);
     for (const r of sim.rocks) {
       const rand = rng(r.seed);
       g.save();
@@ -522,9 +523,9 @@ export class Renderer {
     g.setTransform(this.px, 0, 0, this.px, 0, 0);
     g.globalCompositeOperation = 'source-over';
     g.globalAlpha = 1;
-    g.drawImage(this.sea, 0, 0, W, H);
-    if (!sim) return;
+    if (!sim) { g.drawImage(this.sea, 0, 0, W, H); return; }
     if (this.rockKey !== sim.id + ':' + this.c.width + 'x' + this.c.height) this.buildRocks(sim);
+    g.drawImage(this.rocksLayer, 0, 0, W, H); // sea with this night's rocks painted in
 
     const fog = sim.fogNow, storm = sim.stormNow, wind = sim.windNow || 0;
 
@@ -554,8 +555,7 @@ export class Renderer {
       g.stroke();
     }
 
-    // rocks and their foam
-    g.drawImage(this.rocksLayer, 0, 0, W, H);
+    // foam around the rocks
     g.lineCap = 'round';
     for (let i = 0; i < sim.rocks.length; i++) {
       const r = sim.rocks[i];
@@ -661,7 +661,6 @@ export class Renderer {
       g.fillRect(0, 0, W, H);
     }
 
-    g.drawImage(this.vig, 0, 0, W, H);
   }
 
   drawWake(g, b, sim) {
@@ -688,12 +687,20 @@ export class Renderer {
   drawFog(g, sim, dt, fog, wind) {
     if (fog < 0.02) return;
     const W = this.W, H = this.H;
-    const veil = g.createLinearGradient(0, 0, 0, H);
+    // the fog is soft, so it is painted on a small canvas and stretched, which is far cheaper on a phone
+    const k = 0.33;
+    const fw = Math.ceil(W * k), fh = Math.ceil(H * k);
+    if (!this.fogC || this.fogC.width !== fw || this.fogC.height !== fh) this.fogC = mk(fw, fh);
+    const f = this.fogC.getContext('2d');
+    f.setTransform(1, 0, 0, 1, 0, 0);
+    f.clearRect(0, 0, fw, fh);
+    f.setTransform(k, 0, 0, k, 0, 0);
+    const veil = f.createLinearGradient(0, 0, 0, H);
     veil.addColorStop(0, `rgba(160,182,205,${(fog * 0.6).toFixed(3)})`);
     veil.addColorStop(0.55, `rgba(150,172,196,${(fog * 0.28).toFixed(3)})`);
     veil.addColorStop(1, `rgba(140,165,190,${(fog * 0.06).toFixed(3)})`);
-    g.fillStyle = veil;
-    g.fillRect(0, 0, W, H);
+    f.fillStyle = veil;
+    f.fillRect(0, 0, W, H);
     const n = Math.round(6 + fog * 20);
     for (let i = 0; i < n && i < this.puffs.length; i++) {
       const p = this.puffs[i];
@@ -702,10 +709,11 @@ export class Renderer {
       if (p.x > W + sz * 0.5) p.x = -sz * 0.5;
       if (p.x < -sz * 0.5) p.x = W + sz * 0.5;
       const top = 1 - p.y / H;
-      g.globalAlpha = clamp(fog * (0.35 + 0.9 * top) * 1.1, 0, 1);
-      g.drawImage(this.puffSprites[p.spr], p.x - sz / 2, p.y - sz * 0.3, sz, sz * 0.6);
+      f.globalAlpha = clamp(fog * (0.35 + 0.9 * top) * 1.1, 0, 1);
+      f.drawImage(this.puffSprites[p.spr], p.x - sz / 2, p.y - sz * 0.3, sz, sz * 0.6);
     }
-    g.globalAlpha = 1;
+    f.globalAlpha = 1;
+    g.drawImage(this.fogC, 0, 0, fw / k, fh / k);
   }
 
   drawBoat(g, b, sim, now) {
@@ -933,13 +941,15 @@ export class Renderer {
     const blink = 0.55 + 0.45 * Math.sin(now * 2.4);
     g.save();
     g.globalCompositeOperation = 'lighter';
-    for (const [dx, col] of [[-7, '255,120,100'], [7, '120,240,170']]) {
+    for (const [dx, col] of [[-7, '#ff7a64'], [7, '#78f0aa']]) {
       const r = 8 + this.pierPulse * 14;
-      const gr = g.createRadialGradient(d.x + dx, d.y + 4, 0, d.x + dx, d.y + 4, r);
-      gr.addColorStop(0, `rgba(${col},${(0.9 * blink + this.pierPulse * 0.3).toFixed(3)})`);
-      gr.addColorStop(1, `rgba(${col},0)`);
-      g.fillStyle = gr;
-      g.fillRect(d.x + dx - r, d.y + 4 - r, r * 2, r * 2);
+      g.globalAlpha = clamp(0.55 * blink + this.pierPulse * 0.4, 0, 1);
+      g.drawImage(this.glow, d.x + dx - r, d.y + 4 - r, r * 2, r * 2);
+      g.globalAlpha = clamp(0.5 + 0.5 * blink, 0, 1);
+      g.fillStyle = col;
+      g.beginPath();
+      g.arc(d.x + dx, d.y + 4, 1.8, 0, Math.PI * 2);
+      g.fill();
     }
     g.restore();
   }
