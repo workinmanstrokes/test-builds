@@ -182,7 +182,7 @@
   function text(e, v) { e.textContent = v; } function scale(e, v) { e.style.transform = 'scaleX(' + v + ')'; }
   function drawHud() {
     var p = game.player, gun = p.guns[p.w], w = MR.WEAPONS[gun.id], o = game.objs[game.oi], m = Math.round(game.morale), n = 0, i, u = game.avail;
-    put('hpfill', 'hp', Math.max(0, Math.round(p.hp / p.max * 100) / 100), scale); put('hptext', 'hpt', 'Health ' + Math.ceil(p.hp), text); put('mofill', 'mo', m / 100, scale);
+    put('hpfill', 'hp', Math.max(0, Math.round(p.hp / p.max * 100) / 100), scale); put('hptext', 'hpt', 'Health ' + Math.ceil(p.hp), text); put('hpfill', 'hplow', p.hp < p.max * 0.3, function (e, v) { e.parentNode.classList.toggle('low', v); }); put('mofill', 'mo', m / 100, scale);
     put('motext', 'mot', (m < 20 ? 'Broken' : m < 40 ? 'Shaken' : m < 65 ? 'Steady' : 'Resolute') + ' ' + m, text); put('supplies', 'sup', 'Supplies ' + game.supplies, text);
     n = game.section(); put('squad', 'sq', 'Section ' + n, text);
     var a = Math.round(game.air * 100); put('mask', 'air', a, function (e, v) { e.hidden = v >= 100; e.textContent = 'Mask ' + v + '%'; e.classList.toggle('low', v < 40); });

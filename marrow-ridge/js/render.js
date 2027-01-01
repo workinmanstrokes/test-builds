@@ -464,12 +464,51 @@
     canvas.width = w * d; canvas.height = h * d; canvas.style.height = h + 'px'; c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = '#cbc7ab'; c.fillRect(0, 0, w, h);
     c.strokeStyle = 'rgba(70,64,40,.22)'; c.lineWidth = 1; for (x = 0; x <= m.w; x += 5) { c.beginPath(); c.moveTo(x * s, 0); c.lineTo(x * s, h); c.stroke(); } for (y = 0; y <= m.h; y += 5) { c.beginPath(); c.moveTo(0, y * s); c.lineTo(w, y * s); c.stroke(); }
     var ours = G.def.line - 2;
-    for (y = 0; y < m.h; y++) for (x = 0; x < m.w; x++) { t = m.get(x, y); if (t === T.TRENCH || t === T.PROPT || t === T.RAMP) { c.fillStyle = y > ours ? '#234a6b' : '#a8321f'; c.fillRect(x * s, y * s, s + 0.4, s + 0.4); } else if (t === T.WALL || t === T.SLIT || t === T.FLOOR) { c.fillStyle = t === T.FLOOR ? '#8d8a78' : '#2a2a24'; c.fillRect(x * s, y * s, s + 0.4, s + 0.4); } else if (t === T.WIRE) { c.strokeStyle = '#3f3b2b'; c.lineWidth = 0.9; c.beginPath(); c.moveTo((x + 0.2) * s, (y + 0.2) * s); c.lineTo((x + 0.8) * s, (y + 0.8) * s); c.moveTo((x + 0.8) * s, (y + 0.2) * s); c.lineTo((x + 0.2) * s, (y + 0.8) * s); c.stroke(); } else if (t === T.WATER) { c.fillStyle = '#8fa6ab'; c.beginPath(); c.arc((x + 0.5) * s, (y + 0.5) * s, s * 0.55, 0, PI2); c.fill(); } else if (t === T.CRATER) { c.strokeStyle = 'rgba(70,56,30,.5)'; c.beginPath(); c.arc((x + 0.5) * s, (y + 0.5) * s, s * 0.4, 0, PI2); c.stroke(); } else if (t === T.BRICK) { c.fillStyle = '#6b5a45'; c.fillRect(x * s, y * s, s, s); } }
+    /* ground first: water, craters, ruins and concrete, drawn soft so the trench lines read on top */
+    for (y = 0; y < m.h; y++) for (x = 0; x < m.w; x++) {
+      t = m.get(x, y); var cx = (x + 0.5) * s, cy = (y + 0.5) * s;
+      if (t === T.WATER) { c.fillStyle = 'rgba(120,150,152,.75)'; c.beginPath(); c.arc(cx, cy, s * 0.62, 0, PI2); c.fill(); }
+      else if (t === T.CRATER) { c.fillStyle = 'rgba(96,78,44,.16)'; c.beginPath(); c.arc(cx, cy, s * 0.6, 0, PI2); c.fill(); }
+      else if (t === T.BRICK) { c.fillStyle = 'rgba(107,90,69,.85)'; c.fillRect(x * s + s * 0.12, y * s + s * 0.12, s * 0.76, s * 0.76); }
+      else if (t === T.TREE) { c.fillStyle = 'rgba(92,110,64,.55)'; c.beginPath(); c.arc(cx, cy, s * 0.36, 0, PI2); c.fill(); }
+      else if (t === T.WALL || t === T.SLIT || t === T.FLOOR) { c.fillStyle = t === T.FLOOR ? '#9a9684' : '#3a3a32'; c.fillRect(x * s, y * s, s + 0.4, s + 0.4); }
+    }
+    /* trenches as inked lines, joined tile to tile like the period sheets */
+    var isT = function (a, b) { if (a < 0 || b < 0 || a >= m.w || b >= m.h) return false; var q = m.get(a, b); return q === T.TRENCH || q === T.PROPT || q === T.RAMP; };
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    [[s * 0.78 + 2.4, '#1c3a55', '#6f2517'], [s * 0.78, '#2f5d82', '#b8402a']].forEach(function (pass) {
+      [0, 1].forEach(function (theirs) {
+        c.strokeStyle = theirs ? pass[2] : pass[1]; c.lineWidth = pass[0]; c.beginPath();
+        for (y = 0; y < m.h; y++) for (x = 0; x < m.w; x++) {
+          if (!isT(x, y) || (y <= ours) !== !!theirs) continue;
+          var X = (x + 0.5) * s, Y = (y + 0.5) * s; if (!isT(x + 1, y) && !isT(x, y + 1) && !isT(x - 1, y) && !isT(x, y - 1)) { c.moveTo(X - 0.5, Y); c.lineTo(X + 0.5, Y); }
+          if (isT(x + 1, y)) { c.moveTo(X, Y); c.lineTo(X + s, Y); }
+          if (isT(x, y + 1)) { c.moveTo(X, Y); c.lineTo(X, Y + s); }
+        }
+        c.stroke();
+        /* cover the joints where separate strokes meet, which otherwise show the outline through */
+        if (pass[1] !== '#1c3a55') { c.fillStyle = c.strokeStyle; for (y = 0; y < m.h; y++) for (x = 0; x < m.w; x++) if (isT(x, y) && (y <= ours) === !!theirs) c.fillRect((x + 0.5) * s - s * 0.39, (y + 0.5) * s - s * 0.39, s * 0.78, s * 0.78); }
+      });
+    });
+    /* ladders as pale rungs, wire as a barbed line */
+    c.strokeStyle = 'rgba(239,233,207,.85)'; c.lineWidth = 1.2; c.beginPath();
+    for (y = 0; y < m.h; y++) for (x = 0; x < m.w; x++) if (m.get(x, y) === T.RAMP) { c.moveTo((x + 0.3) * s, (y + 0.5) * s); c.lineTo((x + 0.7) * s, (y + 0.5) * s); }
+    c.stroke();
+    c.strokeStyle = 'rgba(58,52,36,.85)'; c.lineWidth = 0.9; c.beginPath();
+    for (y = 0; y < m.h; y++) for (x = 0; x < m.w; x++) if (m.get(x, y) === T.WIRE) {
+      var wx = (x + 0.5) * s, wy = (y + 0.5) * s, k = s * 0.18;
+      if (m.get(x + 1, y) === T.WIRE) { c.moveTo(wx, wy); c.lineTo(wx + s, wy); }
+      if ((x + y) % 2 === 0) { c.moveTo(wx - k, wy - k); c.lineTo(wx + k, wy + k); c.moveTo(wx + k, wy - k); c.lineTo(wx - k, wy + k); }
+    }
+    c.stroke();
+    /* worn edges of the sheet */
+    var vg = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75); vg.addColorStop(0, 'rgba(90,76,40,0)'); vg.addColorStop(1, 'rgba(90,76,40,.28)'); c.fillStyle = vg; c.fillRect(0, 0, w, h);
     function dot(px, py, r, col) { c.fillStyle = '#efe9cf'; c.beginPath(); c.arc(px / TS * s, py / TS * s, r + 1.5, 0, PI2); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(px / TS * s, py / TS * s, r, 0, PI2); c.fill(); }
     G.props.forEach(function (q) { if (q.k === 'depot') { c.fillStyle = '#efe9cf'; c.fillRect(q.x / TS * s - 5, q.y / TS * s - 5, 10, 10); c.fillStyle = '#1d211c'; c.fillRect(q.x / TS * s - 3.5, q.y / TS * s - 3.5, 7, 7); } });
     G.units.forEach(function (u) { if (!u.side && u.k !== 'player') dot(u.x, u.y, 2, '#234a6b'); });
     var f = G.focus(); if (f) { var X = f.x / TS * s, Y = f.y / TS * s; c.strokeStyle = '#1d211c'; c.lineWidth = 2; c.beginPath(); c.arc(X, Y, 10, 0, PI2); c.moveTo(X - 15, Y); c.lineTo(X + 15, Y); c.moveTo(X, Y - 15); c.lineTo(X, Y + 15); c.stroke(); }
-    dot(G.player.x, G.player.y, 5, '#1d211c');
+    var PX = G.player.x / TS * s, PY = G.player.y / TS * s; c.strokeStyle = 'rgba(29,33,28,.45)'; c.lineWidth = 1.5; c.beginPath(); c.arc(PX, PY, 10, 0, PI2); c.stroke();
+    dot(G.player.x, G.player.y, 5, '#1d211c'); c.font = '700 11px system-ui, sans-serif'; c.textAlign = PX > w - 44 ? 'right' : 'left'; c.lineWidth = 3; c.strokeStyle = '#efe9cf'; c.strokeText('YOU', PX + (PX > w - 44 ? -13 : 13), PY + 4); c.fillStyle = '#1d211c'; c.fillText('YOU', PX + (PX > w - 44 ? -13 : 13), PY + 4);
   };
   MR.Renderer = Renderer;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
