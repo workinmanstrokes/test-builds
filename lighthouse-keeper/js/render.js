@@ -665,7 +665,7 @@ export class Renderer {
 
   drawWake(g, b, sim) {
     const tr = b.trail;
-    if (tr.length < 6) return;
+    if (tr.length < 6 || (this.lowFx && b.state !== 'homing')) return;
     const a0 = (b.state === 'homing' ? 0.3 : 0.18) * b.fade * Math.max(sim.visibility(b), b.reveal);
     g.lineWidth = 1.1;
     const n = tr.length / 2;
@@ -701,7 +701,7 @@ export class Renderer {
     veil.addColorStop(1, `rgba(140,165,190,${(fog * 0.06).toFixed(3)})`);
     f.fillStyle = veil;
     f.fillRect(0, 0, W, H);
-    const n = Math.round(6 + fog * 20);
+    const n = this.lowFx ? Math.round(3 + fog * 5) : Math.round(6 + fog * 20);
     for (let i = 0; i < n && i < this.puffs.length; i++) {
       const p = this.puffs[i];
       const sz = p.sc * 250;
@@ -869,11 +869,13 @@ export class Renderer {
     g.rotate(sim.beamA);
     g.scale(Math.tan(half) / Math.tan(B.H0), reach / B.R0);
     // a warm wash first so the blue sea turns golden, then light added on top
-    g.globalCompositeOperation = 'source-over';
-    g.globalAlpha = clamp(0.42 * I, 0, 1);
-    g.drawImage(B.c, -B.halfW, -B.R0, B.halfW * 2, B.R0);
+    if (!this.lowFx) {
+      g.globalCompositeOperation = 'source-over';
+      g.globalAlpha = clamp(0.42 * I, 0, 1);
+      g.drawImage(B.c, -B.halfW, -B.R0, B.halfW * 2, B.R0);
+    }
     g.globalCompositeOperation = 'lighter';
-    g.globalAlpha = clamp(0.5 * I, 0, 1);
+    g.globalAlpha = clamp((this.lowFx ? 0.75 : 0.5) * I, 0, 1);
     g.drawImage(B.c, -B.halfW, -B.R0, B.halfW * 2, B.R0);
     g.restore();
     g.save();
@@ -956,7 +958,7 @@ export class Renderer {
 
   drawRain(g, dt, storm, wind) {
     const W = this.W, H = this.H;
-    const n = Math.round(this.rain.length * storm);
+    const n = Math.round(this.rain.length * storm * (this.lowFx ? 0.5 : 1));
     const slant = (wind || 0) * 0.02 + 0.12;
     g.strokeStyle = `rgba(190,210,235,${(0.3 * storm).toFixed(3)})`;
     g.lineWidth = 0.8;

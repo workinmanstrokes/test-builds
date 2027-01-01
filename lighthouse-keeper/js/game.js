@@ -524,13 +524,16 @@ function perf(rawDt) {
   perfN++;
   if (perfT >= 1) {
     const fps = perfN / perfT;
-    if (fpsEl) fpsEl.textContent = `${fps.toFixed(0)} fps · ${Math.min(window.devicePixelRatio || 1, dprCap).toFixed(2)}x`;
+    if (fpsEl) fpsEl.textContent = `${fps.toFixed(0)} fps · ${Math.min(window.devicePixelRatio || 1, dprCap).toFixed(2)}x${R.lowFx ? ' · low' : ''}`;
     if (fps < 45 && document.visibilityState === 'visible') perfSlow++;
     else perfSlow = 0;
     if (perfSlow >= 3 && dprCap > 1) {
       dprCap = dprCap > 1.5 ? 1.5 : 1;
       perfSlow = 0;
       fit();
+    } else if (perfSlow >= 3 && !R.lowFx) {
+      R.lowFx = true; // simpler fog, beam and wakes
+      perfSlow = 0;
     }
     perfT = 0;
     perfN = 0;
