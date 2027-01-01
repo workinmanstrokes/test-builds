@@ -311,7 +311,7 @@ var SPOTS={
   creek:[{k:'rocks',n:'Boulders',x:96,y:74,r:13,d:4},{k:'seam',n:'Current seam',x:150,y:62,r:14,d:6},{k:'pool',n:'Deep pool',x:162,y:92,r:13,d:13}],
   ember:[{k:'weeds',n:'Weed edge',x:80,y:62,r:12,d:5},{k:'timber',n:'Drowned timber',x:124,y:87,r:13,d:12},{k:'drop',n:'Drop-off',x:168,y:68,r:14,d:22}]
 };
-var DEPTHS=['Shallow','Mid','Bottom'],SPEEDS=['Slow','Steady','Fast'],SPD_PX=[9,15,24],HAND_K=.005;
+var DEPTHS=['Shallow','Mid','Bottom'],SPEEDS=['Slow','Steady','Fast'],SPD_PX=[9,15,24],HAND_K=.0054;
 var GEAR=[
   {id:'rod',n:'Rod',max:20,cost:function(l){return Math.round(60*Math.pow(1.6,l))},val:function(l){return 1+.25*l},show:function(v){return 'Power '+v.toFixed(2)},desc:'Wins fights against heavier fish and casts truer.'},
   {id:'line',n:'Line',max:20,cost:function(l){return Math.round(45*Math.pow(1.58,l))},val:function(l){return 1+.2*l},show:function(v){return 'Strength '+v.toFixed(2)},desc:'Harder to snap. A smoother drag gives line on hard runs.'},
@@ -374,7 +374,7 @@ function todaySp(){
 function defaultState(){
   return{v:1,gold:0,xp:0,lvl:1,gear:{rod:0,line:0,reel:0,tackle:0},lures:{worm:true,spinner:false,frog:false},lure:'worm',autoLure:true,hand:{lure:'worm',depth:1,speed:1},
     loc:'mill',unlocked:{mill:true},quest:0,legends:{},title:'',stats:{total:0,bySp:{},best:{},upgrades:0,manual:0,lost:0,rare:{}},medals:{},pop:{},acc:{},lastTs:Date.now(),fid:1,
-    qb:{total:0,bySp:{},up:0,best:{}},opts:{sfx:true,amb:true,haptics:true},streak:0,bounty:null}
+    qb:{total:0,bySp:{},up:0,best:{}},opts:{sfx:true,amb:true,haptics:true},streak:0,bounty:null,deck:{}}
 }
 function load(){
   var s=defaultState();
@@ -449,7 +449,7 @@ function newFish(spk){
   var sp=SPECIES[spk];
   var w=sp.fixed||+(sp.min+(sp.max-sp.min)*Math.pow(Math.random(),2.2)).toFixed(2);
   var hb=sp.legend?.2:rnd(.3,.9),o={id:S.fid++,sp:spk,w:w,hb:hb,h:hb,p:0};
-  if(RARE[spk]&&Math.random()<1/RARE_P)o.rare=1;
+  if(RARE[spk]&&drawRare())o.rare=1;
   return o;
 }
 function pickSp(loc){
@@ -457,9 +457,31 @@ function pickSp(loc){
   for(var k in mix){acc+=mix[k];last=k;if(r<=acc)return k}
   return last;
 }
+/* ---------- Restock decks ----------
+   Dice can leave a pond without a bass for an hour, or hand out two rare variants in a row and then none for 500 fish.
+   So each water restocks from a shuffled deck: DECK_N species cards dealt in the water's mix, refilled and reshuffled when
+   it runs out. Rare variants come from their own deck of RARE_P cards with one rare card in it, so one fish in every
+   RARE_P that the waters restock is a rare, never more than about 2*RARE_P apart. Both decks are saved with the game. */
+var DECK_N=20;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function decks(){if(!S.deck||typeof S.deck!=='object'||Array.isArray(S.deck))S.deck={};return S.deck}
+function drawSp(loc){
+  var D=decks(),mix=LOCS[loc].mix,d=D[loc];
+  if(!Array.isArray(d)||!d.length){d=[];for(var k in mix)for(var i=Math.round(mix[k]*DECK_N);i>0;i--)d.push(k);D[loc]=shuffle(d)}
+  var c=d.pop();
+  return mix[c]?c:pickSp(loc); // a card from an older or damaged save that this water no longer holds: fall back to the dice
+}
+/* The rare deck is kept as {n: cards left, at: where the rare card sits among them}; at<0 once it has been dealt. */
+function drawRare(){
+  var D=decks(),r=D.rare;
+  if(!r||!(r.n>0)||!(r.at<r.n)){r=D.rare={n:RARE_P,at:Math.floor(Math.random()*RARE_P)}}
+  r.n--;
+  if(r.n===r.at){r.at=-1;return true}
+  return false;
+}
 function ensurePop(){
   for(var id in LOCS){
-    if(!S.pop[id]||!S.pop[id].length){S.pop[id]=[];for(var i=0;i<POP;i++)S.pop[id].push(newFish(pickSp(id)))}
+    if(!S.pop[id]||!S.pop[id].length){S.pop[id]=[];for(var i=0;i<POP;i++)S.pop[id].push(newFish(drawSp(id)))}
     var L=LOCS[id];
     if(!S.legends[L.legend]&&!S.pop[id].some(function(f){return f.sp===L.legend}))S.pop[id].push(newFish(L.legend));
     if(S.acc[id]==null)S.acc[id]=0;
@@ -472,11 +494,12 @@ function tickPop(dt){
     var pop=S.pop[id],n=0;
     for(var i=0;i<pop.length;i++){
       var f=pop[i];f.p=Math.max(0,f.p-.012*dt);f.h=Math.min(f.hb,f.h+.01*dt);if(f.m){f.m.t-=dt/MEM_SEC;if(f.m.t<=0)delete f.m}
+      if(f.wy){f.wy-=dt/(SPECIES[f.sp].legend?WARY_SEC*2:WARY_SEC);if(f.wy<=0)delete f.wy}
       if(!SPECIES[f.sp].legend)n++;
     }
     if(n<POP){
       S.acc[id]+=dt/STOCK_SEC;
-      while(S.acc[id]>=1&&n<POP){pop.push(newFish(pickSp(id)));n++;S.acc[id]-=1}
+      while(S.acc[id]>=1&&n<POP){pop.push(newFish(drawSp(id)));n++;S.acc[id]-=1}
     }
     if(n>=POP)S.acc[id]=Math.min(S.acc[id],.999);
   }
@@ -513,6 +536,38 @@ function spotFactor(f,lure,spot,ld,si,pos,zs){
   }
   if(pos){var s=spr[f.id];if(s){var d2=Math.hypot(s.x-pos.x,s.y-pos.y);v*=.2+1.8*Math.exp(-d2/22)}}
   return v;
+}
+/* ---------- Wary fish: does it notice you? ----------
+   Fishing by hand, a fish that moves in to take the lure first glances at the dock. It sees you with chance
+   1 / (distance + stealth). Distance is how far the lure is from you, in TILE_PX steps; a fish that is up and cruising
+   (activity 1.2 or more) is alert and counts half of it. Stealth starts at STEALTH0: a worm or frog sitting quiet adds 1,
+   a fast retrieve takes 1 off and a slow one adds a little; rain, storms, night and a feeding frenzy hide you, a clear noon
+   sun shows you. Every time a fish gets away from you (a lost fight, a hookset too early or too late, a follow to the dock)
+   it grows warier, and each point of wariness takes WARY_STEP off your stealth. Legends start a point wary and learn half
+   again as fast, so Scarface gets harder every time it wins. Wariness fades over WARY_SEC (twice that for legends).
+   A fish that sees you turns away; the lure stays in, so another fish may still take it. The rod holder is not you, so
+   idle fishing never rolls this. HAND_K is about 8% higher than before to keep a fresh angler's bite pace where it was. */
+var TILE_PX=16,STEALTH0=8,WARY_STEP=2.5,WARY_MAX=3,WARY_SEC=600;
+function stealthOf(lure,si,per,wea,frenzy){
+  var s=STEALTH0+(lure==='spinner'?0:1)+(lure==='worm'?0:si===2?-1:si===0?.5:0);
+  s+=wea==='Storm'?2:wea==='Rain'?1.5:wea==='Cloudy'?.5:0;
+  s+=per==='Night'?2:(per==='Noon'&&wea==='Clear')?-1:0;
+  return s+(frenzy?2:0);
+}
+function waryOf(f){return(f.wy||0)+(SPECIES[f.sp].legend?1:0)}
+function noticeChance(f,x,y,stealth,act){
+  var d=Math.max(1,Math.hypot(x-DOCK_X,y-DOCK_Y)/TILE_PX);
+  if(act>=1.2)d/=2;
+  return clamp(1/(d+Math.max(.5,stealth-WARY_STEP*waryOf(f))),0,.9);
+}
+function addWary(f,n){if(f)f.wy=Math.min(WARY_MAX,(f.wy||0)+n*(SPECIES[f.sp].legend?1.5:1))}
+function spotted(f){
+  var sp=SPECIES[f.sp],s=spr[f.id];
+  f.p=Math.max(f.p,.35);S.stats.spotted=(S.stats.spotted||0)+1;
+  if(s){s.ntc=1.4;s.vx+=24;s.vy+=rnd(-8,8)}
+  sfx('nib',.25);
+  feed('<b>Spotted.</b> '+who(sp)+' saw you on the dock and turned away.'+
+    (sp.legend&&waryOf(f)>=2?' It remembers you now.':f.wy>=1?' That one has got away from you before.':S.stats.spotted<=2?' Long casts, low light, rain and a quiet lure keep you hidden.':''));
 }
 function planCast(loc,lure,per,wea,g,noLegend,spot){
   var pop=S.pop[loc],list=[],sum=0,nobite=1;
@@ -884,12 +939,12 @@ function endFight(res){
     showCatch(f,r.gold,badge);
     sfx('splash');sfx(sp.legend||f.rare?'legend':badge==='New record'||first?'record':'catch');shake(sp.legend||f.rare);
   }else{
-    applyLost(f,C.lure);buzz(res==='snap'?[60,40,160]:40);sfx(res==='snap'?'snap':'lost');if(res==='snap')shake(false);
+    applyLost(f,C.lure);addWary(f,1);buzz(res==='snap'?[60,40,160]:40);sfx(res==='snap'?'snap':'lost');if(res==='snap')shake(false);
     var ln=LURES[C.lure].n.toLowerCase(),had=S.streak>1;S.streak=0;
     feed((res==='snap'?'The line snapped. That fish will shy away from the '+ln+' for a few minutes.':
       res==='jump'?'It jumped on a slack line and shook the hook. Keep the marker mid-band when it jumps.':
       res==='tear'?'Too much pressure on the jump. The hook tore free.':
-      'The fish threw the hook. Keep some pressure on the line.')+(had?' Streak lost.':''));
+      'The fish threw the hook. Keep some pressure on the line.')+(sp.legend?' '+sp.n+' will be warier of you now.':'')+(had?' Streak lost.':''));
     offerAgain(f,S.loc);
   }
   checkQuests();uiDirty=true;
@@ -977,13 +1032,13 @@ function hookTap(){
     feed(hq>=1?'<b>Solid hookset.</b> '+who(sp)+' is pinned.':hq<.6?'Barely pinned. Keep the line tight or it will shake off.':'Hooked, but not deep. Keep steady pressure.');
     return}
   if(C.ph==='nib'){
-    f.p=Math.max(f.p,.85);f.m={l:C.lure,t:.5};S.stats.early=(S.stats.early||0)+1;buzz([20,30,20]);sfx('miss');
+    f.p=Math.max(f.p,.85);f.m={l:C.lure,t:.5};addWary(f,.5);S.stats.early=(S.stats.early||0)+1;buzz([20,30,20]);sfx('miss');
     handEnd('Too early. '+who(sp)+' felt the hook and bolted.'+streakLost());return;
   }
   feed(C.lure==='worm'?'Nothing on yet. Wait for the bobber to go under.':'Nothing on yet. Keep it coming.');
 }
 function handMiss(){
-  var f=C.f,sp=SPECIES[f.sp];f.p=Math.max(f.p,.5);S.stats.late=(S.stats.late||0)+1;sfx('miss');
+  var f=C.f,sp=SPECIES[f.sp];f.p=Math.max(f.p,.5);addWary(f,.5);S.stats.late=(S.stats.late||0)+1;sfx('miss');
   handEnd('Too late. '+who(sp)+' spat the '+LURES[C.lure].n.toLowerCase()+'.'+streakLost());
 }
 /* A mistimed hookset ends the hand streak. Returns a note for the feed when there was one to lose. */
@@ -994,7 +1049,7 @@ function updateHand(dt,now){
   if(mv&&C.ph!=='dip'){
     var tx=WX0+1,ty=72,dx=tx-C.bx,dy=ty-C.by,d=Math.hypot(dx,dy),v=SPD_PX[S.hand.speed]*dt;
     if(d<=v+1){
-      if(C.ph==='nib'){C.f.p=Math.max(C.f.p,.4);handEnd('It followed the '+LURES[C.lure].n.toLowerCase()+' all the way in and turned away.')}
+      if(C.ph==='nib'){C.f.p=Math.max(C.f.p,.4);addWary(C.f,.5);handEnd('It followed the '+LURES[C.lure].n.toLowerCase()+' all the way in and turned away.')}
       else handEnd('Retrieved. Nothing took it.');
       return;
     }
@@ -1014,6 +1069,7 @@ function updateHand(dt,now){
     for(var j=0;j<list.length;j++){r-=list[j][1];if(r<=0){f=list[j][0];break}}
     // Hungry fish commit fast and hold on longer; sluggish ones nose the bait and may steal it.
     C.act=activity(SPECIES[f.sp],per,wea);
+    if(Math.random()<noticeChance(f,C.bx,C.by,stealthOf(C.lure,S.hand.speed,per,wea,inFrenzy(C.bx,C.by)),C.act)){spotted(f);return}
     C.f=f;C.ph='nib';C.pt=0;C.nd=(mv?rnd(.7,1.5):rnd(1,2.6))*clamp(1.35-.3*C.act,.8,1.3);
     var s=spr[f.id];C.sx=s?s.x:C.bx+10;C.sy=s?s.y:C.by;buzz(6);sfx('nib');
   }else if(C.ph==='nib'){
@@ -1086,6 +1142,7 @@ function update(dt,now){
   var pop=S.pop[S.loc],nowPer=periodOf(hourAt(now)),nowWea=weatherAt(now),actC={};
   for(var i=0;i<pop.length;i++){
     var f=pop[i],s=spr[f.id];if(!s)continue;
+    if(s.ntc>0)s.ntc-=dt;
     if(C.f===f&&(C.st==='wait'||C.st==='alert'||C.st==='fight'||C.st==='cast'||C.st==='hand'))continue;
     // Active fish roam wide and fast; sluggish ones (bright noon, wrong time of day) tuck into their cover.
     var ac=actC[f.sp]||(actC[f.sp]=clamp(activity(SPECIES[f.sp],nowPer,nowWea),.3,2)),aq=Math.sqrt(ac);
@@ -1182,10 +1239,12 @@ function legendHint(k,now){
   for(i=0;i<SPOTS[home].length;i++)if(SPOTS[home][i].k===sp.lair)spot=SPOTS[home][i];
   var where=spot.n.toLowerCase()+' in '+LOCS[home].n,h=hourAt(now),when=sp.pref.join(' and ').toLowerCase();
   if(S.loc!==home)return 'Feeds at the '+where+'. Walk there from the Waters tab.';
-  if(sp.pref.indexOf(periodOf(h))>=0)return '<b>Feeding now</b> at the '+spot.n.toLowerCase()+'. Tap the water there and fish it by hand.';
+  var lf=null,hp=S.pop[home]||[];for(i=0;i<hp.length;i++)if(hp[i].sp===k)lf=hp[i];
+  var wary=lf&&lf.wy>=1?' It has got away from you and watches the dock now: cast long and fish quiet.':'';
+  if(sp.pref.indexOf(periodOf(h))>=0)return '<b>Feeding now</b> at the '+spot.n.toLowerCase()+'. Tap the water there and fish it by hand.'+wary;
   for(var m=1;m<=1440;m++)if(sp.pref.indexOf(periodOf((h+m/60)%24))>=0)break; // m: game minutes, which pass at 60 a real minute
   var real=Math.ceil(m/60);
-  return 'Feeds in the '+when+' at the '+spot.n.toLowerCase()+'. Next window '+(m<60?'in under a minute':'in '+real+' min')+'.';
+  return 'Feeds in the '+when+' at the '+spot.n.toLowerCase()+'. Next window '+(m<60?'in under a minute':'in '+real+' min')+'.'+wary;
 }
 function bar(p){return '<div class="bar"><i style="width:'+clamp(p*100,0,100)+'%"></i></div>'}
 function renderPanel(){
@@ -1232,7 +1291,7 @@ function renderPanel(){
       return '<div class="li"><span class="jname"><img class="ficon" alt="" src="'+fishIcon(k,n>0)+'"><span>'+sp.n+(rn?' <span class="rare-tag">★'+rn+'</span>':'')+(k===todaySp()?' <span class="today-tag">today</span>':'')+
         '<br><span class="small muted">'+(n>0?next:'Not caught yet')+'</span></span></span><span class="num jr">'+(n>0?Math.floor(n)+' · '+best(k).toFixed(1)+' lb':'-')+'<br><span class="pips">'+pips+'</span></span></div>';
     }).join('');
-    h+='<div class="card"><div class="split"><h3>Journal</h3><span class="muted small num">Medals '+medalCount()+' / '+nSp*3+' · rare ★'+rareN+'</span></div><p class="muted small">Bronze, silver and gold for each species by your best weight. Each medal pays once. Rare colour variants sparkle in the water.</p><div class="list">'+rows+'</div><div class="small muted num">Total '+Math.floor(S.stats.total)+' · by hand '+S.stats.manual+' · lost '+S.stats.lost+'</div><div class="small muted num">Hooksets '+(S.stats.hooked||0)+' · too early '+(S.stats.early||0)+' · too late '+(S.stats.late||0)+'</div></div>';
+    h+='<div class="card"><div class="split"><h3>Journal</h3><span class="muted small num">Medals '+medalCount()+' / '+nSp*3+' · rare ★'+rareN+'</span></div><p class="muted small">Bronze, silver and gold for each species by your best weight. Each medal pays once. One fish in every '+RARE_P+' the waters restock is a rare colour variant that sparkles in the water.</p><div class="list">'+rows+'</div><div class="small muted num">Total '+Math.floor(S.stats.total)+' · by hand '+S.stats.manual+' · lost '+S.stats.lost+'</div><div class="small muted num">Hooksets '+(S.stats.hooked||0)+' · too early '+(S.stats.early||0)+' · too late '+(S.stats.late||0)+'</div><div class="small muted num">Fish that spotted you '+(S.stats.spotted||0)+'</div></div>';
     var tog=function(k,label){return '<div class="li"><span>'+label+'</span><button class="btn ghost" data-act="opt" data-id="'+k+'" aria-pressed="'+S.opts[k]+'">'+(S.opts[k]?'On':'Off')+'</button></div>'};
     h+='<div class="card"><h3>Settings</h3><div class="list">'+tog('sfx','Sound effects')+tog('amb','Nature sounds')+tog('haptics','Vibration')+'</div></div>';
     h+='<div class="card small muted">Final Cast by Diddlerrr. Progress is saved on this device only. <a href="privacy.html">Privacy policy</a></div>';
@@ -1644,6 +1703,9 @@ function drawScene(now){
     if(hooked||tgt)drawFish(fx2,fy2,len,dir,f.sp,hooked?1:.9,fr,null,rc2);
     else if(spc.legend){drawFish(fx2,fy2+1,len,dir,f.sp,.6,fr,rgb(shadowC));ctx.globalAlpha=.25+.15*Math.sin(t*2);px(fx2-dir*len*.5,fy2-3,1,1,'#f3e2a0');ctx.globalAlpha=1}
     else{drawFish(fx2+1,fy2+2,len,dir,f.sp,.22,fr,rgb(shadowC));drawFish(fx2,fy2,len,dir,f.sp,rc2?.85:.42+.3*sceneLit,fr,null,rc2)}
+    if(s.ntc>0&&!hooked&&!tgt){ // it saw you: a small amber "!" pops over it, then fades
+      var na=clamp(s.ntc/.5,0,1),nb=Math.round(Math.max(0,(s.ntc-1.2)*10));ctx.globalAlpha=na;
+      px(fx2-1,fy2-9+nb,3,5,'#1a1206');px(fx2,fy2-8+nb,1,2,'#ffd34a');px(fx2,fy2-5+nb,1,1,'#ffd34a');ctx.globalAlpha=1}
     if(rc2&&!hooked){ // a rare fish glints: a twinkling cross that drifts along its back
       var gl=Math.sin(t*5+f.id),gx2=fx2-dir*(len*.35+Math.sin(t*1.3)*len*.25);
       if(gl>.2){ctx.globalAlpha=gl;px(gx2,fy2-3,1,1,'#ffffff');if(gl>.75){ctx.globalAlpha=gl*.6;px(gx2-1,fy2-3,3,1,'#fff3b0');px(gx2,fy2-4,1,3,'#fff3b0')}ctx.globalAlpha=1}
@@ -1806,6 +1868,7 @@ function catchUp(gap){
     });
   }
   uiDirty=true;
+  return r;
 }
 /* Frame pacing: the pond is a 192x138 pixel scene, so while the rod holder fishes on its own 30 fps looks the same as 60
    and costs half the battery. Anything you steer (a cast in the air, a bite, a fight, fishing by hand) runs at up to 60.
@@ -1855,7 +1918,7 @@ window.__game={S:function(){return S},SPECIES:SPECIES,LOCS:LOCS,QUESTS:QUESTS,GE
   setState:function(s){S=s},spotAt:spotAt,spotFactor:spotFactor,lureDepth:lureDepth,attraction:attraction,SPOTS:SPOTS,spr:function(){return spr},handCast:handCast,hookTap:hookTap,hand:function(){return handMode},exitHand:exitHand,xpNeed:xpNeed,update:update,goldFor:goldFor,newFish:newFish,C:C,F:function(){return F},setReel:function(v){reeling=v},boot:boot,startFight:startFight,POP:POP,STOCK_SEC:STOCK_SEC,
   endFight:endFight,catchUp:catchUp,questSnap:questSnap,newBounty:newBounty,streakMult:streakMult,legendHint:legendHint,busy:busy,audio:function(){return AU},sfx:sfx,
   setTab:function(t){tab=t;uiDirty=true},renderPanel:renderPanel,drawn:function(){return drawn},
-  FZ:FZ,inFrenzy:inFrenzy,todaySp:todaySp,checkMedals:checkMedals,medalW:medalW,medalCount:medalCount,RARE:RARE,fishName:fishName,bonusMult:bonusMult,updateHud:updateHud};
+  FZ:FZ,inFrenzy:inFrenzy,todaySp:todaySp,checkMedals:checkMedals,medalW:medalW,medalCount:medalCount,RARE:RARE,RARE_P:RARE_P,drawSp:drawSp,drawRare:drawRare,noticeChance:noticeChance,stealthOf:stealthOf,waryOf:waryOf,addWary:addWary,DOCK:function(){return{x:DOCK_X,y:DOCK_Y}},fishName:fishName,bonusMult:bonusMult,updateHud:updateHud};
 if(!window.__NO_BOOT)boot();
 })();
 
