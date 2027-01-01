@@ -266,7 +266,7 @@
   #fishUI.wait #fishName { animation:pulse 1.2s ease-in-out infinite; color:var(--parch); }
   /* a landed fish */
   #catch { position:absolute; bottom:calc(var(--sb) + 6px); left:50%; transform:translate(-50%,12px) scale(.9); opacity:0; display:flex; align-items:center; gap:12px;
-    padding:8px 16px 8px 10px; transition:opacity .3s, transform .35s cubic-bezier(.34,1.56,.64,1); min-width:220px; }
+    padding:8px 16px 8px 10px; transition:opacity .3s, transform .35s cubic-bezier(.34,1.56,.64,1); min-width:220px; width:max-content; max-width:92vw; }
   #catch.on { opacity:1; transform:translate(-50%,0) scale(1); }
   #catch svg { width:54px; height:27px; flex:none; }
   #catch b { display:block; font-family:var(--serif); font-size:17px; color:var(--parch); }
