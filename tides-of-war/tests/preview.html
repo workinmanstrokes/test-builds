@@ -167,6 +167,7 @@
     #title { align-items:flex-start; text-align:left; justify-content:center; padding-left:calc(var(--sl) + 24px);
       background:linear-gradient(90deg, rgba(11,22,32,.82) 0%, rgba(11,22,32,.55) 38%, rgba(11,22,32,0) 62%); }
     #title .row { justify-content:flex-start; } #title .tag { max-width:min(380px,48vw); }
+    #howScreen .card { width:min(800px,94vw); } .how { grid-template-columns:repeat(4,1fr); }
   }
 
   .card { background:rgba(11,22,32,.86); border:1px solid var(--edge); border-radius:18px; padding:18px 20px; width:min(460px,92vw);
@@ -212,6 +213,8 @@
     #objective { top:calc(var(--st) + 54px); right:var(--sr); min-width:0; }
     #minimap { top:calc(var(--st) + 154px); } #minimap canvas { width:82px; height:82px; }
     .how { grid-template-columns:1fr; } .stats { grid-template-columns:repeat(2,1fr); }
+    #toast { bottom:calc(var(--sb) + var(--btn) + 64px); max-width:86vw; }
+    #banner { top:34%; } #next { top:calc(34% + 84px); }
   }
   @media (max-width:380px) { #status { width:112px; padding:6px 9px; } #compass { width:84px; } }
   @media (prefers-reduced-motion:reduce) { .prompt, .fire.bear, #turn svg { animation:none; } #banner.show { animation-duration:.01s; } }
