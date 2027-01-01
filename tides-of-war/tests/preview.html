@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tides of War</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="Age-of-sail naval battles on a living 3D ocean. Catch the wind, line up your broadsides and hold the line against wave after wave of enemy warships.">
+<meta name="theme-color" content="#0b1620">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tides of War">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="modulepreload" href="../vendor/three.module.min.js">
+<style>
+  /* Art bible: age of sail at golden hour. Deep teal sea, parchment sails, brass and ink UI.
+     Palette below is the whole palette; every colour in the HUD traces to one of these. */
+  :root {
+    --ink:#0b1620; --ink2:#12222f; --sea:#0a2238; --parch:#f3ead4; --parch2:#cdbf9f; --brass:#e8c37a; --brass2:#b98b3a;
+    --ember:#ff8a3d; --crimson:#e0584f; --jade:#7fe0a8; --mist:#9fb4c8;
+    --panel:rgba(11,22,32,.62); --edge:rgba(232,195,122,.34);
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Noto Serif",serif;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;
+    --sl:max(12px,env(safe-area-inset-left)); --sr:max(12px,env(safe-area-inset-right));
+    --st:max(10px,env(safe-area-inset-top)); --sb:max(12px,env(safe-area-inset-bottom));
+    --btn:76px; --fire:86px;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; overflow:hidden; background:var(--ink); color:var(--parch);
+    font:14px/1.35 var(--sans); -webkit-user-select:none; user-select:none; touch-action:none; overscroll-behavior:none; }
+  #c { position:fixed; inset:0; display:block; width:100vw; height:100vh; height:100dvh; }
+  button { font:inherit; color:inherit; }
+  .hidden { display:none !important; }
+
+  /* ------------------------------------------------------------------ HUD */
+  #hud { position:fixed; inset:0; pointer-events:none; opacity:0; transition:opacity .3s; }
+  #hud.on { opacity:1; }
+  .panel { position:absolute; background:var(--panel); border:1px solid var(--edge); border-radius:12px;
+    padding:7px 11px; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+  .lab { font-size:10px; letter-spacing:.16em; color:var(--mist); display:flex; justify-content:space-between; gap:8px; }
+  .lab b { color:var(--parch); font-weight:600; letter-spacing:.04em; font-variant-numeric:tabular-nums; }
+  .bar { height:8px; border-radius:5px; background:rgba(255,255,255,.08); margin:4px 0 7px; overflow:hidden; position:relative; }
+  .bar > i { position:absolute; inset:0 auto 0 0; border-radius:5px; transition:width .3s cubic-bezier(.22,1,.36,1), background .3s; }
+  .bar > s { position:absolute; inset:0 auto 0 0; border-radius:5px; background:rgba(255,120,90,.55); transition:width .9s .25s ease-in; }
+  #hpFill { background:linear-gradient(90deg,#4fd08a,var(--jade)); }
+  #hpFill.low { background:linear-gradient(90deg,#d8433b,var(--ember)); }
+  #sailFill { background:linear-gradient(90deg,var(--brass2),var(--brass)); }
+  #status { top:var(--st); left:var(--sl); width:168px; }
+  #status .bar:last-child { margin-bottom:2px; }
+
+  #compass { top:var(--st); left:50%; transform:translateX(-50%); padding:5px 10px 6px; text-align:center; width:128px; }
+  #compass canvas { width:64px; height:64px; display:block; margin:0 auto; }
+  #pos { font-size:10px; letter-spacing:.14em; margin-top:2px; color:var(--brass); white-space:nowrap; }
+  #pos.bad { color:var(--crimson); }
+  #kn { font-size:11px; color:var(--mist); font-variant-numeric:tabular-nums; }
+
+  #objective { top:var(--st); right:calc(var(--sr) + 54px); text-align:right; min-width:112px; }
+  #waveNo { font-family:var(--serif); color:var(--brass); font-weight:700; font-size:16px; letter-spacing:.08em; }
+  #remain { font-size:12px; }
+  #score { font-size:12px; color:var(--mist); font-variant-numeric:tabular-nums; }
+  #chain { font-size:11px; color:var(--ember); font-weight:700; letter-spacing:.08em; height:0; overflow:visible; opacity:0; transition:opacity .25s; }
+  #chain.on { opacity:1; }
+  #pauseBtn { position:absolute; top:var(--st); right:var(--sr); width:46px; height:46px; pointer-events:auto; border-radius:12px;
+    background:var(--panel); border:1px solid var(--edge); display:grid; place-items:center; cursor:pointer; }
+  #pauseBtn svg { width:18px; height:18px; fill:var(--parch); }
+  #minimap { top:calc(var(--st) + 86px); right:var(--sr); padding:4px; border-radius:50%; }
+  #minimap canvas { width:104px; height:104px; display:block; border-radius:50%; }
+
+  /* touch controls */
+  .tbtn { position:absolute; pointer-events:auto; display:grid; place-items:center; border-radius:50%;
+    background:rgba(11,22,32,.58); border:1.5px solid rgba(232,195,122,.42); color:var(--parch);
+    backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); transition:transform .08s, background .12s, border-color .12s; touch-action:none; }
+  .tbtn svg { width:46%; height:46%; fill:currentColor; }
+  .tbtn.down { transform:scale(.92); background:rgba(232,195,122,.28); border-color:var(--brass); }
+  #tL, #tR { width:var(--btn); height:var(--btn); bottom:var(--sb); }
+  #tL { left:var(--sl); } #tR { left:calc(var(--sl) + var(--btn) + 12px); }
+  .sailbtn { position:absolute; pointer-events:auto; height:42px; width:var(--btn); border-radius:21px; bottom:calc(var(--sb) + var(--btn) + 12px);
+    background:rgba(11,22,32,.58); border:1.5px solid rgba(232,195,122,.3); font-size:11px; letter-spacing:.12em; font-weight:700;
+    display:flex; align-items:center; justify-content:center; gap:5px; color:var(--parch2); transition:transform .08s, background .12s; touch-action:none; }
+  .sailbtn svg { width:12px; height:12px; fill:currentColor; }
+  .sailbtn.down { transform:scale(.94); background:rgba(232,195,122,.25); color:var(--parch); }
+  #sDn { left:var(--sl); } #sUp { left:calc(var(--sl) + var(--btn) + 12px); }
+
+  .fire { width:var(--fire); height:var(--fire); bottom:var(--sb); --p:1; --c:var(--brass);
+    background:radial-gradient(closest-side, rgba(11,22,32,.78) 80%, transparent 81%),
+      conic-gradient(var(--c) calc(var(--p)*360deg), rgba(255,255,255,.1) 0); border:none; }
+  .fire .cap { display:flex; flex-direction:column; align-items:center; line-height:1; gap:3px; }
+  .fire .cap svg { width:30px; height:30px; }
+  .fire .cap small { font-size:9.5px; letter-spacing:.14em; font-weight:700; color:var(--parch2); }
+  .fire.ready { --c:var(--brass); }
+  .fire:not(.ready) .cap { opacity:.5; }
+  .fire.bear { box-shadow:0 0 0 3px rgba(255,138,61,.0), 0 0 22px 4px rgba(255,138,61,.55); animation:bear 1s ease-in-out infinite; --c:var(--ember); }
+  .fire.bear .cap small { color:var(--ember); }
+  @keyframes bear { 50% { box-shadow:0 0 0 3px rgba(255,138,61,.5), 0 0 28px 8px rgba(255,138,61,.35); } }
+  #tQ { right:calc(var(--sr) + var(--fire) + 14px); }
+  #tE { right:var(--sr); }
+
+  #keys { position:absolute; bottom:var(--sb); left:50%; transform:translateX(-50%); font-size:11px; color:var(--mist);
+    text-shadow:0 1px 3px #000; white-space:nowrap; letter-spacing:.02em; }
+  #keys b { color:var(--brass); font-weight:700; }
+  @media (hover:none) { #keys { display:none; } }
+  @media (hover:hover) and (pointer:fine) { .tbtn:not(.fire), .sailbtn { display:none; } .fire { opacity:.9; } }
+
+  /* world tags */
+  #tags { position:absolute; inset:0; overflow:hidden; }
+  .hpTag { position:absolute; width:46px; height:5px; margin-left:-23px; border-radius:3px; background:rgba(11,22,32,.7);
+    outline:1px solid rgba(224,88,79,.45); overflow:hidden; will-change:transform; }
+  .hpTag i { display:block; height:100%; background:var(--crimson); transition:width .25s; }
+  .edgeArrow { position:absolute; width:0; height:0; margin:-9px 0 0 -7px; border-left:7px solid transparent; border-right:7px solid transparent;
+    border-bottom:16px solid var(--crimson); filter:drop-shadow(0 0 4px rgba(0,0,0,.7)); will-change:transform; }
+  .float { position:absolute; transform:translate(-50%,-50%); font-weight:800; font-size:15px; letter-spacing:.04em; white-space:nowrap;
+    text-shadow:0 2px 6px rgba(0,0,0,.85); animation:floatUp 1s cubic-bezier(.22,1,.36,1) forwards; }
+  .float.big { font-family:var(--serif); font-size:24px; color:var(--brass); }
+  .float.hit { color:var(--parch); font-size:12px; }
+  .float.heal { color:var(--jade); }
+  @keyframes floatUp { 0% { opacity:0; transform:translate(-50%,-30%) scale(.6); } 15% { opacity:1; transform:translate(-50%,-70%) scale(1.15); }
+    30% { transform:translate(-50%,-90%) scale(1); } 100% { opacity:0; transform:translate(-50%,-260%); } }
+
+  #banner { position:absolute; top:26%; left:0; right:0; text-align:center; opacity:0; pointer-events:none; text-shadow:0 2px 16px rgba(0,0,0,.8); }
+  #banner.show { animation:bannerIn .45s cubic-bezier(.34,1.56,.64,1) forwards; }
+  #banner.out { animation:bannerOut .25s ease-in forwards; }
+  @keyframes bannerIn { from { opacity:0; transform:scale(.6); } to { opacity:1; transform:none; } }
+  @keyframes bannerOut { from { opacity:1; } to { opacity:0; transform:translateY(-10px); } }
+  #banner b { display:block; font-family:var(--serif); font-size:clamp(26px,5.5vw,46px); letter-spacing:.12em; color:var(--brass); font-weight:700; }
+  #banner span { font-size:14px; color:var(--parch); letter-spacing:.04em; }
+  #next { position:absolute; top:calc(26% + 88px); left:50%; transform:translateX(-50%); display:none; pointer-events:auto; cursor:pointer;
+    background:var(--panel); border:1px solid rgba(232,195,122,.6); border-radius:999px; padding:0 20px; min-height:44px; white-space:nowrap;
+    font-weight:600; letter-spacing:.04em; }
+  #next.show { display:block; }
+  #next small { color:var(--brass); margin-left:8px; font-size:11px; letter-spacing:.12em; }
+  #toast { position:absolute; left:50%; bottom:calc(var(--sb) + 96px); transform:translate(-50%,10px); max-width:min(420px,70vw); text-align:center;
+    background:var(--panel); border:1px solid var(--edge); border-radius:12px; padding:8px 14px; font-size:13px; opacity:0; transition:opacity .3s, transform .3s; }
+  #toast.on { opacity:1; transform:translate(-50%,0); }
+  #toast b { color:var(--brass); }
+
+  #flash { position:fixed; inset:0; pointer-events:none; opacity:0; }
+  #hurt { position:fixed; inset:0; pointer-events:none; opacity:0; background:radial-gradient(ellipse at center, transparent 45%, rgba(200,40,30,.55) 100%); }
+
+  /* ------------------------------------------------------------------ screens */
+  .screen { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+    gap:10px; padding:var(--st) var(--sr) var(--sb) var(--sl); pointer-events:auto; opacity:0; visibility:hidden; transition:opacity .3s, visibility 0s .3s; }
+  .screen.on { opacity:1; visibility:visible; transition:opacity .3s; }
+  #title { background:linear-gradient(180deg, rgba(11,22,32,.15) 0%, rgba(11,22,32,0) 35%, rgba(11,22,32,.35) 70%, rgba(11,22,32,.82) 100%); justify-content:flex-end; padding-bottom:calc(var(--sb) + 18px); }
+  .over { font-size:11px; letter-spacing:.32em; color:var(--parch2); text-shadow:0 1px 6px rgba(0,0,0,.6); }
+  h1 { margin:0; font-family:var(--serif); font-size:clamp(40px,9vw,84px); line-height:.95; letter-spacing:.08em; font-weight:700;
+    background:linear-gradient(180deg,#fff3d6 10%,var(--brass) 55%,var(--brass2)); -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 3px 10px rgba(0,0,0,.55)); }
+  .tag { max-width:440px; color:var(--parch); opacity:.86; text-shadow:0 1px 6px rgba(0,0,0,.7); font-size:14px; }
+  .row { display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; }
+  .primary { cursor:pointer; font-weight:800; color:#1b1408; letter-spacing:.14em; font-size:15px; border:0; border-radius:999px; min-height:50px; padding:0 34px;
+    background:linear-gradient(180deg,#f6e3b0,var(--brass) 60%,#c99a4a); box-shadow:0 6px 20px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.6); transition:transform .1s; }
+  .primary:active { transform:scale(.96); }
+  .ghost { cursor:pointer; min-height:44px; padding:0 18px; border-radius:999px; background:rgba(11,22,32,.6); border:1px solid var(--edge);
+    letter-spacing:.06em; font-weight:600; font-size:13px; display:inline-flex; align-items:center; gap:7px; transition:transform .1s; }
+  .ghost:active { transform:scale(.96); }
+  .ghost svg { width:15px; height:15px; fill:currentColor; }
+  .prompt { animation:pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity:.55; } }
+  #best { font-size:12px; color:var(--brass); letter-spacing:.08em; min-height:16px; text-shadow:0 1px 6px rgba(0,0,0,.7); }
+  #turn { font-size:12px; color:var(--parch2); display:none; align-items:center; gap:6px; }
+  #turn svg { width:16px; height:16px; fill:currentColor; animation:spin 2.4s ease-in-out infinite; }
+  @keyframes spin { 0%,30% { transform:rotate(0); } 60%,100% { transform:rotate(-90deg); } }
+  @media (orientation:portrait) and (hover:none) { #turn { display:flex; } }
+  @media (orientation:landscape) {
+    #title { align-items:flex-start; text-align:left; justify-content:center; padding-left:calc(var(--sl) + 24px);
+      background:linear-gradient(90deg, rgba(11,22,32,.82) 0%, rgba(11,22,32,.55) 38%, rgba(11,22,32,0) 62%); }
+    #title .row { justify-content:flex-start; } #title .tag { max-width:min(380px,48vw); }
+  }
+
+  .card { background:rgba(11,22,32,.86); border:1px solid var(--edge); border-radius:18px; padding:18px 20px; width:min(460px,92vw);
+    max-height:calc(100dvh - 40px); overflow:auto; touch-action:pan-y; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+  .card h2 { margin:0 0 4px; font-family:var(--serif); color:var(--brass); letter-spacing:.1em; font-size:26px; }
+  .dim { background:rgba(4,9,14,.55); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); }
+  .how { display:grid; grid-template-columns:1fr 1fr; gap:10px; text-align:left; margin:12px 0 14px; }
+  .how div { background:rgba(255,255,255,.04); border:1px solid rgba(232,195,122,.16); border-radius:12px; padding:9px 11px; font-size:12.5px; color:#d9ceb4; }
+  .how b { display:block; color:var(--parch); font-size:13px; margin-bottom:2px; }
+  .opts { display:grid; gap:8px; margin:12px 0 14px; }
+  .opt { display:flex; justify-content:space-between; align-items:center; min-height:46px; padding:0 14px; border-radius:12px;
+    background:rgba(255,255,255,.04); border:1px solid rgba(232,195,122,.16); cursor:pointer; font-weight:600; }
+  .opt i { font-style:normal; font-size:12px; letter-spacing:.1em; color:var(--mist); }
+  .opt[aria-pressed="true"] i { color:var(--jade); }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:12px 0 6px; }
+  .stats div { background:rgba(255,255,255,.04); border:1px solid rgba(232,195,122,.16); border-radius:12px; padding:8px 4px; }
+  .stats b { display:block; font-family:var(--serif); font-size:22px; color:var(--parch); font-variant-numeric:tabular-nums; }
+  .stats small { font-size:9.5px; letter-spacing:.14em; color:var(--mist); }
+  #endNote { color:var(--brass); font-size:13px; margin:6px 0 14px; min-height:18px; }
+  #endTitle.record { color:var(--brass); }
+
+  #fade { position:fixed; inset:0; background:var(--ink); pointer-events:none; opacity:1; transition:opacity .45s; z-index:20;
+    display:grid; place-items:center; text-align:center; padding:24px; }
+  #bootMsg { font-family:var(--serif); color:var(--brass); letter-spacing:.2em; font-size:13px; animation:pulse 1.6s ease-in-out infinite; }
+  #bootMsg.err { animation:none; letter-spacing:.02em; font-family:var(--sans); color:var(--parch); font-size:14px; max-width:420px; }
+  #bootMsg.err b { display:block; color:var(--brass); font-family:var(--serif); font-size:20px; letter-spacing:.08em; margin-bottom:6px; }
+  #fade.off { opacity:0; }
+
+  /* compact phones */
+  @media (max-height:420px) {
+    :root { --btn:68px; --fire:78px; }
+    #minimap { top:calc(var(--st) + 80px); } #minimap canvas { width:88px; height:88px; }
+    #compass { width:112px; padding:4px 8px 5px; } #compass canvas { width:54px; height:54px; }
+    .panel { padding:6px 10px; } #status { width:150px; }
+    .sailbtn { height:38px; bottom:calc(var(--sb) + var(--btn) + 10px); }
+    #banner { top:22%; } #next { top:calc(22% + 78px); }
+    #title { gap:7px; padding-bottom:calc(var(--sb) + 10px); } h1 { font-size:clamp(36px,8vh,64px); }
+    .card { padding:14px 16px; } .how { margin:8px 0 10px; gap:7px; } .stats { margin:8px 0 4px; }
+  }
+  @media (max-width:560px) {
+    :root { --btn:70px; --fire:80px; }
+    #status { width:124px; } #compass { width:96px; } #compass canvas { width:52px; height:52px; } #pos { font-size:9px; letter-spacing:.08em; }
+    #objective { top:calc(var(--st) + 54px); right:var(--sr); min-width:0; }
+    #minimap { top:calc(var(--st) + 146px); } #minimap canvas { width:82px; height:82px; }
+    .how { grid-template-columns:1fr; } .stats { grid-template-columns:repeat(2,1fr); }
+  }
+  @media (prefers-reduced-motion:reduce) { .prompt, .fire.bear, #turn svg { animation:none; } #banner.show { animation-duration:.01s; } }
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+  <canvas id="c" aria-label="Tides of War, naval battle"></canvas>
+
+  <div id="hud" aria-hidden="true">
+    <div id="tags"></div>
+    <div class="panel" id="status">
+      <div class="lab">HULL <b id="hpTxt">100%</b></div>
+      <div class="bar"><s id="hpLag" style="width:100%"></s><i id="hpFill" style="width:100%"></i></div>
+      <div class="lab">SAILS <b id="sailTxt">FULL</b></div>
+      <div class="bar"><i id="sailFill" style="width:100%"></i></div>
+    </div>
+    <div class="panel" id="compass"><canvas width="128" height="128"></canvas><div id="pos">BEAM REACH</div><div id="kn">0 kn</div></div>
+    <div class="panel" id="objective"><div id="waveNo">WAVE 1</div><div id="remain"></div><div id="score">0</div><div id="chain"></div></div>
+    <button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
+    <div class="panel" id="minimap"><canvas width="208" height="208"></canvas></div>
+    <div id="banner" role="status"><b></b><span></span></div>
+    <button id="next"><span></span><small>SAIL NOW</small></button>
+    <div id="toast"></div>
+    <div id="keys"><b>A / D</b> steer &nbsp;·&nbsp; <b>W / S</b> sails &nbsp;·&nbsp; <b>Q</b> left guns &nbsp;·&nbsp; <b>E</b> right guns &nbsp;·&nbsp; <b>P</b> pause</div>
+    <button class="sailbtn" id="sDn" aria-label="Shorten sail"><svg viewBox="0 0 24 24"><path d="M12 19 4 9h16z"/></svg>SAIL</button>
+    <button class="sailbtn" id="sUp" aria-label="Make more sail"><svg viewBox="0 0 24 24"><path d="M12 5 20 15H4z"/></svg>SAIL</button>
+    <button class="tbtn" id="tL" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15.5 4 7 12l8.5 8 1.9-2L10.8 12l6.6-6z"/></svg></button>
+    <button class="tbtn" id="tR" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M8.5 4 17 12l-8.5 8-1.9-2 6.6-6-6.6-6z"/></svg></button>
+    <button class="tbtn fire ready" id="tQ" aria-label="Fire left broadside"><span class="cap"><svg viewBox="0 0 32 32"><path d="M3 16 11 9v4h8a5 5 0 0 1 0 10h-8v4z" opacity=".9"/><circle cx="25" cy="18" r="3.2"/></svg><small>LEFT</small></span></button>
+    <button class="tbtn fire ready" id="tE" aria-label="Fire right broadside"><span class="cap"><svg viewBox="0 0 32 32"><path d="M29 16 21 9v4h-8a5 5 0 0 0 0 10h8v4z" opacity=".9"/><circle cx="7" cy="18" r="3.2"/></svg><small>RIGHT</small></span></button>
+  </div>
+  <div id="flash"></div>
+  <div id="hurt"></div>
+
+  <section class="screen on" id="title">
+    <div class="over">AN AGE OF SAIL NAVAL BATTLE</div>
+    <h1>TIDES OF WAR</h1>
+    <div class="tag">Catch the wind, line up your broadsides, and hold the line against wave after wave of enemy warships.</div>
+    <div id="best"></div>
+    <button class="primary prompt" id="play">SET SAIL</button>
+    <div class="row">
+      <button class="ghost" id="howBtn"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 16h-2v-2h2zm2.1-7.7-.9.9c-.7.7-1.2 1.3-1.2 2.8h-2v-.5c0-1.1.5-2.1 1.2-2.8l1.2-1.3a2 2 0 1 0-3.4-1.4H8a4 4 0 1 1 7.1 2.3z"/></svg>How to play</button>
+      <button class="ghost" id="setBtn"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button>
+    </div>
+    <div id="turn"><svg viewBox="0 0 24 24"><path d="M16.5 2h-9A1.5 1.5 0 0 0 6 3.5v17A1.5 1.5 0 0 0 7.5 22h9a1.5 1.5 0 0 0 1.5-1.5v-17A1.5 1.5 0 0 0 16.5 2zM16 18H8V5h8z"/></svg>Best played with your phone sideways</div>
+  </section>
+
+  <section class="screen dim" id="howScreen" role="dialog" aria-label="How to play">
+    <div class="card">
+      <h2>HOW TO PLAY</h2>
+      <div class="how">
+        <div><b>Read the wind</b>The compass arrow shows where the wind comes from. Sailing straight into it (the red zone) stops you dead, so cut across it.</div>
+        <div><b>Steer and trim</b>Hold the arrows to turn. Shorten sail to turn tight and slow, or crowd on sail to run.</div>
+        <div><b>Broadsides</b>Your guns fire out of the sides. When an enemy sits in a gun arc, that cannon button glows. Tap it.</div>
+        <div><b>Hold the line</b>Clear a wave and the crew patches the hull. Sink ships quickly for a bounty chain, and sail through floating crates for timber.</div>
+      </div>
+      <button class="primary" data-close>GOT IT</button>
+    </div>
+  </section>
+
+  <section class="screen dim" id="setScreen" role="dialog" aria-label="Settings">
+    <div class="card">
+      <h2 id="setTitle">SETTINGS</h2>
+      <div class="opts">
+        <button class="opt" data-pref="sound">Sound<i></i></button>
+        <button class="opt" data-pref="shake">Screen shake<i></i></button>
+        <button class="opt" data-pref="buzz">Vibration<i></i></button>
+      </div>
+      <div class="row" id="pauseRow">
+        <button class="primary" id="resume">RESUME</button>
+        <button class="ghost" id="restart">Restart</button>
+        <button class="ghost" id="quit">Quit to title</button>
+      </div>
+      <div class="row" id="setRow"><button class="primary" data-close>DONE</button></div>
+    </div>
+  </section>
+
+  <section class="screen dim" id="endScreen" role="dialog" aria-label="Your ship was sunk">
+    <div class="card">
+      <h2 id="endTitle">SUNK</h2>
+      <div class="stats">
+        <div><b id="stWaves">0</b><small>WAVES HELD</small></div>
+        <div><b id="stSunk">0</b><small>SHIPS SUNK</small></div>
+        <div><b id="stAcc">0%</b><small>ACCURACY</small></div>
+        <div><b id="stScore">0</b><small>SCORE</small></div>
+      </div>
+      <div id="endNote"></div>
+      <div class="row"><button class="primary" id="again">SAIL AGAIN</button><button class="ghost" id="toTitle">Title</button></div>
+    </div>
+  </section>
+
+  <div id="fade"><div id="bootMsg">HOISTING THE SAILS</div></div>
+  
+  <script>
+    if (false && 'serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  </script>
+<script>
+  const q = new URLSearchParams(location.search), scr = q.get('s') || 'play', land = innerWidth > innerHeight;
+  document.body.style.background = `#0b1620 url(bg-${land ? 'land' : 'port'}.jpg) center/cover no-repeat`;
+  document.getElementById('c').style.display = 'none';
+  document.getElementById('fade').classList.add('off');
+  document.querySelectorAll('.screen').forEach(e => e.classList.remove('on'));
+  const $ = id => document.getElementById(id);
+  if (scr === 'play' || scr === 'pause') {
+    $('hud').classList.add('on');
+    $('hpFill').style.width = '62%'; $('hpLag').style.width = '70%'; $('hpTxt').textContent = '62%';
+    $('sailFill').style.width = '70%'; $('sailTxt').textContent = '70%';
+    $('waveNo').textContent = 'WAVE 3'; $('remain').textContent = '2 ships left'; $('score').textContent = '1,400 pts';
+    $('chain').textContent = 'BOUNTY ×2'; $('chain').classList.add('on');
+    $('tQ').classList.add('bear'); $('tE').classList.remove('ready'); $('tE').style.setProperty('--p', '.45');
+    $('toast').innerHTML = 'An enemy is in your gun arc. Tap the <b>glowing cannon</b>.'; $('toast').classList.add('on');
+    $('banner').querySelector('b').textContent = 'WAVE 3'; $('banner').querySelector('span').textContent = '1 frigate, 2 sloops on the horizon'; $('banner').classList.add('show');
+    const cv = document.querySelector('#compass canvas').getContext('2d'); cv.fillStyle = '#9fd3ff'; cv.beginPath(); cv.arc(64, 64, 54, 0, 7); cv.strokeStyle = 'rgba(232,195,122,.4)'; cv.lineWidth = 3; cv.stroke();
+    const mm = document.querySelector('#minimap canvas').getContext('2d'); mm.fillStyle = 'rgba(8,32,52,.85)'; mm.beginPath(); mm.arc(104, 104, 98, 0, 7); mm.fill();
+    const t = document.createElement('div'); t.className = 'hpTag'; t.innerHTML = '<i style="width:40%"></i>'; t.style.transform = `translate(${innerWidth * 0.3}px,${innerHeight * 0.38}px)`; $('tags').appendChild(t);
+    const a = document.createElement('div'); a.className = 'edgeArrow'; a.style.transform = `translate(${innerWidth - 26}px,${innerHeight * 0.5}px) rotate(1.57rad)`; $('tags').appendChild(a);
+  }
+  if (scr === 'title') $('title').classList.add('on');
+  if (scr === 'how') $('howScreen').classList.add('on');
+  if (scr === 'pause') { $('setTitle').textContent = 'PAUSED'; $('setRow').classList.add('hidden'); $('setScreen').classList.add('on'); document.querySelectorAll('[data-pref] i').forEach(i => i.textContent = 'ON'); }
+  if (scr === 'end') { $('endTitle').textContent = 'A NEW RECORD'; $('endTitle').classList.add('record'); $('stWaves').textContent = '6'; $('stSunk').textContent = '14'; $('stAcc').textContent = '27%'; $('stScore').textContent = '4,300'; $('endNote').textContent = 'Your best voyage yet, captain. Best bounty chain ×3.'; $('endScreen').classList.add('on'); }
+  if (scr === 'title') $('best').textContent = 'Best voyage: 4,300 pts · 6 waves';
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 // Pages and the catalog load from the network first so updates arrive; everything else is cache-first.
 // On update it deletes only this arcade's own old caches (prefix below), never another game's.
 const PREFIX = 'diddlerrr-play-';
-const CACHE = PREFIX + 'v3';
+const CACHE = PREFIX + 'v4';
 const SHELL = ['./', './index.html', './app.css', './app.js', './catalog.json', './manifest.webmanifest',
   './unbounded.woff2', './outfit.woff2', './icons/mark.svg', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
