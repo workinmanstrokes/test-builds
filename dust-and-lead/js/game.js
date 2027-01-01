@@ -35,7 +35,7 @@ export class FX {
   ko(o) { this.add({ t: 'ko', life: 0.42, max: 0.42, dir: o.dir || (Math.random() < 0.5 ? -1 : 1), ...o }); }
   hole(x, y) { this.add({ t: 'hole', x, y, life: 1.2, max: 1.2 }); }
   trail(x0, y0, x1, y1, kind) { this.add({ t: 'trail', x0, y0, x1, y1, kind, life: 0.16, max: 0.16 }); if (kind === 'ghost') for (let i = 0; i < 6; i++) { const f = i / 6; this.add({ t: 'puff', x: x0 + (x1 - x0) * f, y: y0 + (y1 - y0) * f, vx: 0, vy: -10, r: 6, gr: 18, life: 0.6, max: 0.6, c: '95,242,208' }); } }
-  text(x, y, str, c = P.gold, size = 18) { this.texts.push({ x, y, str, c, size, life: 0.9, max: 0.9 }); }
+  text(x, y, str, c = P.gold, size) { size = size || (/HAT|CLEAN|THROW/.test(str) ? 22 : /^-|TOWNSFOLK|NOT WANTED/.test(str) ? 21 : 19); this.texts.push({ x, y, str, c, size, life: 0.9, max: 0.9 }); }
   update(dt) {
     for (const q of this.p) { q.life -= dt; if (q.vx !== undefined) { q.x += q.vx * dt; q.y += q.vy * dt; } if (q.g) q.vy += q.g * dt; if (q.gr) q.r += q.gr * dt; if (q.vr) q.rot += q.vr * dt; if (q.t === 'puff') { q.vx *= 0.96; q.vy *= 0.96; } }
     this.p = this.p.filter(q => q.life > 0);
@@ -82,9 +82,11 @@ export class FX {
     }
     g.globalAlpha = 1;
     for (const t of this.texts) {
-      const a = Math.min(1, t.life / t.max * 2);
-      g.globalAlpha = a; g.font = `${t.size}px "Bebas Neue", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.lineWidth = 4; g.strokeStyle = INK; g.strokeText(t.str, t.x, t.y); g.fillStyle = t.c; g.fillText(t.str, t.x, t.y);
+      const a = Math.min(1, t.life / t.max * 2), age = t.max - t.life;
+      const sc = age < 0.08 ? 0.5 + age / 0.08 * 0.9 : 1 + 0.4 * Math.max(0, 1 - (age - 0.08) / 0.14); // pop to 140%, settle to 100%
+      g.save(); g.globalAlpha = a; g.translate(t.x, t.y); g.scale(sc, sc);
+      g.font = `${t.size}px "Bebas Neue", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = INK; g.strokeText(t.str, 0, 0); g.fillStyle = t.c; g.fillText(t.str, 0, 0); g.restore();
     }
     g.globalAlpha = 1;
   }
@@ -151,7 +153,10 @@ export class Showdown {
   freeSlot(filter) {
     const free = this.slots.filter(s => !s.busy && (!filter || filter(s)));
     if (!free.length) return null;
-    return pick(free);
+    // on short screens the top bar can hide the highest slots; skip those while any other slot is free
+    const top = this.G.fieldTop ? this.G.fieldTop() + 8 : -Infinity;
+    const seen = free.filter(s => s.y - 32 * s.s > top);
+    return pick(seen.length ? seen : free);
   }
   hitR(s) { return Math.max(20, 27 * s) + this.upg.sights * 4 + this.wpn.radius; }
   say(text, color = P.parchment, dur = 0.9) { this.msg = { text, color, t: dur, max: dur }; }
@@ -568,7 +573,7 @@ export class Showdown {
     this.timeBonus = success && this.timeLimit !== Infinity ? Math.floor(this.time) * SCORE.perSecond : 0;
     const bossKill = this.sd.type === 'boss' && success;
     this.endT = bossKill ? 2.4 : 1.2;
-    if (bossKill) { this.G.setSlowMo(2.0); }
+    if (bossKill) { this.G.setSlowMo(2.0); } else if (success && this.mode !== 'standoff') this.G.setSlowMo(0.5);
     if (this.steady > 0) { this.steady = 0; this.G.setSlow(false); }
     this.say(this.mode === 'standoff' ? 'HATS GONE' : success ? (bossKill ? 'BOUNTY COLLECTED' : 'SHOWDOWN WON') : (this.time <= 0 ? "TIME'S UP" : 'SHOWDOWN LOST'), success && this.mode !== 'standoff' ? P.gold : '#FF8A7A', 2.5);
     musicTempo(1);
