@@ -99,7 +99,7 @@ export const UPGRADES = {
     cost: [0, 160, 450, 1100], hp: [60, 90, 130, 180] },
   sails:  { name: 'Canvas & rigging', what: 'Faster on every point of sail.', lv: ['Old tanbark', 'New canvas', 'Second mast', 'Racing rig'],
     cost: [0, 140, 400, 950], speed: [1.0, 1.12, 1.25, 1.38] },
-  hold:   { name: 'Fish hold', what: 'Carry more catch home.', lv: ['10 barrels', '18 barrels', '28 barrels', '42 barrels'],
+  hold:   { name: 'Fish hold', what: 'Carry more catch home.', lv: ['Salt barrels', 'Extra racks', 'Deep hold', 'Iced hold'],
     cost: [0, 110, 340, 820], cap: [10, 18, 28, 42] },
   tackle: { name: 'Nets & tackle', what: 'A wider net zone and better odds of rare fish.', lv: ['Hemp line', 'Linen net', 'Silk line', 'Whaler\u2019s gear'],
     cost: [0, 130, 380, 880], zone: [0.24, 0.28, 0.32, 0.36], rare: [0, 0.2, 0.4, 0.65] },
