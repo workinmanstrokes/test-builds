@@ -158,10 +158,15 @@
           "session": "2027-01-01-1307-locals",
           "at": "2027-01-01T18:07:32.588Z",
           "text": "No tumbleweeds. Gemma 1, Hermes 1."
+        },
+        {
+          "session": "2027-01-01-1607-crossover",
+          "at": "2027-01-01T21:07:05.652Z",
+          "text": "No tumbleweeds on pitch night. Gemma 1, Hermes 1."
         }
       ],
       "status": "open",
-      "last": "2027-01-01T18:07:32.588Z"
+      "last": "2027-01-01T21:07:05.652Z"
     },
     {
       "title": "Granite's 'I'll be smug later' file",
