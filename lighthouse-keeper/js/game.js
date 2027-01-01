@@ -31,12 +31,16 @@ let shownScore = 0;
 let pointerId = null;
 const keys = { left: false, right: false };
 
-const saveProg = () => store.set('progress', prog);
+const testMode = new URLSearchParams(location.search).has('night');
+const saveProg = () => { if (!testMode) store.set('progress', prog); };
 const saveSettings = () => store.set('settings', settings);
 const saveSeen = () => store.set('seen', seen);
 const unlockedCount = () => {
   let n = 1;
-  for (let i = 0; i < N; i++) if (prog.stars[i] > 0) n = Math.max(n, i + 2);
+  for (let i = 0; i < N; i++) {
+    if (prog.stars[i] > 0) n = i + 2;
+    else break;
+  }
   return Math.min(n, N);
 };
 const passedCount = () => prog.stars.filter((s) => s > 0).length;
