@@ -40,7 +40,8 @@
   };
   P.resize = function (w, h, dpr) {
     this.w = w; this.h = h;
-    this.z = w < h ? w / 400 : Math.max(h / 620, w / 1240);
+    /* portrait shows 500 yards across (250 each side), so most riflemen and gunners that can hit you are on screen */
+    this.z = w < h ? w / 500 : Math.max(h / 620, w / 1240);
     /* sharp on a dense screen, and main.js lowers `cap` if the phone cannot hold the frame rate */
     dpr = Math.min(dpr || 1, this.set.fx ? this.cap || 2.5 : 1.25); this.dpr = dpr;
     this.cv.width = Math.round(w * dpr); this.cv.height = Math.round(h * dpr);
@@ -448,6 +449,18 @@
         c.save(); c.translate(X, Y); c.rotate(a); c.fillStyle = 'rgba(14,12,9,.75)'; c.beginPath(); c.arc(0, 0, 17, 0, PI2); c.fill(); c.fillStyle = '#f0ce78'; c.beginPath(); c.moveTo(11, 0); c.lineTo(-6, -8); c.lineTo(-2, 0); c.lineTo(-6, 8); c.fill(); c.restore();
         c.font = '700 12px "DIN Condensed","Roboto Condensed","Arial Narrow",sans-serif'; c.textAlign = 'center'; c.fillStyle = 'rgba(14,12,9,.75)'; var tx = Math.round(MR.dist(f.x, f.y, pl.x, pl.y) / 20) + ' yd', tw = c.measureText(tx).width; c.fillRect(X - tw / 2 - 4, Y + 18, tw + 8, 15); c.fillStyle = '#f5e6bd'; c.fillText(tx, X, Y + 30);
       } else if (o.type !== 'capture' && !G.avail) { var by2 = f.y - 38 - Math.abs(Math.sin(this.t * 3)) * 7; c.fillStyle = 'rgba(14,12,9,.7)'; c.beginPath(); c.moveTo(f.x, by2 + 12); c.lineTo(f.x - 11, by2 - 4); c.lineTo(f.x + 11, by2 - 4); c.fill(); c.fillStyle = '#f0ce78'; c.beginPath(); c.moveTo(f.x, by2 + 8); c.lineTo(f.x - 7, by2 - 2); c.lineTo(f.x + 7, by2 - 2); c.fill(); }
+    }
+    /* enemies off screen that have you in their sights: a red chevron on the edge, pointing at them */
+    if (!G.over) {
+      var por2 = this.w < this.h, em = 20, etp = 128 / z, ebt = this.vh - (por2 && this.h > 640 ? 350 : por2 ? 285 : 90) / z, foes = [];
+      for (i = 1; i < G.units.length; i++) { var q = G.units[i]; if (q.side && q.hp > 0 && q.tgt === pl.id) { var qx = q.x - ox, qy = q.y - oy; if (qx < 0 || qy < 70 / z || qx > this.vw || qy > this.vh - (por2 ? 215 : 60) / z) foes.push([MR.dist(q.x, q.y, pl.x, pl.y), q]); } }
+      foes.sort(function (A, B) { return A[0] - B[0]; });
+      for (i = 0; i < Math.min(4, foes.length); i++) {
+        var fq = foes[i][1], EX = ox + MR.clamp(fq.x - ox, em, this.vw - em), EY = oy + MR.clamp(fq.y - oy, etp, ebt), ea = Math.atan2(fq.y - EY, fq.x - EX), aimed = fq.id === pl.tgt, pulse = fq.see ? 0.75 + 0.25 * Math.sin(this.t * 9) : 0.6;
+        c.save(); c.translate(EX, EY); c.rotate(ea); c.globalAlpha = pulse; c.fillStyle = 'rgba(14,6,4,.78)'; c.beginPath(); c.arc(0, 0, 13, 0, PI2); c.fill();
+        c.fillStyle = aimed ? '#fff1c4' : '#ff6a48'; c.beginPath(); c.moveTo(9, 0); c.lineTo(-5, -7); c.lineTo(-1, 0); c.lineTo(-5, 7); c.closePath(); c.fill(); c.restore();
+      }
+      c.globalAlpha = 1;
     }
     /* screen-space tints */
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); var w = this.w, h = this.h;
