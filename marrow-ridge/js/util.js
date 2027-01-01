@@ -3,6 +3,10 @@
   'use strict';
   var MR = g.MR = g.MR || {};
   MR.TILE = 40;
+  /* seconds the enemy holds fire when a battle starts or resumes, so you can see where you are */
+  MR.CALM = 4;
+  /* a tapped grenade skips enemies nearer than this; your own blast reaches about 82 */
+  MR.NADE_MIN = 110;
   MR.clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
   MR.lerp = function (a, b, t) { return a + (b - a) * t; };
   MR.dist = function (a, b, c, d) { var x = a - c, y = b - d; return Math.sqrt(x * x + y * y); };

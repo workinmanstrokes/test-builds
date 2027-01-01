@@ -28,7 +28,7 @@
     this.supplies = def.supplies; this.morale = def.morale;
     this.shellT = 4; this.gasT = 2; this.flareT = 6; this.air = 1;
     this.stats = { kills: 0, shots: 0, hits: 0, lost: 0, taken: 0, blade: 0, tanks: 0 };
-    this.spot = 0; this.waveN = 0;
+    this.spot = 0; this.waveN = 0; this.calm = MR.CALM;
     this.start = [c(b.start[0]), c(b.start[1])];
     this.picks = b.picks.map(function (p) { return { k: p.k, x: c(p.x), y: c(p.y) }; });
     this.props = b.props.map(function (p) { return { k: p.k, x: c(p.x), y: c(p.y), hot: p.hot || 0, dead: 0, a: p.a || 0 }; });
@@ -66,7 +66,7 @@
     var q = Object.create(P);
     SAVE_KEYS.forEach(function (k) { q[k] = s[k]; });
     q.mid = mid; q.spot = q.spot || 0; q.waveN = q.waveN || 0; q.stats.blade = q.stats.blade || 0; q.stats.tanks = q.stats.tanks || 0;
-    q.def = MR.def(mid); q.ev = []; q.over = null;
+    q.def = MR.def(mid); q.ev = []; q.over = null; q.calm = MR.CALM;
     q.W = q.def.w * TS; q.H = q.def.h * TS;
     q.map = new MR.Map(q.def.w, q.def.h); q.map.decode(s.tiles); q.map.bunkers = s.bunkers;
     return q;
@@ -201,7 +201,7 @@
       if (!m.los(x, y, u.x, u.y)) continue;
       var k = 1 - 0.75 * clamp(d / (r + R), 0, 1);
       if (u.lv !== blastLv) k *= 0.4;
-      if (side === 0 && u.side === 0) k *= u.k === 'player' ? 0.5 : 0.15;
+      if (side === 0 && u.side === 0) k *= u.k === 'player' ? 0.25 : 0.15;
       if (side === 1 && u.side === 1) k *= 0.3;
       if (side === 2 && u.side === 0 && u.k !== 'player') k *= 0.5;
       this.hurt(u, dmg * k, 'blast', side === 0 ? this.player.id : 0, Math.atan2(y - u.y, x - u.x)); u.sup = 1;
@@ -444,7 +444,7 @@
       if (q < lim && q > 0.1) this.move(v, ax / q * Math.min(3, lim - q), ay / q * Math.min(3, lim - q));
     }
     var e = this.byId(u.tgt); u.bomb -= dt;
-    if (e && u.bomb <= 0 && u.ra <= 0) {
+    if (e && u.bomb <= 0 && u.ra <= 0 && !(u.side && this.calm > 0)) {
       var ed = dist(e.x, e.y, u.x, u.y);
       if (ed > 130 && ed < 420) {
         u.bomb = 5 + this.rnd() * 2.5;
@@ -472,7 +472,7 @@
       else if (u.ft > 0) mv = this.move(u, u.fx * K.speed * 1.2 * dt, u.fy * K.speed * 1.2 * dt);
       else if (K.speed) mv = this.follow(u, dt, K.speed * (1 - u.sup * 0.3) * (!u.side && u.pi < u.path.length && dist(u.x, u.y, pl.x, pl.y) > 200 ? 1.25 : 1));
       if (!u.r) u.mv = mv > dt * 12 ? 1 : 0;
-      if (K.mortar && u.bomb <= 0 && this.spot > 0) {
+      if (K.mortar && u.bomb <= 0 && this.spot > 0 && !this.calm) {
         var md = dist(pl.x, pl.y, u.x, u.y);
         if (md > 130 && md < 640) {
           u.bomb = 5.5 + this.rnd() * 2.5;
@@ -480,7 +480,7 @@
           this.emit('thump', { x: u.x, y: u.y });
         }
       }
-      if (K.calls && u.bomb <= 0 && u.tgt && u.ra <= 0) {
+      if (K.calls && u.bomb <= 0 && u.tgt && u.ra <= 0 && !(u.side && this.calm > 0)) {
         var ce = this.byId(u.tgt), cd2 = ce ? dist(ce.x, ce.y, u.x, u.y) : 0;
         if (ce && ce.hp > 0 && cd2 > 120 && cd2 < this.sightOn(u, ce) && this.map.los(u.x, u.y, ce.x, ce.y)) {
           u.bomb = K.calls * (0.85 + this.rnd() * 0.3);
@@ -495,7 +495,7 @@
       else if (u.mv && u.pi < u.path.length) want = Math.atan2(u.path[u.pi + 1] - u.y, u.path[u.pi] - u.x);
       else if (u.al > 0) want = Math.atan2(u.ly - u.y, u.lx - u.x);
       if (want !== null) { var da = MR.angDiff(u.a, want), tr = (K.turn || 8) * dt; u.a += clamp(da, -tr, tr); }
-      if (e && e.hp > 0 && u.ra <= 0) {
+      if (e && e.hp > 0 && u.ra <= 0 && !(u.side && this.calm > 0)) {
         var d = dist(e.x, e.y, u.x, u.y);
         if (K.flame) {
           if (u.cd <= 0 && d < K.range + 14 && Math.abs(MR.angDiff(u.a, want)) < 0.3 && this.map.los(u.x, u.y, e.x, e.y)) {
@@ -546,13 +546,13 @@
   };
 
   /* ---------- Player ---------- */
-  P.autoTarget = function (range, face) {
+  P.autoTarget = function (range, face, min) {
     var p = this.player, best = null, bs = 1e9;
     for (var i = 1; i < this.units.length; i++) {
       var e = this.units[i];
       if (!e.side || e.hp <= 0) continue;
       var d = dist(e.x, e.y, p.x, p.y);
-      if (d > range || d > this.sightOn(p, e)) continue;
+      if (d > range || d < (min || 0) || d > this.sightOn(p, e)) continue;
       var s = d * (this.map.clearShot(p.x, p.y, e.x, e.y) ? 1 : 2.4);
       if (face !== null) s *= 1 + 0.35 * Math.abs(MR.angDiff(face, Math.atan2(e.y - p.y, e.x - p.x)));
       if (e.id === p.tgt) s *= 0.8;
@@ -664,7 +664,7 @@
       if (this.nadesLeft > 0) {
         var gx, gy;
         if (inp.nade === true) {
-          var ne = this.autoTarget(240, p.a);
+          var ne = this.autoTarget(240, p.a, MR.NADE_MIN); /* never at a man close enough for the blast to reach you */
           gx = ne ? ne.x : p.x + Math.cos(p.a) * 170; gy = ne ? ne.y : p.y + Math.sin(p.a) * 170;
         } else { gx = p.x + inp.nade.x; gy = p.y + inp.nade.y; }
         this.nadesLeft--; this.toss(p, gx, gy);
@@ -916,7 +916,7 @@
   };
   P.step = function (dt, inp) {
     if (this.over) { this.stepBullets(dt); this.stepExplosives(dt); return; }
-    this.time += dt;
+    this.time += dt; this.calm = Math.max(0, (this.calm || 0) - dt);
     this.stepPlayer(dt, inp);
     this.stepUnits(dt); this.stepBullets(dt); this.stepExplosives(dt); this.stepHazards(dt);
     this.stepObjective(dt);

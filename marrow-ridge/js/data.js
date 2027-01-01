@@ -317,7 +317,7 @@
     },
     {
       id: 'ironmist', line: 30, name: 'Iron in the Mist', date: '8 June 1918', w: W, h: 52, seed: 7351, par: 230, morale: 55, supplies: 7,
-      env: { time: 'dusk', weather: 'mist' }, pin: [28, 27], vet: { dmg: 1.1, spread: 1, hp: 1, lead: 0.8 },
+      env: { time: 'dusk', weather: 'mist' }, pin: [22, 34], vet: { dmg: 1.1, spread: 1, hp: 1, lead: 0.8 },
       brief: 'Engines, all night, on the far side of the mist. They have built landships of their own and today they mean to use them. Bombs are stacked in every bay. You will need them.',
       hint: 'A landship shrugs off rifles. Five bombs will stop one, or run in from the side and hold USE to plant a charge.',
       build: function (b) {
@@ -336,7 +336,7 @@
     },
     {
       id: 'eyes', line: 57, name: 'Eyes on the Ridge', date: '8 August 1918', w: W, h: 66, seed: 7541, par: 240, morale: 64, supplies: 5,
-      env: { time: 'day', weather: 'clear' }, pin: [34, 21],
+      env: { time: 'day', weather: 'clear' }, pin: [47, 24],
       brief: 'The big push has begun and for once we are winning. But their observers still sit in the ruins on the ridge, and every gun behind it answers them. Take the sunken road, then find the spotters and put their eyes out, one by one.',
       hint: 'An observer calls a shell onto whatever he can see. Move from cover to cover so he loses you, and drop him before the next one lands.',
       build: function (b) {
