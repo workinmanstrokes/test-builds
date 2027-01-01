@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Tides of War</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="description" content="Age-of-sail naval battles on a living 3D ocean. Catch the wind, line up your broadsides and hold the line against wave after wave of enemy warships.">
+<meta name="description" content="A fishing boat RPG on a living 3D ocean: fish four seas, sell your catch, refit your boat and fight the pirates of 1715.">
 <meta name="theme-color" content="#0b1620">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -218,44 +218,232 @@
   }
   @media (max-width:380px) { #status { width:112px; padding:6px 9px; } #compass { width:84px; } }
   @media (prefers-reduced-motion:reduce) { .prompt, .fire.bear, #turn svg { animation:none; } #banner.show { animation-duration:.01s; } }
+
+  /* ------------------------------------------------------------------ the fishing RPG */
+  .coin { width:1em; height:1em; vertical-align:-.15em; fill:var(--brass); }
+  .db { display:inline-flex; align-items:center; gap:4px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  #holdFill { background:linear-gradient(90deg,#2f8fa8,#8fe3ff); }
+  #holdFill.full { background:linear-gradient(90deg,var(--brass2),var(--brass)); }
+  .sailrow { display:flex; align-items:center; gap:8px; margin-top:1px; }
+  .sailrow .bar { flex:1; height:5px; margin:0; }
+  .sailrow .lab { flex:none; }
+  #goldRow { font-weight:700; color:var(--brass); font-size:13px; }
+  #objective { max-width:min(230px,28vw); }
+  #regName { font-family:var(--serif); color:var(--brass); font-weight:700; font-size:14px; letter-spacing:.06em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #objLine { font-size:11.5px; color:var(--parch); line-height:1.3; margin-top:1px; }
+  .calm .fire { opacity:.62; }
+  .calm .fire .cap small { color:var(--mist); }
+  /* the context button: cast, reel, tie up */
+  #act { position:absolute; right:var(--sr); bottom:calc(var(--sb) + var(--fire) + 14px); pointer-events:auto; display:none; align-items:center; gap:8px;
+    height:54px; padding:0 20px 0 14px; border-radius:27px; border:1.5px solid rgba(143,227,255,.7); color:var(--parch); font-weight:800; letter-spacing:.12em; font-size:13px;
+    background:linear-gradient(180deg,rgba(18,60,82,.9),rgba(11,32,48,.9)); box-shadow:0 0 22px rgba(143,227,255,.35); touch-action:none; transition:transform .08s; }
+  #act svg { width:26px; height:26px; fill:#8fe3ff; }
+  #act.show { display:flex; animation:bannerIn .3s cubic-bezier(.34,1.56,.64,1); }
+  #act.down { transform:scale(.94); }
+  #act[data-kind="busy"] { border-color:rgba(232,195,122,.35); box-shadow:none; color:var(--parch2); }
+  #act[data-kind="busy"] svg { fill:var(--parch2); }
+  #act[data-kind="go"] { animation:bannerIn .3s cubic-bezier(.34,1.56,.64,1), glow 1.6s ease-in-out infinite .3s; }
+  @keyframes glow { 50% { box-shadow:0 0 30px 6px rgba(143,227,255,.5); } }
+  .fishing .fire, .fishing .sailbtn { display:none; }
+  .fishing #act { width:calc(var(--fire) * 2 + 14px); height:calc(var(--fire) + 8px); bottom:var(--sb); justify-content:center; border-radius:calc(var(--fire) / 2 + 4px); font-size:17px; }
+  .fishing #act svg { width:34px; height:34px; }
+  .fishing #act[data-kind="reel"] { border-color:var(--jade); box-shadow:0 0 26px rgba(127,224,168,.45); }
+  .fishing #act[data-kind="reel"] svg { fill:var(--jade); }
+  .fishing #act.down { background:linear-gradient(180deg,rgba(40,110,80,.95),rgba(16,52,40,.95)); }
+  .fishing #toast { bottom:calc(var(--sb) + 120px); }
+  /* the fight on the line */
+  #fishUI { position:absolute; left:50%; bottom:calc(var(--sb) + 6px); transform:translate(-50%,20px); width:min(440px,calc(100vw - 2 * var(--fire) - 2 * var(--btn) - 110px)); min-width:240px;
+    opacity:0; transition:opacity .25s, transform .25s; padding:8px 12px 10px; }
+  #fishUI.on { opacity:1; transform:translate(-50%,0); }
+  #fishName { font-family:var(--serif); color:var(--brass); font-weight:700; letter-spacing:.06em; font-size:14px; text-align:center; margin-bottom:6px; }
+  .track { position:relative; height:30px; border-radius:15px; background:linear-gradient(180deg,rgba(8,40,60,.95),rgba(4,24,38,.95)); border:1px solid rgba(143,227,255,.3); overflow:hidden; }
+  #fishZone { position:absolute; top:2px; bottom:2px; border-radius:13px; background:rgba(232,195,122,.22); border:2px solid rgba(232,195,122,.75); transition:background .12s, border-color .12s; }
+  #fishZone.in { background:rgba(127,224,168,.3); border-color:var(--jade); }
+  #fishIcon { position:absolute; top:50%; width:30px; height:16px; margin-left:-15px; transform:translateY(-50%); fill:#e7f4ff; filter:drop-shadow(0 0 4px rgba(143,227,255,.8)); }
+  .prog { height:6px; border-radius:3px; background:rgba(255,255,255,.08); margin-top:7px; overflow:hidden; }
+  #fishProg { height:100%; background:linear-gradient(90deg,#4fd08a,var(--jade)); width:30%; }
+  #fishUI.wait .track, #fishUI.wait .prog { opacity:.25; }
+  #fishUI.wait #fishName { animation:pulse 1.2s ease-in-out infinite; color:var(--parch); }
+  /* a landed fish */
+  #catch { position:absolute; top:calc(var(--st) + 104px); left:50%; transform:translate(-50%,-12px) scale(.9); opacity:0; display:flex; align-items:center; gap:12px;
+    padding:8px 16px 8px 10px; transition:opacity .3s, transform .35s cubic-bezier(.34,1.56,.64,1); min-width:220px; }
+  #catch.on { opacity:1; transform:translate(-50%,0) scale(1); }
+  #catch svg { width:54px; height:27px; flex:none; }
+  #catch b { display:block; font-family:var(--serif); font-size:17px; color:var(--parch); }
+  #catch small { color:var(--mist); font-size:11.5px; }
+  #catch em { font-style:normal; font-size:10px; font-weight:800; letter-spacing:.14em; color:#1b1408; background:var(--jade); border-radius:6px; padding:2px 6px; margin-left:auto; }
+  #catch em:empty { display:none; }
+  #catch.leg { border-color:var(--brass); box-shadow:0 0 30px rgba(255,211,106,.35); } #catch.leg em { background:var(--brass); }
+  .shoalTag { position:absolute; margin:-12px 0 0 -26px; display:flex; align-items:center; gap:4px; padding:2px 7px 2px 5px; border-radius:10px;
+    background:rgba(8,32,52,.6); border:1px solid rgba(143,227,255,.35); font-size:10.5px; color:#cfefff; font-variant-numeric:tabular-nums; will-change:transform; white-space:nowrap; }
+  .shoalTag svg { width:18px; height:9px; fill:#8fe3ff; }
+  .shoalTag.leg { border-color:var(--brass); color:var(--brass); } .shoalTag.leg svg { fill:var(--brass); }
+  .hpTag { width:auto; height:auto; outline:none; background:none; margin:-14px 0 0 -26px; overflow:visible; text-align:center; }
+  .hpTag b { display:block; font-family:var(--serif); font-size:12px; color:#ffb0a0; letter-spacing:.06em; text-shadow:0 1px 4px #000; white-space:nowrap; margin-bottom:2px; }
+  .hpTag b:empty { display:none; }
+  .hpTag u { display:block; width:52px; height:5px; border-radius:3px; background:rgba(11,22,32,.7); outline:1px solid rgba(224,88,79,.45); overflow:hidden; margin:0 auto; }
+  .hpTag.boss u { width:96px; height:7px; }
+  .hpTag i { display:block; height:100%; background:var(--crimson); transition:width .25s; }
+  .float.gold { color:var(--brass); }
+
+  /* ------------------------------------------------------------------ the harbour */
+  #portScreen { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto 1fr; gap:10px; align-items:stretch; justify-content:stretch; text-align:left;
+    padding:var(--st) var(--sr) var(--sb) var(--sl); background:linear-gradient(90deg, rgba(8,16,24,.88) 0%, rgba(8,16,24,.72) 60%, rgba(8,16,24,.35) 100%); }
+  .phead { grid-column:1 / -1; display:flex; align-items:center; gap:10px; min-width:0; }
+  .pname { flex:1; min-width:0; }
+  .pname b { display:block; font-family:var(--serif); font-size:22px; color:var(--brass); letter-spacing:.06em; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pname small { color:var(--mist); font-size:11.5px; letter-spacing:.08em; }
+  .pstat { display:flex; gap:8px; align-items:center; }
+  .pstat > span { background:rgba(11,22,32,.7); border:1px solid var(--edge); border-radius:999px; padding:6px 12px; font-weight:700; font-size:14px; color:var(--brass); }
+  .lvl { color:var(--parch) !important; } .lvl i { font-style:normal; color:#1b1408; background:var(--jade); border-radius:999px; padding:0 6px; margin-left:6px; font-size:11px; }
+  .phead .primary { min-height:46px; padding:0 24px; }
+  .iconBtn { width:46px; height:46px; border-radius:12px; background:rgba(11,22,32,.7); border:1px solid var(--edge); display:grid; place-items:center; cursor:pointer; flex:none; }
+  .iconBtn svg { width:20px; height:20px; fill:var(--parch); }
+  .prail { display:flex; flex-direction:column; gap:6px; overflow:auto; }
+  .prail button { position:relative; display:flex; align-items:center; gap:9px; min-height:44px; padding:0 14px 0 11px; border-radius:12px; cursor:pointer;
+    background:rgba(11,22,32,.55); border:1px solid rgba(232,195,122,.14); color:var(--parch2); font-weight:600; letter-spacing:.04em; font-size:13px; text-align:left; }
+  .prail svg { width:20px; height:20px; fill:currentColor; flex:none; }
+  .prail button.on { background:linear-gradient(90deg,rgba(232,195,122,.24),rgba(232,195,122,.06)); border-color:var(--brass); color:var(--parch); }
+  .prail em { position:absolute; top:7px; left:25px; width:9px; height:9px; border-radius:50%; background:var(--ember); box-shadow:0 0 0 2px var(--ink); display:none; }
+  .prail button.badge em { display:block; }
+  .pbody { overflow:auto; touch-action:pan-y; padding-right:2px; min-height:0; -webkit-overflow-scrolling:touch; }
+  .pbody h4 { margin:0 0 8px; font-size:11px; letter-spacing:.18em; color:var(--mist); font-weight:700; text-transform:uppercase; }
+  .pbody h4 small { letter-spacing:.04em; text-transform:none; color:var(--parch2); font-weight:500; margin-left:6px; }
+  .cols { display:grid; grid-template-columns:1.15fr 1fr; gap:10px; align-items:start; }
+  .pcard { background:rgba(11,22,32,.78); border:1px solid var(--edge); border-radius:14px; padding:12px 14px; margin-bottom:10px; }
+  .pcard p { margin:6px 0; color:#dcd1b6; font-size:13px; }
+  .story small { font-size:10px; letter-spacing:.16em; color:var(--brass); font-weight:700; }
+  .story h3 { margin:3px 0 4px; font-family:var(--serif); font-size:21px; color:var(--parch); letter-spacing:.02em; }
+  .story .goal { margin:10px 0; } .story .goal b { font-size:13px; display:block; margin-bottom:5px; }
+  .story.won { border-color:var(--brass); box-shadow:0 0 30px rgba(232,195,122,.15) inset; }
+  .blurb { margin:0 0 10px; color:var(--parch2); font-style:italic; font-family:var(--serif); font-size:14px; }
+  .pbar { position:relative; height:20px; border-radius:10px; background:rgba(255,255,255,.07); overflow:hidden; margin:4px 0 8px; }
+  .pbar i { position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg,var(--brass2),var(--brass)); border-radius:10px; }
+  .pbar.hp i { background:linear-gradient(90deg,#4fd08a,var(--jade)); } .pbar.low i { background:linear-gradient(90deg,#d8433b,var(--ember)); }
+  .pbar span { position:relative; display:block; text-align:center; font-size:11.5px; line-height:20px; font-weight:700; color:var(--parch); text-shadow:0 1px 2px rgba(0,0,0,.7); font-variant-numeric:tabular-nums; }
+  .primary.sm, .ghost.sm { min-height:42px; padding:0 16px; font-size:12.5px; letter-spacing:.08em; }
+  button:disabled { opacity:.42; cursor:default; filter:grayscale(.4); }
+  .hint { color:var(--mist) !important; font-size:12px !important; }
+  .ok { color:var(--jade) !important; }
+  .charts { display:grid; gap:7px; }
+  .chart { display:grid; grid-template-columns:1fr auto; align-items:center; text-align:left; cursor:pointer; padding:8px 12px; min-height:50px; border-radius:12px;
+    background:rgba(255,255,255,.04); border:1px solid rgba(232,195,122,.16); }
+  .chart b { font-size:13.5px; } .chart small { grid-column:1; color:var(--mist); font-size:11px; }
+  .chart em { grid-row:1 / 3; grid-column:2; font-style:normal; font-size:11px; font-weight:800; letter-spacing:.12em; color:var(--brass); }
+  .chart.here { border-color:rgba(143,227,255,.5); } .chart.here em { color:#8fe3ff; }
+  .pips { display:inline-flex; gap:3px; vertical-align:middle; }
+  .pips i { width:7px; height:7px; border-radius:2px; background:rgba(255,255,255,.14); transform:rotate(45deg); }
+  .pips i.on { background:var(--brass); }
+  .wanted { background:linear-gradient(90deg,rgba(255,138,61,.22),rgba(255,138,61,.04)); border:1px solid rgba(255,138,61,.45); border-radius:12px; padding:8px 12px; margin-bottom:10px; font-size:13px; }
+  .wanted b { color:var(--ember); }
+  .mhead { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; } .mhead h4 { margin:0; }
+  .mrow { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; padding:7px 0; border-top:1px solid rgba(232,195,122,.1); }
+  .mrow.want .mname b { color:var(--ember); }
+  .sw { width:12px; height:12px; border-radius:50%; box-shadow:0 0 0 2px rgba(0,0,0,.4); }
+  .mname b { font-size:13.5px; display:block; } .mname small { color:var(--mist); font-size:11px; }
+  .need { color:var(--jade); } .leg { font-style:normal; font-size:9.5px; letter-spacing:.14em; color:#1b1408; background:var(--brass); border-radius:5px; padding:1px 5px; vertical-align:2px; }
+  .empty { color:var(--mist) !important; }
+  .ups { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px; }
+  .up { background:rgba(11,22,32,.78); border:1px solid var(--edge); border-radius:14px; padding:11px 13px; display:flex; flex-direction:column; gap:3px; }
+  .uhead { display:flex; justify-content:space-between; align-items:center; } .uhead b { font-size:14px; }
+  .up small { color:var(--brass); font-size:11.5px; } .up p { margin:2px 0 6px; font-size:12px; color:#d3c8ad; flex:1; }
+  .up button { align-self:flex-start; } .maxed { font-size:10.5px; letter-spacing:.12em; color:var(--jade); font-weight:800; } .lock { font-size:11.5px; color:var(--mist); }
+  .contract { display:grid; grid-template-columns:1fr auto auto; gap:12px; align-items:center; padding:9px 0; border-top:1px solid rgba(232,195,122,.1); }
+  .contract b { font-size:13.5px; display:block; } .contract small { color:var(--mist); font-size:11px; }
+  .contract.ready b { color:var(--jade); }
+  .rew { text-align:right; font-weight:700; color:var(--brass); } .rew small { display:block; color:var(--mist); font-weight:500; }
+  .rumour p { font-family:var(--serif); font-style:italic; font-size:14px !important; }
+  .skill { display:grid; grid-template-columns:1fr auto auto; gap:10px; align-items:center; padding:8px 0; border-top:1px solid rgba(232,195,122,.1); }
+  .skill b { font-size:13.5px; display:block; } .skill small { color:var(--mist); font-size:11px; }
+  .plus { width:42px; height:42px; border-radius:50%; border:1.5px solid var(--jade); background:rgba(127,224,168,.12); color:var(--jade); font-size:22px; font-weight:700; cursor:pointer; }
+  .sp { color:var(--jade); }
+  .kv { display:flex; justify-content:space-between; padding:6px 0; border-top:1px solid rgba(232,195,122,.1); font-size:13px; } .kv span { color:var(--mist); }
+  .lhead { margin:4px 0 8px !important; } .lhead small { color:var(--brass) !important; }
+  .logs { display:grid; grid-template-columns:repeat(auto-fill,minmax(128px,1fr)); gap:8px; margin-bottom:14px; }
+  .fish { background:rgba(11,22,32,.78); border:1px solid rgba(232,195,122,.2); border-radius:12px; padding:8px 10px; text-align:center; }
+  .fish svg { width:56px; height:28px; display:block; margin:0 auto 2px; }
+  .fish b { display:block; font-size:12.5px; } .fish small { color:var(--mist); font-size:10.5px; }
+  .fish.unk { color:rgba(255,255,255,.18); } .fish.unk b { color:var(--mist); }
+  .fish.leg { border-color:var(--brass); box-shadow:0 0 16px rgba(255,211,106,.18) inset; } .fish.leg b { color:var(--brass); }
+
+  /* the story and other notices */
+  #dialog .card { width:min(520px,92vw); text-align:left; }
+  #dialog .over { text-shadow:none; color:var(--brass); font-weight:700; }
+  #dialog h2 { margin:4px 0 2px; }
+  #dialog .who { color:var(--mist); font-style:italic; font-family:var(--serif); font-size:13px; min-height:2px; }
+  #dialog p { color:#e3d8be; font-size:14px; line-height:1.5; margin:10px 0; }
+  #dialog ul { margin:0 0 12px; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:6px; }
+  #dialog li { background:rgba(232,195,122,.12); border:1px solid rgba(232,195,122,.35); color:var(--brass); border-radius:999px; padding:4px 11px; font-size:12px; font-weight:600; }
+  #dialog .row { justify-content:flex-end; }
+  #cont { }
+
+  @media (max-height:420px) {
+    #catch { top:calc(var(--st) + 92px); }
+    #act { height:48px; bottom:calc(var(--sb) + var(--fire) + 10px); }
+    .pname b { font-size:19px; } .phead .primary { min-height:42px; padding:0 18px; } .iconBtn { width:42px; height:42px; }
+    .prail button { min-height:40px; } .prail { gap:5px; } #portScreen { gap:8px; }
+    .pcard { padding:10px 12px; margin-bottom:8px; } .story h3 { font-size:18px; } .pcard p { font-size:12.5px; }
+  }
+  @media (max-width:760px) and (orientation:landscape) { .prail span { display:none; } .prail button { padding:0 12px; } .prail em { left:24px; } }
+  @media (orientation:portrait) {
+    #portScreen { grid-template-columns:1fr; grid-template-rows:auto 1fr auto; background:linear-gradient(180deg, rgba(8,16,24,.55) 0%, rgba(8,16,24,.86) 30%, rgba(8,16,24,.92) 100%); }
+    .prail { grid-row:3; flex-direction:row; justify-content:space-between; }
+    .prail button { flex:1; flex-direction:column; gap:2px; padding:6px 2px; min-height:52px; justify-content:center; font-size:10px; }
+    .prail em { left:auto; right:8px; top:5px; }
+    .cols { grid-template-columns:1fr; }
+    .phead { flex-wrap:wrap; } .pname { flex-basis:100%; order:-1; } .pstat { flex:1; }
+  }
+  @media (max-width:560px) {
+    #objective { max-width:46vw; }
+    #fishUI { width:min(440px,92vw); bottom:calc(var(--sb) + var(--fire) + 24px); }
+    .fishing #toast { bottom:calc(var(--sb) + var(--fire) + 120px); }
+    #catch { top:calc(var(--st) + 150px); }
+  }
 </style>
+
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 </head>
 <body>
-  <canvas id="c" aria-label="Tides of War, naval battle"></canvas>
+  <canvas id="c" aria-label="Tides of War, a fishing boat adventure on the high seas"></canvas>
 
   <div id="hud" aria-hidden="true">
     <div id="tags"></div>
     <div class="panel" id="status">
-      <div class="lab">HULL <b id="hpTxt">100%</b></div>
+      <div class="lab">HULL <b id="hpTxt">60 / 60</b></div>
       <div class="bar"><s id="hpLag" style="width:100%"></s><i id="hpFill" style="width:100%"></i></div>
-      <div class="lab">SAILS <b id="sailTxt">FULL</b></div>
-      <div class="bar"><i id="sailFill" style="width:100%"></i></div>
+      <div class="lab">HOLD <b id="holdTxt">0 / 10</b></div>
+      <div class="bar"><i id="holdFill" style="width:0%"></i></div>
+      <div class="sailrow"><span id="goldRow"><svg class="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6.5v11M9 9.5h4.5a1.8 1.8 0 0 1 0 3.5h-3a1.8 1.8 0 0 0 0 3.5H15" fill="none" stroke="#1b1408" stroke-width="1.8" stroke-linecap="round"/></svg> <span id="goldTxt">0</span></span>
+        <span class="lab">SAIL</span><div class="bar"><i id="sailFill" style="width:100%"></i></div></div>
     </div>
     <div class="panel" id="compass"><canvas width="128" height="128"></canvas><div id="pos">BEAM REACH</div><div id="kn">0 kn</div></div>
-    <div class="panel" id="objective"><div id="waveNo">WAVE 1</div><div id="remain"></div><div id="score">0</div><div id="chain"></div></div>
+    <div class="panel" id="objective"><div id="regName">Saltmarsh Shallows</div><div id="objLine"></div></div>
     <button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
     <div class="panel" id="minimap"><canvas width="208" height="208"></canvas></div>
     <div id="banner" role="status"><b></b><span></span></div>
-    <button id="next"><span></span><small>SAIL NOW</small></button>
+    <div class="panel" id="catch" role="status"><svg viewBox="0 0 48 24"><path d="M2 12c6-8 16-10 26-8 4 1 8 3 11 6l7-6v16l-7-6c-3 3-7 5-11 6C18 22 8 20 2 12z"/><circle cx="10" cy="10" r="1.6" fill="#0b1620"/></svg><div><b></b><small></small></div><em></em></div>
+    <div class="panel" id="fishUI"><div id="fishName">Fish on!</div>
+      <div class="track"><div id="fishZone"></div><svg id="fishIcon" viewBox="0 0 48 24"><path d="M2 12c6-8 16-10 26-8 4 1 8 3 11 6l7-6v16l-7-6c-3 3-7 5-11 6C18 22 8 20 2 12z"/></svg></div>
+      <div class="prog"><div id="fishProg"></div></div></div>
     <div id="toast"></div>
-    <div id="keys"><b>A / D</b> steer &nbsp;·&nbsp; <b>W / S</b> sails &nbsp;·&nbsp; <b>Q</b> left guns &nbsp;·&nbsp; <b>E</b> right guns &nbsp;·&nbsp; <b>P</b> pause</div>
+    <div id="keys"><b>A / D</b> steer &nbsp;·&nbsp; <b>W / S</b> sails &nbsp;·&nbsp; <b>Space</b> cast, reel, tie up &nbsp;·&nbsp; <b>Q / E</b> guns &nbsp;·&nbsp; <b>P</b> pause</div>
     <button class="sailbtn" id="sDn" aria-label="Shorten sail"><svg viewBox="0 0 24 24"><path d="M12 19 4 9h16z"/></svg>SAIL</button>
     <button class="sailbtn" id="sUp" aria-label="Make more sail"><svg viewBox="0 0 24 24"><path d="M12 5 20 15H4z"/></svg>SAIL</button>
     <button class="tbtn" id="tL" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15.5 4 7 12l8.5 8 1.9-2L10.8 12l6.6-6z"/></svg></button>
     <button class="tbtn" id="tR" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M8.5 4 17 12l-8.5 8-1.9-2 6.6-6-6.6-6z"/></svg></button>
     <button class="tbtn fire ready" id="tQ" aria-label="Fire left broadside"><span class="cap"><svg viewBox="0 0 32 32"><path d="M3 16 11 9v4h8a5 5 0 0 1 0 10h-8v4z" opacity=".9"/><circle cx="25" cy="18" r="3.2"/></svg><small>LEFT</small></span></button>
     <button class="tbtn fire ready" id="tE" aria-label="Fire right broadside"><span class="cap"><svg viewBox="0 0 32 32"><path d="M29 16 21 9v4h-8a5 5 0 0 0 0 10h8v4z" opacity=".9"/><circle cx="7" cy="18" r="3.2"/></svg><small>RIGHT</small></span></button>
+    <button id="act" data-kind="go"><svg viewBox="0 0 24 24"><path d="M3 12c3-4.5 7-6 11-6 3 0 5.5 1.3 7 3l2-2v10l-2-2c-1.5 1.7-4 3-7 3-4 0-8-1.5-11-6zm13-1.3a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg><span id="actLab">CAST NET</span></button>
   </div>
   <div id="flash"></div>
   <div id="hurt"></div>
 
   <section class="screen on" id="title">
-    <div class="over">AN AGE OF SAIL NAVAL BATTLE</div>
+    <div class="over">A FISHING BOAT SAGA ON THE HIGH SEAS · 1715</div>
     <h1>TIDES OF WAR</h1>
-    <div class="tag">Catch the wind, line up your broadsides, and hold the line against wave after wave of enemy warships.</div>
+    <div class="tag">Fish four seas in your father&rsquo;s old smack. Sell the catch, refit her plank by plank, and take the fight to the pirates who sank him.</div>
     <div id="best"></div>
-    <button class="primary prompt" id="play">SET SAIL</button>
+    <div class="row"><button class="primary prompt hidden" id="cont">CONTINUE</button><button class="primary prompt" id="play">SET SAIL</button></div>
     <div class="row">
       <button class="ghost" id="howBtn"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 16h-2v-2h2zm2.1-7.7-.9.9c-.7.7-1.2 1.3-1.2 2.8h-2v-.5c0-1.1.5-2.1 1.2-2.8l1.2-1.3a2 2 0 1 0-3.4-1.4H8a4 4 0 1 1 7.1 2.3z"/></svg>How to play</button>
       <button class="ghost" id="setBtn"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button>
@@ -267,10 +455,10 @@
     <div class="card">
       <h2>HOW TO PLAY</h2>
       <div class="how">
-        <div><b>Read the wind</b>The compass arrow shows where the wind comes from. Sailing straight into it (the red zone) stops you dead, so cut across it.</div>
-        <div><b>Steer and trim</b>Hold the arrows to turn. Shorten sail to turn tight and slow, or crowd on sail to run.</div>
-        <div><b>Broadsides</b>Your guns fire out of the sides. When an enemy sits in a gun arc, that cannon button glows. Tap it.</div>
-        <div><b>Hold the line</b>Clear a wave and the crew patches the hull. Sink ships quickly for a bounty chain, and sail through floating crates for timber.</div>
+        <div><b>Find the fish</b>Gulls circling over rippling water mark a shoal. It shows on the map as a blue fish. Golden gulls mean a legend.</div>
+        <div><b>Cast and reel</b>Sail in slowly and tap Cast Net. When a fish bites, hold Reel to push the net right and let go to drift left. Keep the fish inside to land it.</div>
+        <div><b>Sell and refit</b>Tie up at the pier (the anchor on the map) to sell your catch, take tavern contracts, and buy better hull, sails, hold, nets and guns.</div>
+        <div><b>Pirates</b>Black sails hunt fishing boats. Your guns fire out of the sides: tap the glowing cannon. Lose a fight and you lose your catch, so run for the harbour guns if it goes badly.</div>
       </div>
       <button class="primary" data-close>GOT IT</button>
     </div>
@@ -284,27 +472,14 @@
         <button class="opt" data-pref="shake">Screen shake<i></i></button>
         <button class="opt" data-pref="buzz">Vibration<i></i></button>
       </div>
-      <div class="row" id="pauseRow">
-        <button class="primary" id="resume">RESUME</button>
-        <button class="ghost" id="restart">Restart</button>
-        <button class="ghost" id="quit">Quit to title</button>
-      </div>
-      <div class="row" id="setRow"><button class="primary" data-close>DONE</button></div>
+      <div class="row"><button class="primary" id="resume">RESUME</button><button class="ghost" id="quit">Save and quit to title</button></div>
     </div>
   </section>
 
-  <section class="screen dim" id="endScreen" role="dialog" aria-label="Your ship was sunk">
-    <div class="card">
-      <h2 id="endTitle">SUNK</h2>
-      <div class="stats">
-        <div><b id="stWaves">0</b><small>WAVES HELD</small></div>
-        <div><b id="stSunk">0</b><small>SHIPS SUNK</small></div>
-        <div><b id="stAcc">0%</b><small>ACCURACY</small></div>
-        <div><b id="stScore">0</b><small>SCORE</small></div>
-      </div>
-      <div id="endNote"></div>
-      <div class="row"><button class="primary" id="again">SAIL AGAIN</button><button class="ghost" id="toTitle">Title</button></div>
-    </div>
+  <section class="screen" id="portScreen" aria-label="Harbour"></section>
+
+  <section class="screen dim" id="dialog" role="dialog">
+    <div class="card"><div class="over"></div><h2></h2><div class="who"></div><p></p><ul></ul><div class="row"></div></div>
   </section>
 
   <div id="fade"><div id="bootMsg">HOISTING THE SAILS</div></div>
@@ -315,7 +490,7 @@
       if (!f || window.__booted || window.__failed) return;
       window.__failed = true;
       f.classList.remove('off'); m.className = 'err';
-      m.innerHTML = '<b>The fleet can\u2019t sail</b>' + (msg || 'Something went wrong while loading.') + '<br><br>Try reloading the page.';
+      m.innerHTML = '<b>The Kestrel can\u2019t sail</b>' + (msg || 'Something went wrong while loading.') + '<br><br>Try reloading the page.';
     };
     addEventListener('error', function (e) { if (!window.__booted) bootFail(String(e.message || 'A game file failed to load.')); });
     setTimeout(function () { if (!window.__booted) bootFail('Loading is taking too long. Check your connection.'); }, 20000);

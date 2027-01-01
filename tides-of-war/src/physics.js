@@ -23,7 +23,7 @@ export function stepMotion(s, rudder, trim, wind, dt) {
   if (Math.abs(s.pos.x) > BOUNDS) { s.pos.x = clamp(s.pos.x, -BOUNDS, BOUNDS); s.vel.x *= 0.3; }
   if (Math.abs(s.pos.z) > BOUNDS) { s.pos.z = clamp(s.pos.z, -BOUNDS, BOUNDS); s.vel.z *= 0.3; }
   const speed = Math.hypot(s.vel.x, s.vel.z);
-  s.heading += clamp(rudder, -1, 1) * 0.9 * clamp(speed / 4, 0.3, 1) * dt;
+  s.heading += clamp(rudder, -1, 1) * 0.9 * (s.stats.turn || 1) * clamp(speed / 4, 0.3, 1) * dt;
   s.reloadPort = Math.max(0, s.reloadPort - dt); s.reloadStbd = Math.max(0, s.reloadStbd - dt);
   return speed;
 }

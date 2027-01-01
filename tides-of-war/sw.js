@@ -1,10 +1,10 @@
 // Tides of War service worker. Its scope is this folder only, so other arcade games keep their own
 // workers and caches. On update it deletes only its own old caches (prefix below), never another game's.
 const PREFIX = 'tides-of-war-';
-const CACHE = PREFIX + 'v6';
+const CACHE = PREFIX + 'v7';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './vendor/three.module.min.js',
   './src/game.js', './src/ai.js', './src/ballistics.js', './src/buoyancy.js', './src/ocean.js', './src/physics.js',
-  './src/sailing.js', './src/shiptypes.js', './src/waves.js',
+  './src/sailing.js', './src/rpg.js', './src/fishing.js', './src/port.js', './src/audio.js',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys()
