@@ -142,8 +142,8 @@ export class Renderer {
         const a = Math.min(1, ang * rad * (0.96 + rand() * 0.08));
         const i4 = (y * w + x) * 4;
         d[i4] = 255;
-        d[i4 + 1] = 190 + 40 * rad;
-        d[i4 + 2] = 92 + 70 * rad;
+        d[i4 + 1] = 178 + 50 * rad;
+        d[i4 + 2] = 70 + 80 * rad;
         d[i4 + 3] = a * 255;
       }
     }
@@ -858,7 +858,12 @@ export class Renderer {
     g.translate(L.x, L.y);
     g.rotate(sim.beamA);
     g.scale(Math.tan(half) / Math.tan(B.H0), reach / B.R0);
-    g.globalAlpha = clamp(0.8 * I, 0, 1);
+    // a warm wash first so the blue sea turns golden, then light added on top
+    g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = clamp(0.42 * I, 0, 1);
+    g.drawImage(B.c, -B.halfW, -B.R0, B.halfW * 2, B.R0);
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = clamp(0.5 * I, 0, 1);
     g.drawImage(B.c, -B.halfW, -B.R0, B.halfW * 2, B.R0);
     g.restore();
     g.save();
