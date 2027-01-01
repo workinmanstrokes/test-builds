@@ -183,7 +183,11 @@
   #endNote { color:var(--brass); font-size:13px; margin:6px 0 14px; min-height:18px; }
   #endTitle.record { color:var(--brass); }
 
-  #fade { position:fixed; inset:0; background:var(--ink); pointer-events:none; opacity:1; transition:opacity .45s; z-index:20; }
+  #fade { position:fixed; inset:0; background:var(--ink); pointer-events:none; opacity:1; transition:opacity .45s; z-index:20;
+    display:grid; place-items:center; text-align:center; padding:24px; }
+  #bootMsg { font-family:var(--serif); color:var(--brass); letter-spacing:.2em; font-size:13px; animation:pulse 1.6s ease-in-out infinite; }
+  #bootMsg.err { animation:none; letter-spacing:.02em; font-family:var(--sans); color:var(--parch); font-size:14px; max-width:420px; }
+  #bootMsg.err b { display:block; color:var(--brass); font-family:var(--serif); font-size:20px; letter-spacing:.08em; margin-bottom:6px; }
   #fade.off { opacity:0; }
 
   /* compact phones */
@@ -294,8 +298,19 @@
     </div>
   </section>
 
-  <div id="fade"></div>
-  <script type="module" src="./src/game.js"></script>
+  <div id="fade"><div id="bootMsg">HOISTING THE SAILS</div></div>
+  <script>
+    // If the game can't start (no 3D graphics, a file failed to load), say so instead of a blank screen.
+    window.bootFail = function (msg) {
+      var f = document.getElementById('fade'), m = document.getElementById('bootMsg');
+      if (!f || window.__booted) return;
+      f.classList.remove('off'); m.className = 'err';
+      m.innerHTML = '<b>The fleet can\u2019t sail</b>' + (msg || 'Something went wrong while loading.') + '<br><br>Try reloading the page.';
+    };
+    addEventListener('error', function (e) { if (!window.__booted) bootFail(String(e.message || 'A game file failed to load.')); });
+    setTimeout(function () { if (!window.__booted) bootFail('Loading is taking too long. Check your connection.'); }, 20000);
+  </script>
+  <script type="module" src="./src/game.js" onerror="bootFail('A game file failed to load.')"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
   </script>

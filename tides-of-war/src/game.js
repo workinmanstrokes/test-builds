@@ -23,7 +23,9 @@ const buzz = (p) => { if (prefs.buzz && navigator.vibrate) try { navigator.vibra
 
 // ---------------------------------------------------------------- renderer
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { window.bootFail?.('This browser could not start 3D graphics (WebGL). Try Chrome, or turn on hardware acceleration.'); throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -837,5 +839,5 @@ titleScene();
 bestLine();
 snapCamera();
 requestAnimationFrame(frame);
-requestAnimationFrame(() => $('fade').classList.add('off'));
+requestAnimationFrame(() => { window.__booted = true; $('fade').classList.add('off'); });
 if (location.hash === '#qa') window.__tow = { simulate, keys, state, camera, startVoyage, togglePause, get player() { return player; }, get enemies() { return enemies; }, get waves() { return waves; }, get score() { return score; }, get balls() { return projectiles; }, scene, sfx };
