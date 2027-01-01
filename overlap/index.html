@@ -184,8 +184,83 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
 .foot{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:.55em;font-family:"IBM Plex Mono",monospace;font-size:.74rem;color:var(--ink-faint)}
 .foot .dot{width:3px;height:3px;border-radius:50%;background:var(--line-strong)}
 .foot .saving{color:var(--accent)}
+
+/* --- Lab fixes: toolbar/summary/bulk/plans + small-phone/landscape/zoom --- */
+.wrap,.verdict,.panel,.setup,form.claim,.bulkbar{min-width:0}
+h1,.v-slot,.note-line,.results .rs,.chip,.planrow .pname{overflow-wrap:break-word}
+.tabs{flex-wrap:wrap}
+.tabs button{flex:1 1 auto;min-height:44px}
+button.btn{min-height:40px}
+.grid{min-width:0}
+.cell{min-width:0}
+.results li{flex-wrap:wrap}
+.actionbar .btn{flex:1 1 auto}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.toolbar .btn{padding:8px 12px;font-size:.86rem}
+button.btn[disabled]{opacity:.45;cursor:not-allowed}
+.summarybox{margin-top:12px}
+.summarybox summary{cursor:pointer;font-size:.86rem;font-weight:600;color:var(--accent);padding:6px 0}
+.summarybox textarea{width:100%;margin-top:6px;font-family:"IBM Plex Mono",monospace;font-size:.8rem;line-height:1.5;padding:10px;border:1px solid var(--line);border-radius:7px;background:var(--surface-2);color:var(--ink);resize:vertical}
+.summarybox textarea:focus{outline:2px solid var(--focus);outline-offset:1px}
+.bulkbar{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px;box-shadow:var(--shadow)}
+.bulkbar>label{font-size:.82rem;font-weight:600;color:var(--ink-soft)}
+.bulkbar .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.bulkbar .row label{font-size:.85rem;color:var(--ink-soft)}
+.bulkbar select{width:auto;flex:1 1 140px;min-width:0}
+.bulkbar .btn{padding:8px 12px;font-size:.86rem}
+button.gbulk{appearance:none;background:none;border:none;font:inherit;cursor:pointer;border-radius:6px;min-height:44px;width:100%}
+button.gbulk:hover{background:var(--surface-2)}
+button.gbulk:focus-visible,.gtime button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.gtime button{appearance:none;background:none;border:none;font:inherit;color:inherit;cursor:pointer;padding:4px 2px;border-radius:4px;min-height:36px;white-space:nowrap}
+.gtime button:hover{color:var(--ink);text-decoration:underline}
+.planlist{display:flex;flex-direction:column;gap:8px}
+.planrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+.planrow .pname{font-weight:600}
+.booterr{font-size:1rem;color:var(--danger,#a23a2e);padding:24px 0;max-width:55ch}
+@media (max-width:560px){
+  .wrap{padding:18px 14px 64px}
+  .verdict{padding:16px}
+  .tabs button{padding:10px 6px;font-size:.88rem}
+  .grid{gap:2px}
+  .cell{min-height:44px}
+  .gtime{padding-right:2px;font-size:.64rem}
+  .ghead{padding:4px 1px 6px}
+  .results li{gap:6px 10px;padding:10px 12px}
+  .results .rc{margin-left:0}
+  .actionbar{padding:10px}
+  .toolbar .btn{flex:1 1 auto}
+  input[type=text],input[type=date],select,.summarybox textarea{font-size:16px}
+  form.claim,.setup{padding:16px}
+  .chip{max-width:100%}
+  .bulkbar{padding:12px}
+}
+@media (max-width:360px){
+  .tabs button{font-size:.82rem}
+  h1{font-size:1.65rem}
+  .cell{min-height:40px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  .wrap{padding-top:14px;padding-bottom:40px}
+  h1{font-size:1.6rem}
+  .verdict{margin-top:14px;padding:14px 18px}
+  .actionbar{position:static}
+  .panel{padding-top:16px}
+}
 </style>
-<div id="root"><div class="wrap"><p class="boot">Loading Overlap…</p></div></div>
+<div id="root"><div class="wrap" data-boot="1"><p class="boot" role="status">Loading Overlap…</p><noscript><p class="booterr" style="font:16px/1.5 sans-serif;padding:24px 0">Overlap needs JavaScript to show the availability grid. Enable JavaScript, then reload this page.</p></noscript></div></div>
+<script>
+(function(){
+  function fail(m){
+    var r=document.getElementById("root");
+    if(r&&r.querySelector("[data-boot]")){
+      r.innerHTML='<div class="wrap"><p class="booterr" role="alert" style="font:16px/1.5 sans-serif;padding:24px 0">Overlap couldn’t start'+(m?": "+String(m).replace(/[<>&]/g,""):"")+'. Check your connection and <button class="linkbtn" onclick="location.reload()">reload</button>. Plans saved on this device are untouched.</p></div>';
+    }
+  }
+  window.__overlapBootFail=fail;
+  window.addEventListener("error",function(e){fail(e&&e.message?String(e.message).slice(0,120):"")});
+  setTimeout(function(){fail("it took too long to load")},6000);
+})();
+</script>
 <script id="state" type="application/json">
 {"version":1,"updatedAt":"2026-09-05T17:20:00.000Z","example":true,"title":"Design review — find a slot","tz":"Pacific Time (PT)","note":"Two hours, ideally with the whole product pod.","days":["2026-09-08","2026-09-09","2026-09-10","2026-09-11"],"startHour":9,"endHour":17,"responses":[{"id":"r_ada","name":"Ada","updatedAt":"2026-09-04T15:00:00.000Z","slots":["2026-09-08T10","2026-09-08T11","2026-09-09T9","2026-09-09T10","2026-09-10T14","2026-09-10T15","2026-09-10T16"]},{"id":"r_boris","name":"Boris","updatedAt":"2026-09-04T18:30:00.000Z","slots":["2026-09-08T9","2026-09-08T10","2026-09-08T11","2026-09-10T13","2026-09-10T14","2026-09-10T15","2026-09-11T9","2026-09-11T10"]},{"id":"r_chen","name":"Chen","updatedAt":"2026-09-05T16:00:00.000Z","slots":["2026-09-09T9","2026-09-09T10","2026-09-09T11","2026-09-10T14","2026-09-10T15","2026-09-10T16","2026-09-11T10","2026-09-11T11"]}]}
 </script>
@@ -205,7 +280,7 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
   function lsGet(k){try{return LS&&LS.getItem(k)}catch(e){return null}}
   function lsSet(k,v){try{LS&&LS.setItem(k,v)}catch(e){}}
 
-  var v={mode:"group",me:lsGet("ap:me")||null,myName:lsGet("ap:name")||"",draft:null,focusId:null,setup:null,busy:false,roMsg:null,lastKey:null};
+  var v={mode:"group",me:lsGet("ap:me")||null,myName:lsGet("ap:name")||"",draft:null,focusId:null,setup:null,busy:false,roMsg:null,infoMsg:null,summaryOpen:false,undo:[],redo:[],draftUndo:[],lastKey:null,lastPaintKey:null};
 
   // restore post-publish view
   try{
@@ -213,13 +288,81 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
     if(after){var a=JSON.parse(after);sessionStorage.removeItem("ap:after");v.mode=a.mode||"group";v._scroll=a.scrollY||0}
   }catch(e){}
 
+  /* ---------- local persistence, share links, named plans ---------- */
+  function sanitizeState(o){
+    if(!o||typeof o!=="object"||!Array.isArray(o.days))return null;
+    var days=o.days.filter(function(d){return typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)});
+    if(!days.length)return null;
+    var sh=Math.max(0,Math.min(23,+o.startHour||9));
+    var eh=Math.max(sh+1,Math.min(24,+o.endHour||17));
+    var resp=(Array.isArray(o.responses)?o.responses:[]).filter(function(r){return r&&typeof r==="object"}).map(function(r){
+      return {id:String(r.id||uid()),name:String(r.name||"Guest").slice(0,40),updatedAt:r.updatedAt||nowISO(),
+        slots:(Array.isArray(r.slots)?r.slots:[]).filter(function(k){return typeof k==="string"&&/^\d{4}-\d{2}-\d{2}T\d{1,2}$/.test(k)})};
+    });
+    return {version:+o.version||1,updatedAt:o.updatedAt||nowISO(),example:!!o.example,
+      title:String(o.title||"Untitled event").slice(0,80),tz:String(o.tz||"Local time").slice(0,40),
+      note:String(o.note||"").slice(0,140),days:days,startHour:sh,endHour:eh,responses:resp};
+  }
+  function saveLocal(st){lsSet("overlap:state:v1",JSON.stringify(st))}
+  function encodeState(st){return btoa(unescape(encodeURIComponent(JSON.stringify(st)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+  function decodeState(t){t=t.replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";return JSON.parse(decodeURIComponent(escape(atob(t))))}
+  function loadPlans(){try{var p=JSON.parse(lsGet("overlap:plans:v1")||"{}");return p&&typeof p==="object"?p:{}}catch(e){return{}}}
+  function savePlans(p){lsSet("overlap:plans:v1",JSON.stringify(p))}
+  // Boot precedence: share-link hash > local save (same/newer version) > embedded state.
+  (function(){
+    var m=(location.hash||"").match(/[#&]s=([A-Za-z0-9\-_]+)/);
+    if(m){
+      try{
+        var hs=sanitizeState(decodeState(m[1]));
+        if(hs){STATE=hs;saveLocal(STATE);v.infoMsg="Loaded from a share link and saved on this device. Edits here don’t change the sender’s copy."}
+        else v.infoMsg="That share link couldn’t be read — showing the saved event instead.";
+      }catch(e){v.infoMsg="That share link couldn’t be read — showing the saved event instead."}
+    }else{
+      try{
+        var raw=lsGet("overlap:state:v1");
+        if(raw){var ls=sanitizeState(JSON.parse(raw));if(ls&&(ls.version||1)>=(STATE.version||1))STATE=ls}
+      }catch(e){}
+    }
+    try{
+      var u=lsGet("overlap:undo:v1");
+      if(u)v.undo=JSON.parse(u).map(sanitizeState).filter(Boolean).slice(-20);
+    }catch(e){}
+  })();
+
+  function summaryText(st){
+    var R=responses(st),total=R.length,mx=matrix(st,R),best=bestInfo(st,mx,R,total);
+    var lines=[st.title+" ("+st.tz+")"];
+    if(!total||!best.blocks.length){lines.push("No availability yet — no best slot.");return lines.join("\n")}
+    var b=best.blocks[0],can=[],partial=[],cannot=[];
+    R.forEach(function(r){
+      var n=0;for(var h=b.h0;h<b.h1;h++)if(r.slots.has(b.day+"T"+h))n++;
+      if(n===b.h1-b.h0)can.push(r.name);else if(n>0)partial.push(r.name);else cannot.push(r.name);
+    });
+    lines.push("Best slot: "+wd(b.day)+" "+md(b.day)+", "+fmtRange(b.h0,b.h1)+" — "+b.count+" of "+total+" available");
+    lines.push("Can make it: "+(can.join(", ")||"—"));
+    if(partial.length)lines.push("Part of the slot only: "+partial.join(", "));
+    lines.push("Can’t make it: "+(cannot.join(", ")||"no one"));
+    var tied=best.blocks.slice(1).filter(function(x){return x.count===b.count});
+    if(tied.length)lines.push("Also tied ("+b.count+"/"+total+"): "+tied.slice(0,3).map(function(x){return wd(x.day)+" "+md(x.day)+", "+fmtRange(x.h0,x.h1)}).join("; "));
+    var runner=best.blocks.filter(function(x){return x.count<b.count})[0];
+    if(runner)lines.push("Runner-up: "+wd(runner.day)+" "+md(runner.day)+", "+fmtRange(runner.h0,runner.h1)+" — "+runner.count+" of "+total);
+    return lines.join("\n");
+  }
+  function copyText(text,okMsg){
+    function done(){v.infoMsg=okMsg;render()}
+    function fallback(){
+      var ta=$("#summaryText");
+      if(ta){ta.focus();ta.select();try{if(document.execCommand("copy")){done();return}}catch(e){}}
+      v.infoMsg="Copy didn’t work automatically — the summary text is selected/shown below to copy manually.";render();
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,fallback);
+    else fallback();
+  }
+
   var cap; // undefined = loading, null = unavailable, obj = ready
   if(window.claude&&window.claude.use){
-    window.claude.use("artifact").then(function(c){cap=c;if(!c)note("Sharing isn’t available on this view — changes save locally in this browser.");},function(){cap=null});
-  }else{
-    cap=null;
-    try{var saved=lsGet("ap:state");if(saved){var parsed=JSON.parse(saved);if(parsed&&Array.isArray(parsed.days)&&Array.isArray(parsed.responses))STATE=parsed}}catch(e){}
-  }
+    window.claude.use("artifact").then(function(c){cap=c;if(!c)note("Sharing isn’t available on this view — changes stay on this screen.");},function(){cap=null});
+  }else{cap=null}
 
   function note(m){v.roMsg=m;if($("#root")&&!v.busy)render()}
 
@@ -235,7 +378,7 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
   function fmtHour(h){return h12(h)+" "+ap(h)}
   function fmtRange(h0,h1){
     if(h1-h0<=1)return fmtHour(h0);
-    return ap(h0)===ap(h1-1)?(h12(h0)+"–"+h12(h1)+" "+ap(h1-1)):(h12(h0)+" "+ap(h0)+"–"+h12(h1)+" "+ap(h1));
+    return ap(h0)===ap(h1)?(h12(h0)+"–"+h12(h1)+" "+ap(h1)):(h12(h0)+" "+ap(h0)+"–"+h12(h1)+" "+ap(h1));
   }
   function nowISO(){return new Date().toISOString()}
   function rel(iso){
@@ -280,12 +423,19 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
   /* ---------- rendering ---------- */
   function gridHTML(s,o){
     var hrs=range(s.startHour,s.endHour);
-    var cols="58px repeat("+s.days.length+", minmax(70px,1fr))";
+    var cols="minmax(44px,58px) repeat("+s.days.length+", minmax(48px,1fr))";
     var h='<div class="gridwrap"><div class="grid" style="grid-template-columns:'+cols+'">';
     h+='<div class="ghead corner"></div>';
-    s.days.forEach(function(d){h+='<div class="ghead"><span class="gw">'+esc(wd(d))+'</span><span class="gd">'+esc(md(d))+'</span></div>'});
+    s.days.forEach(function(d){
+      var inner='<span class="gw">'+esc(wd(d))+'</span><span class="gd">'+esc(md(d))+'</span>';
+      h+=o.interactive
+        ?'<button type="button" class="ghead gbulk" data-act="bulk-day" data-day="'+d+'" title="Select or clear this whole day" aria-label="Select or clear all of '+esc(wd(d)+" "+md(d))+'">'+inner+'<span class="gd">all</span></button>'
+        :'<div class="ghead">'+inner+'</div>';
+    });
     hrs.forEach(function(hr){
-      h+='<div class="gtime">'+esc(fmtHour(hr))+'</div>';
+      h+=o.interactive
+        ?'<div class="gtime"><button type="button" data-act="bulk-row" data-hour="'+hr+'" title="Select or clear this time on every day" aria-label="Select or clear '+esc(fmtHour(hr))+' on every day">'+esc(fmtHour(hr))+'</button></div>'
+        :'<div class="gtime">'+esc(fmtHour(hr))+'</div>';
       s.days.forEach(function(d){
         var key=d+"T"+hr, al=esc(wd(d)+" "+md(d)+" "+fmtHour(hr));
         if(o.interactive){
@@ -302,12 +452,23 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
     return h;
   }
 
-  function verdictHTML(best,total){
-    if(total===0)return '<p class="v-lead">Best time</p><p class="v-none">No availability yet. <button class="linkbtn" data-tab="mine">Add yours</button> to find a slot that works.</p>';
-    if(!best.keys.size)return '<p class="v-lead">Best time</p><p class="v-none">No overlap yet — no single hour works for anyone who’s responded.</p>';
-    var sub="<strong>"+best.count+"</strong> of "+total+" available";
-    sub+=best.count>=total?" · everyone’s free":" · out: "+esc(best.missing.join(", "));
-    return '<p class="v-lead">Best so far</p><p class="v-slot">'+esc(best.label)+'</p><p class="v-sub">'+sub+'</p>';
+  function verdictHTML(st,best,total){
+    var head;
+    if(total===0)head='<p class="v-lead">Best time</p><p class="v-none">No availability yet. <button class="linkbtn" data-tab="mine">Add yours</button> to find a slot that works.</p>';
+    else if(!best.keys.size)head='<p class="v-lead">Best time</p><p class="v-none">No overlap yet — no single hour works for anyone who’s responded.</p>';
+    else{
+      var sub="<strong>"+best.count+"</strong> of "+total+" available";
+      sub+=best.count>=total?" · everyone’s free":" · out: "+esc(best.missing.join(", "));
+      head='<p class="v-lead">Best so far</p><p class="v-slot">'+esc(best.label)+'</p><p class="v-sub">'+sub+'</p>';
+    }
+    return head
+      +'<div class="toolbar">'
+      +'<button class="btn" data-act="copy-summary" type="button">Copy result summary</button>'
+      +'<button class="btn" data-act="share-link" type="button">Copy share link</button>'
+      +'<button class="btn ghost" data-act="undo" type="button"'+(v.undo.length?"":" disabled")+'>Undo</button>'
+      +'</div>'
+      +'<details class="summarybox"'+(v.summaryOpen?" open":"")+'><summary>Result summary (copyable)</summary>'
+      +'<textarea id="summaryText" readonly rows="5" aria-label="Result summary">'+esc(summaryText(st))+'</textarea></details>';
   }
 
   function resultsHTML(best,total){
@@ -362,10 +523,23 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
         +'<input id="nm" name="nm" type="text" required maxlength="40" autocomplete="name" placeholder="e.g. Priya">'
         +'<p style="margin:14px 0 0"><button class="btn primary" type="submit">Start marking availability</button></p>'
         +'</form>'
-        +'<p class="hint" style="margin-top:18px">You’ll paint the hours you’re free on the grid, then save. Everyone with the link sees the combined picture.</p>';
+        +'<p class="hint" style="margin-top:18px">You’ll paint the hours you’re free on the grid, then save. Using a name that already responded reopens that response instead of duplicating it.</p>';
     }
     var sel=v.draft||new Set();
-    return '<p class="hint" style="margin-bottom:14px">Click or drag across the hours you’re available, then save.</p>'
+    var others=(s.responses||[]).filter(function(r){return r.id!==v.me});
+    var copyOpts=others.map(function(r){return '<option value="'+esc(r.id)+'">'+esc(r.name)+'</option>'}).join("");
+    var dayOpts=s.days.map(function(d){return '<option value="'+d+'">'+esc(wd(d)+" "+md(d))+'</option>'}).join("");
+    return '<div class="bulkbar"><label>Quick fill</label>'
+      +'<div class="row">'
+      +'<button class="btn" data-act="preset" data-preset="morning" type="button">＋ Mornings</button>'
+      +'<button class="btn" data-act="preset" data-preset="afternoon" type="button">＋ Afternoons</button>'
+      +'<button class="btn" data-act="preset" data-preset="evening" type="button">＋ Evenings</button>'
+      +'<button class="btn" data-act="preset" data-preset="all" type="button">＋ All shown hours</button>'
+      +'<button class="btn ghost" data-act="draft-undo" type="button"'+(v.draftUndo.length?"":" disabled")+'>Undo edit</button>'
+      +'</div>'
+      +(others.length?'<div class="row"><label for="copyfrom">Copy availability from</label><select id="copyfrom">'+copyOpts+'</select><button class="btn" data-act="copy-from" type="button">Copy</button></div>':'')
+      +'<div class="row"><label for="dupday">Duplicate one day’s pattern to every day</label><select id="dupday">'+dayOpts+'</select><button class="btn" data-act="dup-day" type="button">Duplicate</button></div>'
+      +'<p class="hint" style="margin-top:8px">Tap a day or time label to select/clear that whole column or row. Shift-click fills a rectangle. Your draft autosaves on this device.</p></div>'
       +gridHTML(s,{interactive:true,selected:sel})
       +'<div class="actionbar">'
       +'<span class="who">Marking availability as <b>'+esc(v.myName||"you")+'</b></span>'
@@ -381,13 +555,30 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
     var c=v.setup;
     var hopt=function(sel){var o="";for(var i=0;i<=24;i++){o+='<option value="'+i+'"'+(i===sel?" selected":"")+'>'+fmtHour(i)+(i===24?" (next day)":"")+'</option>'}return o};
     var tags=c.days.map(function(d){return '<span class="dtag">'+esc(wd(d)+" "+md(d))+' <button class="chip-x" data-act="delday" data-day="'+d+'" aria-label="Remove day">×</button></span>'}).join("");
+    var plans=loadPlans(),pnames=Object.keys(plans).sort();
+    var planRows=pnames.map(function(n){
+      var p=plans[n]||{};
+      return '<div class="planrow"><span class="pname">'+esc(n)+'</span><span class="hint">'+esc(p.title||"")+' · '+((p.responses||[]).length)+' responses</span><span style="flex:1"></span>'
+        +'<button class="btn" data-act="plan-load" data-plan="'+esc(n)+'" type="button">Load</button>'
+        +'<button class="btn ghost" data-act="plan-del" data-plan="'+esc(n)+'" type="button">Delete</button></div>';
+    }).join("");
     return '<div class="setup">'
+      +'<div class="row"><label>Presets</label><div class="adder">'
+      +'<button class="btn" data-act="setup-preset" data-preset="workweek" type="button">Work week 9–5</button>'
+      +'<button class="btn" data-act="setup-preset" data-preset="evenings" type="button">Weekday evenings</button>'
+      +'<button class="btn" data-act="setup-preset" data-preset="weekend" type="button">Weekend</button>'
+      +'</div><p class="hint">Presets fill the fields below — review, then Save changes.</p></div>'
+
       +'<div class="row"><label for="f-title">Event name</label><input id="f-title" data-field="title" type="text" maxlength="80" value="'+esc(c.title)+'"></div>'
       +'<div class="row"><label for="f-tz">Time zone label</label><input id="f-tz" data-field="tz" type="text" maxlength="40" value="'+esc(c.tz)+'"></div>'
       +'<div class="row"><label for="f-note">Note (optional)</label><input id="f-note" data-field="note" type="text" maxlength="140" value="'+esc(c.note||"")+'"></div>'
       +'<div class="row"><label>Hours shown</label><div class="hours"><select data-field="startHour" aria-label="Start hour">'+hopt(c.startHour)+'</select><span class="hint">to</span><select data-field="endHour" aria-label="End hour">'+hopt(c.endHour)+'</select></div></div>'
       +'<div class="row"><label>Days</label><div class="daylist">'+(tags||'<span class="hint">No days yet.</span>')+'</div>'
       +'<div class="adder"><input type="date" data-role="newday" aria-label="New day"><button class="btn" data-act="addday" type="button">Add day</button></div></div>'
+      +'<div class="row"><label>Named plans (saved on this device)</label>'
+      +(planRows?'<div class="planlist">'+planRows+'</div>':'<p class="hint">No saved plans yet.</p>')
+      +'<div class="adder"><input type="text" data-role="planname" maxlength="40" placeholder="Plan name, e.g. Team lunch" aria-label="Plan name"><button class="btn" data-act="plan-save" type="button">Save current as plan</button></div>'
+      +'<p class="hint">The current event also autosaves on this device. Loading a plan replaces it — Undo brings it back.</p></div>'
       +'<div class="setup-actions"><button class="btn primary" data-act="setup-save" type="button">Save changes</button>'
       +'<button class="btn ghost" data-act="setup-discard" type="button">Discard</button>'
       +'<span class="spacer"></span>'
@@ -398,7 +589,7 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
   function bodyHTML(s){
     var R=responses(s),total=R.length,mx=matrix(s,R),best=bestInfo(s,mx,R,total);
     var pane=v.mode==="setup"?setupHTML(s):v.mode==="mine"?mineHTML(s):groupHTML(s);
-    var savenote=v.busy?'<span class="dot"></span><span class="saving">saving…</span>':(cap===null?'<span class="dot"></span><span>saved locally</span>':"");
+    var savenote=v.busy?'<span class="dot"></span><span class="saving">saving…</span>':(cap===null?'<span class="dot"></span><span>saved on this device</span>':"");
     return '<div class="wrap'+(v.busy?" busy":"")+'">'
       +'<header class="masthead">'
       +'<p class="kicker">Group availability</p>'
@@ -408,7 +599,8 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
       +'</header>'
       +(s.example?'<div class="banner">Example event — edit anything inline, or <button class="linkbtn" data-act="fresh">start fresh</button> to clear it and plan your own.</div>':'')
       +(v.roMsg?'<div class="banner ro">'+esc(v.roMsg)+'</div>':'')
-      +'<section class="verdict">'+verdictHTML(best,total)+'</section>'
+      +(v.infoMsg?'<div class="banner" role="status">'+esc(v.infoMsg)+'</div>':'')
+      +'<section class="verdict">'+verdictHTML(s,best,total)+'</section>'
       +'<nav class="tabs">'
       +'<button data-tab="group" class="'+(v.mode==="group"?"sel":"")+'">Group view</button>'
       +'<button data-tab="mine" class="'+(v.mode==="mine"?"sel":"")+'">'+(v.me?"My availability":"Add availability")+'</button>'
@@ -441,6 +633,7 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
     var tail='\n</body>\n</html>';
     return head
       +'<div id="root">'+bodyHTML(s)+'</div>\n'
+      +'<noscript><p style="font:16px/1.5 sans-serif;padding:24px">Overlap needs JavaScript to edit availability. The summary above is still readable.</p></noscript>\n'
       +'<script id="state" type="application/json">'+json+'<'+'/script>\n'
       +'<script id="appcode">'+CODE_TEXT+'<'+'/script>'
       +tail;
@@ -448,29 +641,39 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
 
   function commit(mutator,opts){
     if(v.busy)return;
+    if(opts&&opts.mode)v.mode=opts.mode;
     var next=JSON.parse(JSON.stringify(STATE));
     mutator(next);
     next.version=(STATE.version||1)+1;
     next.updatedAt=nowISO();
+    if(!(opts&&opts.skipUndo)){
+      v.undo.push(JSON.parse(JSON.stringify(STATE)));
+      if(v.undo.length>20)v.undo.shift();
+      v.redo=[];
+      lsSet("overlap:undo:v1",JSON.stringify(v.undo));
+    }
+    saveLocal(next);
+    // First edit after opening a share link: drop the hash so a refresh keeps the edit, not the shared snapshot.
+    if(/[#&]s=/.test(location.hash||"")){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
 
     if(!window.claude||!window.claude.use||cap===null){
-      STATE=next;lsSet("ap:state",JSON.stringify(next));render();return;
+      STATE=next;render();return;
     }
     v.busy=true;render();
     try{sessionStorage.setItem("ap:after",JSON.stringify({mode:(opts&&opts.mode)||"group",scrollY:window.scrollY}))}catch(e){}
 
     Promise.resolve(cap!==undefined?cap:window.claude.use("artifact")).then(function(c){
       cap=c;
-      if(!c){v.busy=false;STATE=next;lsSet("ap:state",JSON.stringify(next));note("Sharing isn’t available here — saved locally in this browser.");return}
+      if(!c){v.busy=false;STATE=next;note("Sharing isn’t available here — saved to this screen only.");return}
       return c.publish(renderDoc(next)).then(function(){/* view reloads */});
     }).catch(function(e){
       v.busy=false;
       var code=e&&e.code;
       if(code==="conflict"){return;/* reloading to winner */}
       if(code==="not_writer"||code==="not_granted"||code==="not_declared"||code==="capability_disabled"||code==="consent_required"){
-        STATE=next;lsSet("ap:state",JSON.stringify(next));note("This view is read-only — your change is saved locally in this browser and isn’t shared.");return;
+        STATE=next;note("This view is read-only — your change stays on this screen and isn’t shared.");return;
       }
-      STATE=next;lsSet("ap:state",JSON.stringify(next));note("Couldn’t save ("+(code||"error")+"). Your change is saved locally in this browser.");
+      STATE=next;note("Couldn’t save ("+(code||"error")+"). Your change stays on this screen.");
     });
   }
 
@@ -489,6 +692,20 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
 
   function updateDraftCount(){
     var el=$("#draftcount");if(el&&v.draft)el.textContent=v.draft.size+" hrs";
+    var ub=$('[data-act="draft-undo"]');if(ub)ub.disabled=!v.draftUndo.length;
+  }
+  function pushDraftUndo(){
+    if(!v.draft)return;
+    v.draftUndo.push(Array.from(v.draft));
+    if(v.draftUndo.length>30)v.draftUndo.shift();
+  }
+  function saveDraft(){if(v.me&&v.draft)lsSet("overlap:draft:"+v.me,JSON.stringify(Array.from(v.draft)))}
+  function refreshDraft(){
+    $$(".cell.mine").forEach(function(c){
+      var on=v.draft.has(c.getAttribute("data-key"));
+      c.classList.toggle("on",on);c.setAttribute("aria-pressed",on?"true":"false");
+    });
+    saveDraft();updateDraftCount();
   }
 
   function inspect(key){
@@ -527,9 +744,10 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
       e.preventDefault();
       var nm=(f.querySelector("[name=nm]").value||"").trim();
       if(!nm)return;
-      v.me=uid();v.myName=nm;v.draft=new Set();
-      lsSet("ap:me",v.me);lsSet("ap:name",nm);
-      v.mode="mine";render();
+      var ex=(STATE.responses||[]).filter(function(x){return x.name.toLowerCase()===nm.toLowerCase()})[0];
+      v.me=ex?ex.id:uid();v.myName=ex?ex.name:nm;v.draft=new Set(ex?ex.slots:[]);
+      lsSet("ap:me",v.me);lsSet("ap:name",v.myName);
+      switchTab("mine");
     };
 
     root.oninput=function(e){
@@ -545,13 +763,20 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
     if(grid&&v.mode==="mine"){
       grid.addEventListener("pointerdown",function(e){
         var c=e.target.closest(".cell.mine");if(!c)return;
+        pushDraftUndo();
+        if(e.shiftKey&&v.lastPaintKey){
+          fillRect(v.lastPaintKey,c.getAttribute("data-key"));
+          v.lastPaintKey=c.getAttribute("data-key");suppressClick=true;e.preventDefault();return;
+        }
         painting=true;paintTo=!c.classList.contains("on");suppressClick=true;
-        applyPaint(c);
-        try{c.setPointerCapture(e.pointerId)}catch(_){}
+        applyPaint(c);v.lastPaintKey=c.getAttribute("data-key");
         e.preventDefault();
       });
-      grid.addEventListener("pointerover",function(e){
-        if(!painting)return;var c=e.target.closest(".cell.mine");if(c)applyPaint(c);
+      grid.addEventListener("pointermove",function(e){
+        if(!painting)return;
+        var t=document.elementFromPoint(e.clientX,e.clientY);
+        var c=t&&t.closest?t.closest(".cell.mine"):null;
+        if(c){applyPaint(c);v.lastPaintKey=c.getAttribute("data-key")}
       });
       grid.addEventListener("click",function(e){
         var c=e.target.closest(".cell.mine");if(!c)return;
@@ -566,22 +791,45 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
     }
   }
   window.addEventListener("pointerup",function(){painting=false});
+  window.addEventListener("keydown",function(e){
+    if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&String(e.key).toLowerCase()==="z"){
+      var t=e.target;
+      if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.tagName==="SELECT"))return;
+      if(v.mode==="mine"&&v.draftUndo.length){e.preventDefault();handle("draft-undo",null,null);return}
+      if(v.undo.length){e.preventDefault();handle("undo",null,null)}
+    }
+  });
 
   function applyPaint(c){
     var k=c.getAttribute("data-key");
     if(paintTo){v.draft.add(k);c.classList.add("on");c.setAttribute("aria-pressed","true")}
     else{v.draft.delete(k);c.classList.remove("on");c.setAttribute("aria-pressed","false")}
-    updateDraftCount();
+    saveDraft();updateDraftCount();
+  }
+  function fillRect(k1,k2){
+    var p1=k1.split("T"),p2=k2.split("T");
+    var d1=STATE.days.indexOf(p1[0]),d2=STATE.days.indexOf(p2[0]);
+    if(d1<0||d2<0)return;
+    for(var di=Math.min(d1,d2);di<=Math.max(d1,d2);di++)
+      for(var hr=Math.min(+p1[1],+p2[1]);hr<=Math.max(+p1[1],+p2[1]);hr++)
+        v.draft.add(STATE.days[di]+"T"+hr);
+    refreshDraft();
   }
 
   function switchTab(tab){
     if(v.mode==="mine"&&tab!=="mine"&&v.draft&&v.me){
       // silently drop unsaved paint when leaving; it's cheap to redo
     }
+    v.infoMsg=null;
     v.mode=tab;
     if(tab==="mine"&&v.me){
       var r=(STATE.responses||[]).filter(function(x){return x.id===v.me})[0];
       v.draft=new Set(r?r.slots:[]);
+      try{
+        var dr=lsGet("overlap:draft:"+v.me);
+        if(dr){var arr=JSON.parse(dr);if(Array.isArray(arr))v.draft=new Set(arr.filter(function(k){return typeof k==="string"}))}
+      }catch(e){}
+      v.draftUndo=[];
       if(r&&!v.myName)v.myName=r.name;
     }
     if(tab==="setup")v.setup=cloneSetup(STATE);
@@ -589,8 +837,124 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
   }
 
   function handle(a,el,id){
+    if(["copy-summary","share-link","plan-save"].indexOf(a)<0)v.infoMsg=null;
+    if(a==="copy-summary"){
+      v.summaryOpen=true;render();
+      copyText(summaryText(STATE),"Result summary copied.");
+      return;
+    }
+    if(a==="share-link"){
+      var hash="#s="+encodeState(STATE);
+      var url=location.href.split("#")[0]+hash;
+      v.summaryOpen=true;
+      var longNote=url.length>6000?" (Long link: "+url.length+" characters — some apps may truncate it.)":"";
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(url).then(function(){
+          v.infoMsg="Share link copied — anyone opening it sees this event exactly as it is now."+longNote;render();
+        },function(){prompt("Copy this share link:",url)});
+      }else prompt("Copy this share link:",url);
+      return;
+    }
+    if(a==="undo"){
+      if(!v.undo.length)return;
+      var prev=v.undo.pop();
+      v.redo.push(JSON.parse(JSON.stringify(STATE)));
+      lsSet("overlap:undo:v1",JSON.stringify(v.undo));
+      v.setup=null;
+      commit(function(n){for(var k in prev)n[k]=prev[k]},{mode:"group",skipUndo:true});
+      return;
+    }
+    if(a==="preset"||a==="bulk-day"||a==="bulk-row"||a==="copy-from"||a==="dup-day"||a==="draft-undo"){
+      if(!v.draft)return;
+      if(a==="draft-undo"){
+        if(!v.draftUndo.length)return;
+        v.draft=new Set(v.draftUndo.pop());refreshDraft();return;
+      }
+      pushDraftUndo();
+      var before=v.draft.size;
+      if(a==="preset"){
+        var pr=el.getAttribute("data-preset");
+        STATE.days.forEach(function(d){range(STATE.startHour,STATE.endHour).forEach(function(hr){
+          var add=pr==="all"||(pr==="morning"&&hr<12)||(pr==="afternoon"&&hr>=12&&hr<17)||(pr==="evening"&&hr>=17);
+          if(add)v.draft.add(d+"T"+hr);
+        })});
+        if(v.draft.size===before){
+          v.draftUndo.pop();
+          v.infoMsg="That preset adds nothing in the hours shown ("+fmtHour(STATE.startHour)+"–"+fmtHour(STATE.endHour)+"). Widen the hours in Event setup first.";
+          v._scroll=window.scrollY;render();return;
+        }
+      }
+      if(a==="bulk-day"){
+        var bd=el.getAttribute("data-day"),bhrs=range(STATE.startHour,STATE.endHour);
+        var allOn=bhrs.every(function(hr){return v.draft.has(bd+"T"+hr)});
+        bhrs.forEach(function(hr){if(allOn)v.draft.delete(bd+"T"+hr);else v.draft.add(bd+"T"+hr)});
+      }
+      if(a==="bulk-row"){
+        var bh=el.getAttribute("data-hour");
+        var rowOn=STATE.days.every(function(d){return v.draft.has(d+"T"+bh)});
+        STATE.days.forEach(function(d){if(rowOn)v.draft.delete(d+"T"+bh);else v.draft.add(d+"T"+bh)});
+      }
+      if(a==="copy-from"){
+        var selEl=$("#copyfrom"),src=selEl&&(STATE.responses||[]).filter(function(x){return x.id===selEl.value})[0];
+        if(src)v.draft=new Set(src.slots||[]);
+      }
+      if(a==="dup-day"){
+        var dupEl=$("#dupday"),sd=dupEl&&dupEl.value;
+        if(sd){
+          var pat=new Set(range(STATE.startHour,STATE.endHour).filter(function(hr){return v.draft.has(sd+"T"+hr)}));
+          STATE.days.forEach(function(d){range(STATE.startHour,STATE.endHour).forEach(function(hr){
+            if(pat.has(hr))v.draft.add(d+"T"+hr);else v.draft.delete(d+"T"+hr);
+          })});
+        }
+      }
+      refreshDraft();
+      return;
+    }
+    if(a==="plan-save"){
+      var nameEl=$('[data-role="planname"]');
+      var pname=((nameEl&&nameEl.value)||"").trim()||STATE.title;
+      var plans=loadPlans();
+      if(plans[pname]&&!confirm('Replace the saved plan "'+pname+'"?'))return;
+      plans[pname]=JSON.parse(JSON.stringify(STATE));
+      savePlans(plans);
+      v.infoMsg='Saved plan "'+pname+'" on this device.';
+      v._scroll=window.scrollY;render();
+      return;
+    }
+    if(a==="plan-load"){
+      var lname=el.getAttribute("data-plan"),lplans=loadPlans();
+      var loaded=sanitizeState(lplans[lname]);
+      if(!loaded)return;
+      if(!confirm('Load plan "'+lname+'"? It replaces the current event — Undo brings the current one back.'))return;
+      v.setup=null;
+      commit(function(n){for(var k in loaded)n[k]=loaded[k]},{mode:"group"});
+      return;
+    }
+    if(a==="plan-del"){
+      var dname=el.getAttribute("data-plan");
+      if(!confirm('Delete saved plan "'+dname+'"?'))return;
+      var dplans=loadPlans();delete dplans[dname];savePlans(dplans);
+      v._scroll=window.scrollY;render();
+      return;
+    }
+    if(a==="setup-preset"){
+      if(!v.setup)return;
+      var sp=el.getAttribute("data-preset"),days=[],off=0;
+      function iso(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+      while(days.length<(sp==="weekend"?2:5)&&off<21){
+        var dd=new Date();dd.setDate(dd.getDate()+off);off++;
+        var w=dd.getDay();
+        if(sp==="weekend"?(w===0||w===6):(w!==0&&w!==6))days.push(iso(dd));
+      }
+      v.setup.days=days.sort();
+      if(sp==="workweek"){v.setup.startHour=9;v.setup.endHour=17}
+      if(sp==="evenings"){v.setup.startHour=17;v.setup.endHour=21}
+      if(sp==="weekend"){v.setup.startHour=10;v.setup.endHour=16}
+      v._scroll=window.scrollY;render();
+      return;
+    }
     if(a==="fresh"){
-      if(!confirm("Clear this event and all responses, and start a new blank one?"))return;
+      if(!confirm("Clear this event and all responses, and start a new blank one? You can Undo afterwards."))return;
       commit(function(n){var f=freshFields("Untitled event");for(var k in f)n[k]=f[k]});
       return;
     }
@@ -612,15 +976,16 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
       return;
     }
     if(a==="cleardraft"){
+      pushDraftUndo();
       v.draft=new Set();
-      $$(".cell.mine.on").forEach(function(c){c.classList.remove("on");c.setAttribute("aria-pressed","false")});
-      updateDraftCount();
+      refreshDraft();
       return;
     }
     if(a==="cancelmine"){v.mode="group";render();return}
     if(a==="savemine"){
       if(!v.me)return;
-      var slots=Array.prototype.slice.call(v.draft).sort();
+      var slots=Array.from(v.draft).sort();
+      lsSet("overlap:draft:"+v.me,"");v.draftUndo=[];
       var name=v.myName||"You";
       commit(function(n){
         n.responses=n.responses||[];
@@ -662,7 +1027,10 @@ input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;borde
   }
 
   /* ---------- boot ---------- */
-  render();
+  try{render()}catch(e){
+    if(window.__overlapBootFail)window.__overlapBootFail(e&&e.message);
+    else throw e;
+  }
 })();
 </script>
 

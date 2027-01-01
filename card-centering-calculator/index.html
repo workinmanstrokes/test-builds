@@ -3,35 +3,150 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Card Centering Calculator</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#111;color:#eee}
-main{max-width:412px;margin:0 auto;padding:16px;width:100%}
-h1{font-size:22px;margin:0 0 4px}p{color:#bbb;font-size:14px;line-height:1.45}
+*{box-sizing:border-box}
+html,body{overflow-x:hidden}
+body{margin:0;font-family:system-ui,sans-serif;background:#111;color:#eee}
+main{max-width:412px;margin:0 auto;padding:12px 14px 28px;width:100%}
+h1{font-size:22px;margin:6px 0 4px}h2{font-size:17px;margin:16px 0 8px}h3{font-size:15px;margin:12px 0 6px}
+p{color:#bbb;font-size:14px;line-height:1.45;margin:6px 0}
+small{color:#999;line-height:1.4;display:block}
+#sticky{position:sticky;top:0;z-index:10;background:#1c1c1c;border:1px solid #f5c518;border-radius:0 0 12px 12px;
+ padding:8px 12px;margin:0 -4px;box-shadow:0 4px 14px rgba(0,0,0,.55)}
+#sticky .row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#stickyRatio{font-size:26px;font-weight:800;line-height:1.1}
+#stickyCeiling{font-size:13px;color:#ddd;overflow-wrap:anywhere}
+#stickyFlag{font-size:13px;font-weight:700}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-label{font-size:13px;color:#ccc;display:block}input{width:100%;margin-top:4px;padding:12px;font-size:18px;border-radius:8px;border:1px solid #444;background:#1c1c1c;color:#fff}
-button{width:100%;padding:14px;margin:14px 0;font-size:17px;font-weight:700;border:0;border-radius:10px;background:#f5c518;color:#111}
+label.field{font-size:15px;font-weight:700;color:#eee;display:block;background:#1c1c1c;border:1px solid #333;border-radius:12px;padding:8px 10px}
+label.field span{color:#f5c518}
+label.field input{width:100%;margin-top:4px;padding:14px 10px;min-height:64px;font-size:28px;font-weight:700;text-align:center;
+ border-radius:8px;border:1px solid #555;background:#111;color:#fff}
+label.field input:focus{outline:3px solid #f5c518;outline-offset:1px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.controls label{font-size:13px;color:#ccc;display:block}
+.controls select,.controls input{width:100%;margin-top:4px;padding:12px;font-size:17px;border-radius:8px;border:1px solid #444;background:#1c1c1c;color:#fff}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.chips button{flex:1;padding:10px 4px;font-size:15px}
+button{padding:14px;margin:6px 0;font-size:17px;font-weight:700;border:0;border-radius:10px;background:#f5c518;color:#111;cursor:pointer}
+button.secondary{background:#2a2a2a;color:#eee;border:1px solid #555}
+button.small{padding:8px 10px;font-size:14px;margin:2px}
+.btnrow{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+.btnrow button{width:100%}
 .card{background:#1c1c1c;border:1px solid #333;border-radius:10px;padding:12px;margin:10px 0;overflow-wrap:anywhere}
+.warnbox{background:#3a2f05;border:1px solid #f5c518;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.45}
 .big{font-size:28px;font-weight:800}.ok{color:#5fd35f}.warn{color:#f5c518}.bad{color:#ff7b72}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;border-bottom:1px solid #333;text-align:left}
-small{color:#999}
+table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}th:first-child,td:first-child{width:20%}th:nth-child(2),td:nth-child(2){width:45%}td,th{padding:7px 4px;border-bottom:1px solid #333;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+textarea{width:100%;min-height:150px;padding:10px;font-size:13px;border-radius:8px;border:1px solid #444;background:#111;color:#eee}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:#ccc;margin:8px 0}
+.check input{width:22px;height:22px;flex:0 0 auto}
+svg{width:100%;height:auto;display:block}
+.hist{border-bottom:1px solid #333;padding:10px 0;font-size:14px;line-height:1.45}
+.hist:last-child{border-bottom:0}
 </style></head><body><main>
+
+<div id="sticky" aria-live="polite">
+  <div class="row"><span id="stickyRatio">— / —</span><span id="stickyCeiling">Enter front L / R / T / B</span></div>
+  <div id="stickyFlag"></div>
+</div>
+
 <h1>Card Centering Calculator</h1>
-<p>Enter border widths in any unit (mm, px) — same unit all sides. Measure to the printed border edge, mid-side. Centering is a <b>ceiling</b>, not a grade: corners, edges and surface can still drop it.</p>
+<p>Centering is a <b>ceiling</b>, not a grade: corners, edges and surface can still drop it.</p>
+<div class="warnbox"><b>Unit reminder:</b> use the <b>same unit on every side</b> (all mm, or all px) — never mix. Ratios only work if L/R and T/B share one unit.</div>
+
+<div class="controls">
+  <label>Unit
+    <select id="unit"><option value="mm">mm</option><option value="px">px</option><option value="in">inches</option><option value="units">other units</option></select>
+  </label>
+  <label>Measurement error ± (same unit)
+    <input id="err" type="text" inputmode="decimal" value="0.25">
+  </label>
+</div>
+<div class="chips" aria-label="Quick measurement error">
+  <button type="button" class="secondary errchip" data-err="0.1">±0.1</button>
+  <button type="button" class="secondary errchip" data-err="0.25">±0.25</button>
+  <button type="button" class="secondary errchip" data-err="0.5">±0.5</button>
+  <button type="button" class="secondary errchip" data-err="1">±1</button>
+</div>
+<label class="check"><input type="checkbox" id="autoAdv" checked>
+  <span>Auto-advance to the next field after one decimal digit (e.g. 5.5). Untick for finer readings; Enter always jumps to the next field.</span></label>
+
+<h2>How to measure</h2>
+<div class="card">
+<svg viewBox="0 0 360 230" role="img" aria-label="Diagram: measure each border at mid-side, from the card edge to the printed border edge">
+  <rect x="70" y="15" width="220" height="200" rx="10" fill="#222" stroke="#eee" stroke-width="2"/>
+  <rect x="105" y="45" width="150" height="140" fill="#2e4a2e" stroke="#f5c518" stroke-width="2"/>
+  <text x="180" y="110" fill="#eee" font-size="15" text-anchor="middle">printed</text>
+  <text x="180" y="130" fill="#eee" font-size="15" text-anchor="middle">image / border</text>
+  <!-- L -->
+  <line x1="70" y1="115" x2="105" y2="115" stroke="#5fd35f" stroke-width="3"/>
+  <text x="87" y="105" fill="#5fd35f" font-size="16" font-weight="bold" text-anchor="middle">L</text>
+  <!-- R -->
+  <line x1="255" y1="115" x2="290" y2="115" stroke="#5fd35f" stroke-width="3"/>
+  <text x="272" y="105" fill="#5fd35f" font-size="16" font-weight="bold" text-anchor="middle">R</text>
+  <!-- T -->
+  <line x1="180" y1="15" x2="180" y2="45" stroke="#5fd35f" stroke-width="3"/>
+  <text x="195" y="35" fill="#5fd35f" font-size="16" font-weight="bold">T</text>
+  <!-- B -->
+  <line x1="180" y1="185" x2="180" y2="215" stroke="#5fd35f" stroke-width="3"/>
+  <text x="195" y="208" fill="#5fd35f" font-size="16" font-weight="bold">B</text>
+  <text x="180" y="228" fill="#bbb" font-size="11" text-anchor="middle">measure at mid-side: card edge → printed border edge</text>
+</svg>
+<p>Measure each border <b>at the middle of that side</b>, from the card's outer edge to the printed border edge. Corners can be cut unevenly — mid-side is the repeatable reading. Take each side twice; if readings differ, use the average and set ± error to cover the spread.</p>
+<h3>Borderless / full-bleed cards</h3>
+<p>No printed border to measure? Measure from the card edge to a <b>symmetric design landmark</b> instead (image frame, text block, logo, or artwork edge that should sit evenly), same landmark on opposite sides. If the design has no symmetric reference, this calculator can't measure it — don't invent numbers; centering then rests on overall eye appeal, so treat any ceiling as unverified.</p>
+</div>
+
 <h2>Front</h2><div class="grid">
-<label>Left<input id="fl" type="number" inputmode="decimal" step="any" value="5.5"></label>
-<label>Right<input id="fr" type="number" inputmode="decimal" step="any" value="4.5"></label>
-<label>Top<input id="ft" type="number" inputmode="decimal" step="any" value="5"></label>
-<label>Bottom<input id="fb" type="number" inputmode="decimal" step="any" value="5"></label></div>
+<label class="field"><span>L</span> Left<input id="fl" type="text" inputmode="decimal" autocomplete="off" value="5.5"></label>
+<label class="field"><span>R</span> Right<input id="fr" type="text" inputmode="decimal" autocomplete="off" value="4.5"></label>
+<label class="field"><span>T</span> Top<input id="ft" type="text" inputmode="decimal" autocomplete="off" value="5"></label>
+<label class="field"><span>B</span> Bottom<input id="fb" type="text" inputmode="decimal" autocomplete="off" value="5"></label></div>
+
 <h2>Back (optional)</h2><div class="grid">
-<label>Left<input id="bl" type="number" inputmode="decimal" step="any" placeholder="—"></label>
-<label>Right<input id="br" type="number" inputmode="decimal" step="any" placeholder="—"></label>
-<label>Top<input id="bt" type="number" inputmode="decimal" step="any" placeholder="—"></label>
-<label>Bottom<input id="bb" type="number" inputmode="decimal" step="any" placeholder="—"></label></div>
-<button id="go">Calculate</button>
+<label class="field"><span>L</span> Left<input id="bl" type="text" inputmode="decimal" autocomplete="off" placeholder="—"></label>
+<label class="field"><span>R</span> Right<input id="br" type="text" inputmode="decimal" autocomplete="off" placeholder="—"></label>
+<label class="field"><span>T</span> Top<input id="bt" type="text" inputmode="decimal" autocomplete="off" placeholder="—"></label>
+<label class="field"><span>B</span> Bottom<input id="bb" type="text" inputmode="decimal" autocomplete="off" placeholder="—"></label></div>
+
+<div id="frontOnly" class="warnbox" hidden></div>
+
+<div class="btnrow">
+  <button type="button" id="clear" class="secondary">✕ Clear all</button>
+  <button type="button" id="go">Calculate</button>
+</div>
 <div id="out"></div>
-<p><small>Thresholds: published centering limits (see playbook for sources). PSA/CGC/SGC gem-mint front ≈55/45; BGS 9.5 front 55/45 both ways, back 60/40; PSA back 75/25. SGC back limit not published in sources checked — shown as such, not guessed. PSA wording is “approximately” with eye-appeal variance.</small></p>
+
+<div class="card" id="copyCard" hidden>
+  <h3 style="margin-top:0">Copyable result</h3>
+  <textarea id="copyText" readonly></textarea>
+  <div class="btnrow">
+    <button type="button" id="saveHist" class="secondary">Save to history</button>
+    <button type="button" id="copyBtn">Copy result</button>
+  </div>
+  <small id="copyMsg"></small>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">Local history</h3>
+  <div id="history"><small>No saved results yet. Saved on this device only.</small></div>
+  <button type="button" id="clearHist" class="secondary small">Clear history</button>
+</div>
+
+<h2>Threshold sources</h2>
+<div class="card">
+<table>
+<tr><th>Company</th><th>Front gem-mint ceiling</th><th>Back</th></tr>
+<tr><td><b>PSA</b></td><td>10 ≈55/45 (“approximately”, eye-appeal variance)</td><td>10: 75/25; 9: 90/10</td></tr>
+<tr><td><b>BGS</b></td><td>10 Pristine 50/50; 9.5: 55/45 both ways</td><td>10: 55/45; 9.5: 60/40</td></tr>
+<tr><td><b>SGC</b></td><td>10 Pristine 50/50; 10 Gem Mint 55/45</td><td>not published in sources checked — not guessed</td></tr>
+<tr><td><b>CGC</b></td><td>Pristine 10: 50/50; 10 Gem Mint 55/45</td><td>10: 75/25; 9: 90/10</td></tr>
+</table>
+<small>Threshold table date-stamped: <b>2027-01-01</b>. Bands are the published centering limits already used by this calculator, unchanged in this update. Companies can revise standards — re-verify on the company's current grading standards before submitting. Lower bands (9/8/7…) are in the result table above.</small>
+</div>
+<p><small>Next check after centering: corners (any white fleck kills gem mint), edges (whitening/chips), surface (print lines/scratches under angled light).</small></p>
 </main>
 <script>
-function ratio(a,b){a=+a;b=+b;if(!(a>0&&b>0))return null;var hi=Math.max(a,b),lo=Math.min(a,b),t=a+b;return{hi:hi/t*100,lo:lo/t*100};}
+function ratio(a,b){a=+a;b=+b;if(!(a>0&&b>0))return null;var hi=Math.max(a,b),lo=Math.min(a,b),t=a+b;var hp=Math.round(hi/t*100*1e10)/1e10;return{hi:hp,lo:100-hp};}
 function fmt(r){return r?Math.round(r.hi)+"/"+Math.round(r.lo)+" ("+r.hi.toFixed(1)+"/"+r.lo.toFixed(1)+")":"—";}
 function worst(l,r,t,b){var x=ratio(l,r),y=ratio(t,b);if(!x||!y)return null;return x.hi>=y.hi?{axis:"L/R",r:x,other:y}:{axis:"T/B",r:y,other:x};}
 // bands: [maxHiPercent, label] ascending; first match wins
@@ -47,18 +162,207 @@ var BANDS={
 };
 function band(co,side,hi){var b=BANDS[co][side];if(!b)return"back limit not published (unverified)";for(var i=0;i<b.length;i++)if(hi<=b[i][0])return b[i][1];return b[b.length-1][1];}
 function verdict(f,b){var o={};for(var co in BANDS){o[co]={front:band(co,"front",f.r.hi),back:b?band(co,"back",b.r.hi):"not entered"};}return o;}
-function calc(){
- var f=worst(fl.value,fr.value,ft.value,fb.value);
- var b=(bl.value&&br.value&&bt.value&&bb.value)?worst(bl.value,br.value,bt.value,bb.value):null;
- if(!f){out.innerHTML='<div class="card bad">Enter all four front borders, all &gt; 0.</div>';return;}
- var v=verdict(f,b),rows="";
- for(var co in v)rows+="<tr><td><b>"+co+"</b></td><td>"+v[co].front+"</td><td>"+v[co].back+"</td></tr>";
- var cls=f.r.hi<=55?"ok":(f.r.hi<=60?"warn":"bad");
- out.innerHTML='<div class="card"><div class="big '+cls+'">'+fmt(f.r)+'</div>Front worst axis: '+f.axis+
-  '<br>Other axis: '+fmt(f.other)+(b?'<br>Back worst: <b>'+fmt(b.r)+'</b> ('+b.axis+')':'<br>Back: not entered')+'</div>'+
-  '<div class="card"><table><tr><th>Company</th><th>Front ceiling</th><th>Back</th></tr>'+rows+'</table></div>'+
-  '<p>Next check: corners (any white fleck kills gem mint), edges (whitening/chips), surface (print lines/scratches under angled light).</p>';
+
+/* --- 1390: borderline sensitivity (± measurement error) --- */
+var THRESHOLDS=[50,55,60,65,70,75,80,85,90];
+function axisRange(a,b,err){
+  a=+a;b=+b;err=Math.abs(+err)||0;
+  if(!(a>0&&b>0))return null;
+  var hi=Math.max(a,b),lo=Math.min(a,b);
+  var worstHi=(hi+err)/((hi+err)+Math.max(lo-err,0.001))*100;
+  var bestHi=Math.max(50,(hi-err)/((hi-err)+(lo+err))*100);
+  return{nominal:hi/(hi+lo)*100,best:bestHi,worst:worstHi};
 }
-if(typeof document!=="undefined"){document.getElementById("go").addEventListener("click",calc);calc();}
-if(typeof module!=="undefined")module.exports={ratio:ratio,worst:worst,band:band,verdict:verdict,BANDS:BANDS};
+function sensitivity(l,r,t,b,err){
+  var x=axisRange(l,r,err),y=axisRange(t,b,err);
+  if(!x||!y)return null;
+  var low=Math.max(x.best,y.best),high=Math.max(x.worst,y.worst),nom=Math.max(x.nominal,y.nominal);
+  var crossed=THRESHOLDS.filter(function(th){return low<=th&&high>th;});
+  return{nominal:nom,low:low,high:high,crossed:crossed,tooClose:crossed.length>0,err:Math.abs(+err)||0};
+}
+function bandChanges(sens,side){
+  var out=[];
+  for(var co in BANDS){
+    if(!BANDS[co][side])continue;
+    var a=band(co,side,sens.low),c=band(co,side,sens.high);
+    if(a!==c)out.push(co+": "+a+" → "+c);
+  }
+  return out;
+}
+
+var IDS=["fl","fr","ft","fb","bl","br","bt","bb"];
+var lastResult=null;
+var HIST_KEY="cardCenteringHistory.v1";
+
+function el(id){return document.getElementById(id);}
+function vals(ids){return ids.map(function(id){return el(id).value.trim();});}
+function backState(){
+  var b=vals(["bl","br","bt","bb"]),filled=b.filter(function(v){return v!=="";}).length;
+  return{values:b,filled:filled,complete:filled===4&&b.every(function(v){return +v>0;})};
+}
+
+function calc(){
+  var f=worst(fl.value,fr.value,ft.value,fb.value);
+  var bs=backState();
+  var b=bs.complete?worst(bl.value,br.value,bt.value,bb.value):null;
+  var frontOnly=!b;
+  var fo=el("frontOnly");
+  if(!f){
+    el("stickyRatio").textContent="— / —";
+    el("stickyCeiling").textContent="Enter all four front borders, all > 0";
+    el("stickyFlag").textContent="";
+    fo.hidden=true;el("copyCard").hidden=true;lastResult=null;
+    el("out").innerHTML='<div class="card bad">Enter all four front borders, all &gt; 0.</div>';
+    return null;
+  }
+  var err=Math.abs(+el("err").value)||0;
+  var unit=el("unit").value;
+  var sens=sensitivity(fl.value,fr.value,ft.value,fb.value,err);
+  var backSens=b?sensitivity(bl.value,br.value,bt.value,bb.value,err):null;
+  var tooClose=sens.tooClose||(backSens&&backSens.tooClose);
+  var v=verdict(f,b),rows="";
+  for(var co in v)rows+="<tr><td><b>"+co+"</b></td><td>"+v[co].front+"</td><td>"+v[co].back+"</td></tr>";
+  var cls=f.r.hi<=55?"ok":(f.r.hi<=60?"warn":"bad");
+
+  /* sticky live summary */
+  el("stickyRatio").textContent=Math.round(f.r.hi)+"/"+Math.round(f.r.lo);
+  el("stickyRatio").className=cls;
+  el("stickyCeiling").textContent="front "+f.axis+" · PSA "+v.PSA.front+(frontOnly?" · FRONT-ONLY":" · back "+Math.round(b.r.hi)+"/"+Math.round(b.r.lo));
+  el("stickyFlag").innerHTML=tooClose?'<span class="warn">⚠ Too close to call at ±'+err+" "+unit+"</span>":"";
+
+  /* front-only warning */
+  if(frontOnly){
+    fo.hidden=false;
+    fo.innerHTML="<b>⚠ Front-only result.</b> "+(bs.filled>0
+      ?"Back is partly entered ("+bs.filled+"/4) — fill all four back borders or clear them."
+      :"Back not entered — companies grade back centering too, so this ceiling can still drop on the back.");
+  }else fo.hidden=true;
+
+  /* sensitivity card */
+  var changes=bandChanges(sens,"front");
+  var sensHtml='<div class="card"><h3 style="margin-top:0">Borderline check (±'+err+" "+unit+')</h3>'+
+    "Front worst axis could read <b>"+sens.low.toFixed(1)+"/"+(100-sens.low).toFixed(1)+
+    "</b> to <b>"+sens.high.toFixed(1)+"/"+(100-sens.high).toFixed(1)+"</b> within measurement error.";
+  if(sens.tooClose){
+    sensHtml+='<p class="warn"><b>⚠ Too close to call</b> — the ±'+err+" "+unit+" range crosses the "+
+      sens.crossed.map(function(t){return t+"/"+(100-t);}).join(", ")+" line(s)."+
+      (changes.length?" Ceiling could shift: "+changes.join("; ")+".":"")+
+      " Re-measure with a finer tool / photo overlay before trusting the ceiling.</p>";
+  }else{
+    sensHtml+='<p class="ok">Not borderline at ±'+err+" "+unit+" — no threshold crossed.</p>";
+  }
+  if(backSens){
+    sensHtml+="Back worst axis range: <b>"+backSens.low.toFixed(1)+"/"+(100-backSens.low).toFixed(1)+
+      "</b> to <b>"+backSens.high.toFixed(1)+"/"+(100-backSens.high).toFixed(1)+"</b>."+
+      (backSens.tooClose?' <span class="warn"><b>⚠ Back too close to call</b> (crosses '+
+        backSens.crossed.map(function(t){return t+"/"+(100-t);}).join(", ")+").</span>":"");
+  }
+  sensHtml+="</div>";
+
+  el("out").innerHTML='<div class="card"><div class="big '+cls+'">'+fmt(f.r)+'</div>Front worst axis: '+f.axis+
+    '<br>Other axis: '+fmt(f.other)+(b?'<br>Back worst: <b>'+fmt(b.r)+'</b> ('+b.axis+')':'<br>Back: not entered (front-only)')+'</div>'+
+    sensHtml+
+    '<div class="card"><table><tr><th>Company</th><th>Front ceiling</th><th>Back</th></tr>'+rows+'</table></div>'+
+    '<p>Next check: corners (any white fleck kills gem mint), edges (whitening/chips), surface (print lines/scratches under angled light).</p>';
+
+  var ceilings={};for(var c2 in v)ceilings[c2]=v[c2].front+" | back: "+v[c2].back;
+  lastResult={
+    date:new Date().toISOString(),unit:unit,err:err,
+    front:vals(["fl","fr","ft","fb"]),back:b?bs.values:null,frontOnly:frontOnly,
+    ratio:fmt(f.r),axis:f.axis,other:fmt(f.other),backRatio:b?fmt(b.r):null,
+    ceilings:ceilings,tooClose:!!tooClose,
+    sensLow:+sens.low.toFixed(1),sensHigh:+sens.high.toFixed(1)
+  };
+  el("copyText").value=copyText(lastResult);
+  el("copyCard").hidden=false;
+  return lastResult;
+}
+
+function copyText(r){
+  var lines=["Card centering — "+new Date(r.date).toLocaleString(),
+    "Unit: "+r.unit+" (same unit all sides), measurement error ±"+r.err+" "+r.unit,
+    "Front L/R/T/B: "+r.front.join(" / "),
+    r.frontOnly?"Back: NOT ENTERED (front-only result)":"Back L/R/T/B: "+r.back.join(" / "),
+    "Front worst ("+r.axis+"): "+r.ratio+" · other axis "+r.other];
+  if(r.backRatio)lines.push("Back worst: "+r.backRatio);
+  lines.push("Borderline: ±"+r.err+" "+r.unit+" range "+r.sensLow+"/"+(100-r.sensLow).toFixed(1)+
+    " to "+r.sensHigh+"/"+(100-r.sensHigh).toFixed(1)+(r.tooClose?" — TOO CLOSE TO CALL":" — not borderline"));
+  for(var co in r.ceilings)lines.push(co+": "+r.ceilings[co]);
+  lines.push("Centering ceiling only — corners/edges/surface can still drop the grade. Thresholds checked 2027-01-01.");
+  return lines.join("\n");
+}
+
+/* --- 1393: local history --- */
+function loadHist(){try{return JSON.parse(localStorage.getItem(HIST_KEY))||[];}catch(e){return[];}}
+function saveHistList(h){try{localStorage.setItem(HIST_KEY,JSON.stringify(h.slice(0,50)));}catch(e){}}
+function renderHist(){
+  var h=loadHist(),box=el("history");
+  if(!h.length){box.innerHTML="<small>No saved results yet. Saved on this device only.</small>";return;}
+  box.innerHTML=h.map(function(r,i){
+    var ceil=Object.keys(r.ceilings).map(function(co){return co+" "+r.ceilings[co];}).join("<br>");
+    return '<div class="hist"><b>'+r.ratio+'</b> front ('+r.axis+")"+(r.frontOnly?' <span class="warn">front-only</span>':" · back "+r.backRatio)+
+      (r.tooClose?' <span class="warn">⚠ too close</span>':"")+
+      "<br>"+new Date(r.date).toLocaleString()+" · "+r.unit+
+      "<br>Front L/R/T/B: "+r.front.join(" / ")+(r.back?"<br>Back L/R/T/B: "+r.back.join(" / "):"")+
+      "<br>"+ceil+
+      '<br><button type="button" class="secondary small hist-load" data-i="'+i+'">Load</button>'+
+      '<button type="button" class="secondary small hist-del" data-i="'+i+'">Delete</button></div>';
+  }).join("");
+  box.querySelectorAll(".hist-load").forEach(function(btn){btn.addEventListener("click",function(){
+    var r=loadHist()[+btn.dataset.i];if(!r)return;
+    ["fl","fr","ft","fb"].forEach(function(id,j){el(id).value=r.front[j];});
+    ["bl","br","bt","bb"].forEach(function(id,j){el(id).value=r.back?r.back[j]:"";});
+    el("unit").value=r.unit;el("err").value=r.err;calc();window.scrollTo(0,0);
+  });});
+  box.querySelectorAll(".hist-del").forEach(function(btn){btn.addEventListener("click",function(){
+    var h2=loadHist();h2.splice(+btn.dataset.i,1);saveHistList(h2);renderHist();
+  });});
+}
+
+if(typeof document!=="undefined"){
+  IDS.forEach(function(id,idx){
+    var input=el(id);
+    input.addEventListener("input",function(){
+      calc();
+      if(el("autoAdv").checked&&/^\d+\.\d$/.test(input.value.trim())&&idx<IDS.length-1){
+        var nxt=el(IDS[idx+1]);nxt.focus();nxt.select();
+      }
+    });
+    input.addEventListener("keydown",function(e){
+      if(e.key==="Enter"){e.preventDefault();
+        if(idx<IDS.length-1){var nxt=el(IDS[idx+1]);nxt.focus();nxt.select();}
+        else{calc();input.blur();}
+      }
+    });
+  });
+  ["unit","err"].forEach(function(id){el(id).addEventListener("input",calc);el(id).addEventListener("change",calc);});
+  document.querySelectorAll(".errchip").forEach(function(btn){
+    btn.addEventListener("click",function(){el("err").value=btn.dataset.err;calc();});
+  });
+  el("go").addEventListener("click",calc);
+  el("clear").addEventListener("click",function(){
+    IDS.forEach(function(id){el(id).value="";});
+    el("copyMsg").textContent="";calc();el("fl").focus();
+  });
+  el("copyBtn").addEventListener("click",function(){
+    var ta=el("copyText");ta.focus();ta.select();
+    function done(ok){el("copyMsg").textContent=ok?"Copied.":"Copy blocked — text is selected, long-press to copy.";}
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(ta.value).then(function(){done(true);},function(){
+        try{done(document.execCommand("copy"));}catch(e){done(false);}
+      });
+    }else{try{done(document.execCommand("copy"));}catch(e){done(false);}}
+  });
+  el("saveHist").addEventListener("click",function(){
+    if(!lastResult)return;
+    var h=loadHist();h.unshift(lastResult);saveHistList(h);renderHist();
+    el("copyMsg").textContent="Saved to history ("+Math.min(h.length,50)+" kept).";
+  });
+  el("clearHist").addEventListener("click",function(){
+    if(confirm("Clear all saved centering history on this device?")){saveHistList([]);renderHist();}
+  });
+  renderHist();
+  calc();
+}
+if(typeof module!=="undefined")module.exports={ratio:ratio,worst:worst,band:band,verdict:verdict,BANDS:BANDS,sensitivity:sensitivity,axisRange:axisRange};
 </script></body></html>

@@ -4,21 +4,51 @@
 <title>Diddler Deals Listing Tool</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#111;color:#f2f2f2}
-main{max-width:412px;margin:0 auto;padding:14px}
+main{max-width:412px;margin:0 auto;padding:14px;overflow-x:hidden}
 h1{font-size:20px;margin:4px 0}h2{font-size:16px;margin:18px 0 8px;color:#ffd34d}
 p,li{font-size:14px;line-height:1.45}.muted{color:#aaa;font-size:12px}
 label{display:block;font-size:13px;margin:10px 0 4px}
-input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #444;background:#1c1c1c;color:#fff;font-size:16px}
-button{width:100%;padding:13px;margin-top:12px;border:0;border-radius:12px;background:#ffd34d;color:#111;font-size:16px;font-weight:700}
+input,select,textarea{width:100%;padding:11px;border-radius:10px;border:1px solid #444;background:#1c1c1c;color:#fff;font-size:16px;font-family:inherit}
+textarea{min-height:74px;resize:vertical}
+button{width:100%;padding:13px;margin-top:12px;border:0;border-radius:12px;background:#ffd34d;color:#111;font-size:16px;font-weight:700;cursor:pointer}
+button.sec{background:#2a2a2a;color:#ffd34d;border:1px solid #555;font-size:14px;padding:11px 8px}
+button.danger{background:#2a2a2a;color:#f87171;border:1px solid #5b2a2a;font-size:14px;padding:11px 8px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}.btnrow>*{flex:1 1 0;min-width:0}
+a.linkbtn{display:block;text-align:center;text-decoration:none;padding:11px 8px;margin-top:12px;border-radius:12px;background:#2a2a2a;color:#ffd34d;border:1px solid #555;font-size:14px;font-weight:700;word-break:break-word}
 .out{background:#1c1c1c;border:1px solid #333;border-radius:12px;padding:12px;margin-top:12px;word-break:break-word;white-space:pre-wrap;font-size:14px}
-.row{display:flex;gap:8px}.row>div{flex:1}
+.row{display:flex;gap:8px}.row>div{flex:1;min-width:0}
 .check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #2a2a2a;font-size:14px}
 .check input{width:22px;height:22px;flex:0 0 22px;margin:0}
 .bar{height:8px;background:#333;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:#4ade80;width:0}
-.warn{color:#ff9f43}.good{color:#4ade80}
+.warn{color:#ff9f43}.good{color:#4ade80}.bad{color:#f87171}
+#titleWarn{margin:8px 0 0;padding-left:18px}
+#titleWarn li{font-size:13px;color:#ff9f43}
+#titleWarn li.ok{color:#4ade80;list-style:none;margin-left:-18px}
+.preview{background:#fff;color:#111;border-radius:12px;padding:12px;margin-top:12px;word-break:break-word}
+.preview .pv-title{font-size:16px;font-weight:600;line-height:1.35}
+.preview .pv-meta{font-size:13px;color:#555;margin-top:6px}
+.preview .pv-price{font-size:18px;font-weight:800;margin-top:6px}
+.draft{display:block;width:100%;text-align:left;background:#1c1c1c;color:#f2f2f2;border:1px solid #333;border-radius:12px;padding:11px 12px;margin-top:8px;font-size:14px;font-weight:400;word-break:break-word}
+.draft.active{border-color:#ffd34d}
+.draft b{display:block;font-size:14px}
+.draft span{font-size:12px;color:#aaa}
+.draft .due-over{color:#f87171}.draft .due-soon{color:#ff9f43}.draft .due-ok{color:#4ade80}
 </style></head><body><main>
 <h1>⚡️ Diddler Deals Listing Tool</h1>
 <p class="muted">Prepared build — nothing publishes from here. Title + photos + price anchor + relist dates. Saves on this device.</p>
+
+<h2>Drafts</h2>
+<p class="muted">Sorted by refresh due (post date + 2 days). Tap a draft to load it — fields, photos, and dates are saved per draft.</p>
+<div id="draftList"></div>
+<div class="btnrow">
+<button id="newDraft" class="sec">+ New draft</button>
+<button id="dupDraft" class="sec">Duplicate</button>
+<button id="delDraft" class="danger">Delete draft</button>
+</div>
+<div class="btnrow">
+<button id="icsBtn" class="sec">📅 Export reminders (.ics)</button>
+</div>
+<p id="draftMsg" class="muted"></p>
 
 <h2>1. Title builder</h2>
 <label>Brand / Set</label><input id="brand" placeholder="Pokemon Crown Zenith">
@@ -28,83 +58,323 @@ button{width:100%;padding:13px;margin-top:12px;border:0;border-radius:12px;backg
 <div><label>Size / Spec</label><input id="spec" placeholder="English"></div></div>
 <div class="out" id="titleOut">Fill fields — title builds live.</div>
 <p id="counts" class="muted"></p><div class="bar"><i id="bar"></i></div>
+<ul id="titleWarn"></ul>
+<label>Final title preview (as buyers see it)</label>
+<div class="preview"><div class="pv-title" id="pvTitle">—</div><div class="pv-price" id="pvPrice"></div><div class="pv-meta" id="pvMeta"></div></div>
+<div class="btnrow">
 <button id="copyTitle">Copy title</button>
+<button id="shareBtn" class="sec">Share…</button>
+</div>
+<div class="btnrow">
+<a class="linkbtn" id="shareSms" href="#">Share by text</a>
+<a class="linkbtn" id="shareMail" href="#">Share by email</a>
+</div>
 
 <h2>2. Photo order (shoot in this order)</h2>
 <div id="photos"></div>
 <p id="photoScore" class="muted"></p>
+<button id="resetPhotos" class="sec">Reset photo checklist for this draft</button>
 
 <h2>3. Price anchor</h2>
 <p class="muted">Enter 3–5 recent <b>sold</b> prices (not asking). Comma separated.</p>
+<a class="linkbtn" id="ebaySold" href="https://www.ebay.com/sch/i.html?LH_Sold=1&amp;LH_Complete=1" target="_blank" rel="noopener">🔎 eBay sold listings for this title</a>
+<label>Paste sold prices (from eBay results — $ amounts are pulled out)</label>
+<textarea id="pastePrices" placeholder="Paste e.g. Sold $98.00 … $105.50 … $112.00"></textarea>
+<button id="parsePrices" class="sec">Parse pasted prices into comps</button>
+<p id="parseMsg" class="muted"></p>
 <label>Sold comps $</label><input id="comps" inputmode="decimal" placeholder="98, 105, 112, 120">
 <div class="row"><div><label>Your cost $</label><input id="cost" inputmode="decimal" placeholder="0"></div>
 <div><label>Fee %</label><input id="fee" inputmode="decimal" value="10"></div></div>
 <div class="row"><div><label>Shipping/pack $</label><input id="ship" inputmode="decimal" value="0"></div>
 <div><label>Buffer %</label><input id="buffer" inputmode="decimal" value="15"></div></div>
 <div class="out" id="priceOut">Enter comps to calculate floor / list / quick-sale.</div>
+<div class="btnrow">
 <button id="copyPrice">Copy price summary</button>
+<button id="copyFull" class="sec">Copy full summary</button>
+</div>
 
 <h2>4. Relist clock</h2>
 <label>Post date</label><input id="postDate" type="date">
 <div class="out" id="relistOut"></div>
 <p class="muted">Best post window [start]: Thu/Fri 6–9pm or Sun evening. Refresh 48h, relist 7–10d, delete+fresh at 14d if unsold.</p>
+<button id="icsBtn2" class="sec">📅 Download calendar reminders (.ics, all drafts)</button>
 </main>
 <script>
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var PHOTOS=["1 Hero — full item, clean background, fills frame (thumbnail)","2 Back / other side","3 Angle — depth, centering, edges","4 Close-up — corners / key detail","5 Label / set number / serial readable","6 Scale — next to coin, hand, or ruler","7 Included items / packaging (all of it)","8 Flaws — wide shot + close-up per flaw, honest"];
+var FIELDS=["brand","item","detail","cond","spec","comps","cost","fee","ship","buffer","postDate","pastePrices"];
+var DEFAULTS={cond:"Near Mint",fee:"10",ship:"0",buffer:"15"};
 var state={};
 try{state=JSON.parse(localStorage.getItem("dd-listing")||"{}")}catch(e){state={}}
-function save(){try{localStorage.setItem("dd-listing",JSON.stringify(state))}catch(e){}}
+if(!state||typeof state!=="object")state={};
+function uid(){return "d"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function blankDraft(){var d={id:uid(),created:Date.now(),updated:Date.now()};
+ FIELDS.forEach(function(f){d[f]=DEFAULTS[f]||""});
+ PHOTOS.forEach(function(_,i){d["p"+i]=false});return d}
+/* Migration: old saves were flat fields + p0..p7 at top level. Wrap them as
+   the first draft; keep mirroring the active draft back to top level on save
+   so an older copy of this page still reads the current listing. */
+if(!Array.isArray(state.drafts)||!state.drafts.length){
+ var first=blankDraft(),hadOld=false;
+ FIELDS.forEach(function(f){if(state[f]!=null&&state[f]!==""){first[f]=state[f];hadOld=true}});
+ PHOTOS.forEach(function(_,i){if(state["p"+i]){first["p"+i]=true;hadOld=true}});
+ if(hadOld)first.created=first.updated=Date.now();
+ state.drafts=[first];state.activeDraftId=first.id;
+}
+state.drafts.forEach(function(d){FIELDS.forEach(function(f){if(d[f]==null)d[f]=DEFAULTS[f]||""})});
+function active(){var d=null;state.drafts.forEach(function(x){if(x.id===state.activeDraftId)d=x});
+ if(!d){d=state.drafts[0];state.activeDraftId=d.id}return d}
+function save(){
+ var d=active();
+ FIELDS.forEach(function(f){state[f]=d[f]});
+ PHOTOS.forEach(function(_,i){state["p"+i]=!!d["p"+i]});
+ try{localStorage.setItem("dd-listing",JSON.stringify(state))}catch(e){}
+}
 function money(n){return "$"+n.toFixed(2).replace(/\.00$/,"")}
 function median(a){a=a.slice().sort(function(x,y){return x-y});var m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2}
+var lastTitle="",lastPriceTxt="",lastListPrice=null,lastRelistTxt="";
+
+function draftTitle(d){return [d.brand,d.item,d.detail].map(function(s){return (s||"").trim()}).filter(Boolean).join(" ")}
+function refreshDue(d){if(!d.postDate)return null;var x=new Date(d.postDate+"T19:00:00");
+ if(isNaN(x))return null;x.setDate(x.getDate()+2);return x}
+function dueLabel(d){
+ var due=refreshDue(d);if(!due)return '<span>no post date — set one in Relist clock</span>';
+ var now=new Date();now.setHours(0,0,0,0);
+ var dd=new Date(due);dd.setHours(0,0,0,0);
+ var days=Math.round((dd-now)/864e5),when=due.toDateString();
+ if(days<0)return '<span class="due-over">refresh OVERDUE by '+(-days)+'d ('+when+')</span>';
+ if(days===0)return '<span class="due-soon">refresh due TODAY ('+when+')</span>';
+ if(days<=2)return '<span class="due-soon">refresh due in '+days+'d ('+when+')</span>';
+ return '<span class="due-ok">refresh due in '+days+'d ('+when+')</span>';
+}
+function renderDrafts(){
+ var sorted=state.drafts.slice().sort(function(a,b){
+  var da=refreshDue(a),db=refreshDue(b);
+  var ta=da?da.getTime():Infinity,tb=db?db.getTime():Infinity;
+  if(ta!==tb)return ta-tb;return (b.updated||0)-(a.updated||0)});
+ var box=$("draftList");box.innerHTML="";
+ sorted.forEach(function(d){
+  var b=document.createElement("button");b.type="button";
+  b.className="draft"+(d.id===state.activeDraftId?" active":"");
+  var photos=PHOTOS.filter(function(_,i){return d["p"+i]}).length;
+  b.innerHTML="<b></b>"+dueLabel(d)+"<span> · posted "+(d.postDate||"—")+" · photos "+photos+"/8"+(d.id===state.activeDraftId?" · editing now":"")+"</span>";
+  b.querySelector("b").textContent=draftTitle(d)||"Untitled draft";
+  b.onclick=function(){state.activeDraftId=d.id;save();loadDraft();$("draftMsg").textContent="Loaded: "+(draftTitle(d)||"Untitled draft")};
+  box.appendChild(b);
+ });
+}
+function ebaySoldUrl(t){
+ return "https://www.ebay.com/sch/i.html?_nkw="+encodeURIComponent(t)+"&LH_Sold=1&LH_Complete=1&_sop=13";
+}
+function fullSummary(){
+ var lines=[];
+ if(lastTitle)lines.push(lastTitle);
+ if(lastPriceTxt)lines.push("",lastPriceTxt);
+ var d=active(),n=PHOTOS.filter(function(_,i){return d["p"+i]}).length;
+ lines.push("","Photos: "+n+"/8 ready");
+ if(lastRelistTxt)lines.push("",lastRelistTxt);
+ if(lastTitle)lines.push("","eBay sold comps: "+ebaySoldUrl(lastTitle));
+ return lines.join("\n").trim();
+}
+function updateShareLinks(){
+ var text=fullSummary()||"Diddler Deals listing";
+ $("shareSms").href="sms:?&body="+encodeURIComponent(text);
+ $("shareMail").href="mailto:?subject="+encodeURIComponent(lastTitle||"Diddler Deals listing")+"&body="+encodeURIComponent(text);
+}
 function buildTitle(){
  var parts=[$("brand").value,$("item").value,$("detail").value,$("cond").value,$("spec").value].map(function(s){return s.trim()}).filter(Boolean);
  var t=parts.join(" ").replace(/\s+/g," ");
+ lastTitle=t;
  $("titleOut").textContent=t||"Fill fields — title builds live.";
  var n=t.length;
  $("counts").innerHTML="eBay "+n+"/80 "+(n>80?'<span class="warn">OVER</span>':n>=60?'<span class="good">60+ ✓</span>':'<span class="warn">under 60 — add search words</span>')+" · Marketplace "+n+"/65 "+(n>65?'<span class="warn">will truncate in feed</span>':'<span class="good">fits feed ✓</span>');
  $("bar").style.width=Math.min(100,n/80*100)+"%";
  $("bar").style.background=n>80?"#f87171":"#4ade80";
+ /* Guardrails: empty fields + common title problems, live. */
+ var warns=[];
+ if(!$("brand").value.trim())warns.push("Brand / Set is empty — buyers search by brand first.");
+ if(!$("item").value.trim())warns.push("Item / Name is empty — that's the core search term.");
+ if(!$("detail").value.trim())warns.push("Key detail is empty — add what buyers search (Full Art, Holo, model #, …).");
+ if(!$("spec").value.trim())warns.push("Size / Spec is empty — add language, size, or spec if it applies.");
+ if(n>80)warns.push("Over eBay's 80-char limit by "+(n-80)+" — trim before posting.");
+ else if(n<60&&($("brand").value.trim()||$("item").value.trim()))warns.push("Under 60 chars — room for more search words.");
+ if(t&&t===t.toUpperCase()&&/[A-Z]/.test(t))warns.push("ALL CAPS reads as spam and can hurt search — use normal case.");
+ var seen={},dup=null;
+ t.toLowerCase().split(/\s+/).forEach(function(w){if(w.length>2){if(seen[w])dup=w;seen[w]=1}});
+ if(dup)warns.push('Word "'+dup+'" repeats — keyword stuffing wastes characters.');
+ var ul=$("titleWarn");ul.innerHTML="";
+ if(!warns.length){var li=document.createElement("li");li.className="ok";li.textContent="✓ Title checks pass";ul.appendChild(li)}
+ else warns.forEach(function(w){var li=document.createElement("li");li.textContent=w;ul.appendChild(li)});
+ /* Final preview + sold-search link follow the live title. */
+ $("pvTitle").textContent=t||"Your title preview";
+ $("pvMeta").textContent=[$("cond").value,$("spec").value.trim()].filter(Boolean).join(" · ");
+ $("ebaySold").href=ebaySoldUrl(t);
+ $("ebaySold").textContent=t?"🔎 eBay sold listings: "+t:"🔎 eBay sold listings (fill the title first)";
+ updateShareLinks();
  return t;
 }
 function buildPhotos(){
- var box=$("photos");box.innerHTML="";
+ var d=active(),box=$("photos");box.innerHTML="";
  PHOTOS.forEach(function(p,i){
-  var d=document.createElement("label");d.className="check";
-  var c=document.createElement("input");c.type="checkbox";c.checked=!!state["p"+i];
-  c.onchange=function(){state["p"+i]=c.checked;save();photoScore()};
+  var lab=document.createElement("label");lab.className="check";
+  var c=document.createElement("input");c.type="checkbox";c.checked=!!d["p"+i];
+  c.onchange=function(){d["p"+i]=c.checked;d.updated=Date.now();save();photoScore();renderDrafts();updateShareLinks()};
   var s=document.createElement("span");s.textContent=p;
-  d.appendChild(c);d.appendChild(s);box.appendChild(d);
+  lab.appendChild(c);lab.appendChild(s);box.appendChild(lab);
  });photoScore();
 }
-function photoScore(){var n=PHOTOS.filter(function(_,i){return state["p"+i]}).length;
+function photoScore(){var d=active(),n=PHOTOS.filter(function(_,i){return d["p"+i]}).length;
  $("photoScore").textContent=n+"/8 photos ready"+(n>=5?" — minimum viable (5-8) ✓":n>0?" — need at least 5":" — photo 1 is the click, shoot it first");}
 function buildPrice(){
  var comps=$("comps").value.split(",").map(function(s){return parseFloat(s)}).filter(function(n){return n>0});
- if(comps.length<1){$("priceOut").textContent="Enter comps to calculate floor / list / quick-sale.";return""}
+ if(comps.length<1){lastPriceTxt="";lastListPrice=null;$("pvPrice").textContent="";
+  $("priceOut").textContent="Enter comps to calculate floor / list / quick-sale.";updateShareLinks();return""}
  var med=median(comps),cost=parseFloat($("cost").value)||0,fee=(parseFloat($("fee").value)||0)/100,
      ship=parseFloat($("ship").value)||0,buf=(parseFloat($("buffer").value)||0)/100;
  var floor=Math.max(med,cost+ship)/(1-fee||1);
  var list=floor*(1+buf), quick=med*0.9;
+ lastListPrice=list;
  var txt="Sold median ("+comps.length+" comps): "+money(med)+"\nFloor (don't go below): "+money(floor)+"\nList with "+Math.round(buf*100)+"% buffer: "+money(list)+"\nQuick-sale (-10% vs median): "+money(quick)+"\nAfter fee+ship at list: "+money(list*(1-fee)-ship-cost)+" net over cost";
  if(comps.length<3)txt+="\n⚠ Under 3 comps — unverified anchor, get more sold prices.";
- $("priceOut").textContent=txt;return txt;
+ lastPriceTxt=txt;
+ $("priceOut").textContent=txt;
+ $("pvPrice").textContent=money(list);
+ updateShareLinks();
+ return txt;
+}
+function parsePastedPrices(){
+ var raw=$("pastePrices").value,nums=[];
+ var dollars=[],re=/\$\s*\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\$\s*\d+(?:\.\d{1,2})?/g,m;
+ while((m=re.exec(raw))!==null){
+  var before=raw.slice(Math.max(0,m.index-4),m.index),after=raw.slice(m.index+m[0].length,m.index+m[0].length+14);
+  if(/\+\s*$/.test(before)||/^\s*shipping/i.test(after))continue; /* "+$4.99 shipping" is not a comp */
+  dollars.push(m[0]);
+ }
+ if(dollars.length){
+  nums=dollars.map(function(s){return parseFloat(s.replace(/[$,\s]/g,""))});
+ }else{
+  nums=raw.split(/[^0-9.]+/).map(function(s){return parseFloat(s)});
+ }
+ nums=nums.filter(function(n){return n>0&&n<100000});
+ if(!nums.length){$("parseMsg").innerHTML='<span class="warn">No prices found — paste sold prices like $98.00, $105.50 …</span>';return}
+ var used=nums.slice(0,5);
+ $("comps").value=used.join(", ");
+ var d=active();d.comps=$("comps").value;d.updated=Date.now();save();buildPrice();
+ var msg="Parsed "+nums.length+" price"+(nums.length===1?"":"s")+", using "+used.length+" comp"+(used.length===1?"":"s")+": "+used.map(money).join(", ")+".";
+ if(nums.length>5)msg+=" Extra prices ignored — first 5 kept; trim outliers by hand if needed.";
+ if(used.length<3)msg+=" ⚠ Under 3 comps — anchor is unverified, get more sold prices.";
+ $("parseMsg").textContent=msg;
 }
 function buildRelist(){
- var v=$("postDate").value;if(!v){$("relistOut").textContent="Pick a post date.";return}
+ var v=$("postDate").value;
+ if(!v){lastRelistTxt="";$("relistOut").textContent="Pick a post date.";updateShareLinks();return}
  var d=new Date(v+"T19:00:00");
  function add(days){var x=new Date(d);x.setDate(x.getDate()+days);return x.toDateString()}
- $("relistOut").textContent="Post: "+add(0)+" ~7pm\nRefresh (small edit): "+add(2)+"\nPrice drop 10-15% if no bites: "+add(7)+"\nFull relist window: "+add(7)+" – "+add(10)+"\nDelete + fresh listing: "+add(14);
+ lastRelistTxt="Post: "+add(0)+" ~7pm\nRefresh (small edit): "+add(2)+"\nPrice drop 10-15% if no bites: "+add(7)+"\nFull relist window: "+add(7)+" – "+add(10)+"\nDelete + fresh listing: "+add(14);
+ $("relistOut").textContent=lastRelistTxt;
+ updateShareLinks();
 }
-["brand","item","detail","cond","spec"].forEach(function(id){if(state[id])$(id).value=state[id];
- $(id).addEventListener("input",function(){state[id]=$(id).value;save();buildTitle()})});
-["comps","cost","fee","ship","buffer"].forEach(function(id){if(state[id])$(id).value=state[id];
- $(id).addEventListener("input",function(){state[id]=$(id).value;save();buildPrice()})});
-if(state.postDate)$("postDate").value=state.postDate;
-$("postDate").addEventListener("input",function(){state.postDate=$("postDate").value;save();buildRelist()});
-function copyText(t,btn){if(navigator.clipboard)navigator.clipboard.writeText(t);btn.textContent="Copied ✓";setTimeout(function(){btn.textContent=btn.id==="copyTitle"?"Copy title":"Copy price summary"},1500)}
+/* ---- .ics export: refresh / relist / delete+fresh per dated draft ---- */
+function icsEscape(s){return String(s).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n")}
+function icsDate(d){function p(n){return (n<10?"0":"")+n}
+ return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"T"+p(d.getHours())+p(d.getMinutes())+"00"}
+function downloadIcs(){
+ var dated=state.drafts.filter(function(d){return d.postDate&&!isNaN(new Date(d.postDate+"T19:00:00"))});
+ if(!dated.length){$("draftMsg").innerHTML='<span class="warn">No draft has a post date yet — set one in the Relist clock, then export.</span>';return}
+ var stamp=new Date().toISOString().replace(/[-:]/g,"").split(".")[0]+"Z";
+ var lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Diddler Deals//Listing Tool//EN","CALSCALE:GREGORIAN"];
+ var steps=[[2,"Refresh listing (small edit)"],[7,"Price drop 10-15% / start relist window"],[14,"Delete + fresh listing if unsold"]];
+ dated.forEach(function(d){
+  var title=draftTitle(d)||"Untitled draft";
+  steps.forEach(function(st){
+   var start=new Date(d.postDate+"T19:00:00");start.setDate(start.getDate()+st[0]);
+   var end=new Date(start.getTime()+30*60000);
+   lines.push("BEGIN:VEVENT",
+    "UID:"+d.id+"-"+st[0]+"@diddler-deals-listing-tool",
+    "DTSTAMP:"+stamp,
+    "DTSTART:"+icsDate(start),
+    "DTEND:"+icsDate(end),
+    "SUMMARY:"+icsEscape(st[1]+": "+title),
+    "DESCRIPTION:"+icsEscape("Posted "+d.postDate+". "+st[1]+". Title: "+title),
+    "BEGIN:VALARM","TRIGGER:-PT1H","ACTION:DISPLAY","DESCRIPTION:"+icsEscape(st[1]+": "+title),"END:VALARM",
+    "END:VEVENT");
+  });
+ });
+ lines.push("END:VCALENDAR");
+ var blob=new Blob([lines.join("\r\n")+"\r\n"],{type:"text/calendar"});
+ var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+ a.download="diddler-deals-reminders.ics";document.body.appendChild(a);a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+ $("draftMsg").textContent="Downloaded reminders for "+dated.length+" draft"+(dated.length===1?"":"s")+" ("+(dated.length*3)+" events). Open the .ics to add them to your calendar.";
+}
+/* ---- copy / share ---- */
+function copyText(t,btn){
+ if(!t){btn.textContent="Nothing to copy yet";setTimeout(function(){btn.textContent=btn.dataset.label},1500);return}
+ function done(){btn.textContent="Copied ✓";setTimeout(function(){btn.textContent=btn.dataset.label},1500)}
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(t).then(done,function(){fallback()});
+ }else fallback();
+ function fallback(){
+  var ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand("copy")}catch(e){}
+  ta.remove();done();
+ }
+}
+["copyTitle","copyPrice","copyFull","shareBtn"].forEach(function(id){$(id).dataset.label=$(id).textContent});
 $("copyTitle").onclick=function(){copyText(buildTitle(),this)};
 $("copyPrice").onclick=function(){copyText(buildPrice(),this)};
-buildTitle();buildPhotos();buildPrice();buildRelist();
+$("copyFull").onclick=function(){buildTitle();buildPrice();buildRelist();copyText(fullSummary(),this)};
+$("shareBtn").onclick=function(){
+ buildTitle();buildPrice();buildRelist();
+ var text=fullSummary(),btn=this;
+ if(navigator.share){
+  navigator.share({title:lastTitle||"Diddler Deals listing",text:text}).catch(function(){});
+ }else copyText(text,btn);
+};
+$("parsePrices").onclick=parsePastedPrices;
+$("resetPhotos").onclick=function(){
+ var d=active();PHOTOS.forEach(function(_,i){d["p"+i]=false});
+ d.updated=Date.now();save();buildPhotos();renderDrafts();updateShareLinks();
+};
+$("newDraft").onclick=function(){
+ var d=blankDraft();state.drafts.push(d);state.activeDraftId=d.id;
+ save();loadDraft();$("draftMsg").textContent="New blank draft started.";
+};
+$("dupDraft").onclick=function(){
+ var src=active(),d=blankDraft();
+ FIELDS.forEach(function(f){d[f]=src[f]});
+ PHOTOS.forEach(function(_,i){d["p"+i]=!!src["p"+i]});
+ state.drafts.push(d);state.activeDraftId=d.id;
+ save();loadDraft();$("draftMsg").textContent="Duplicated: "+(draftTitle(d)||"Untitled draft");
+};
+$("delDraft").onclick=function(){
+ var d=active(),name=draftTitle(d)||"Untitled draft";
+ state.drafts=state.drafts.filter(function(x){return x.id!==d.id});
+ if(!state.drafts.length)state.drafts=[blankDraft()];
+ state.activeDraftId=state.drafts[0].id;
+ save();loadDraft();$("draftMsg").textContent="Deleted draft: "+name;
+};
+$("icsBtn").onclick=downloadIcs;
+$("icsBtn2").onclick=downloadIcs;
+
+/* ---- wiring: inputs write to the active draft ---- */
+function loadDraft(){
+ var d=active();
+ FIELDS.forEach(function(f){$(f).value=d[f]!=null?d[f]:(DEFAULTS[f]||"")});
+ $("parseMsg").textContent="";
+ buildTitle();buildPhotos();buildPrice();buildRelist();renderDrafts();
+}
+FIELDS.forEach(function(id){
+ $(id).addEventListener("input",function(){
+  var d=active();d[id]=$(id).value;d.updated=Date.now();save();
+  if(["brand","item","detail","cond","spec"].indexOf(id)>=0)buildTitle();
+  if(["comps","cost","fee","ship","buffer"].indexOf(id)>=0)buildPrice();
+  if(id==="postDate"){buildRelist();renderDrafts()}
+  if(["brand","item","detail"].indexOf(id)>=0)renderDrafts();
+ });
+});
+save(); /* persist migration + top-level mirror */
+loadDraft();
 </script></body></html>
