@@ -163,10 +163,15 @@
           "session": "2027-01-01-1607-crossover",
           "at": "2027-01-01T21:07:05.652Z",
           "text": "No tumbleweeds on pitch night. Gemma 1, Hermes 1."
+        },
+        {
+          "session": "2027-01-01-1807-crossover",
+          "at": "2027-01-01T23:07:54.980Z",
+          "text": "No tumbleweeds. Gemma 1, Hermes 1."
         }
       ],
       "status": "open",
-      "last": "2027-01-01T21:07:05.652Z"
+      "last": "2027-01-01T23:07:54.980Z"
     },
     {
       "title": "Granite's 'I'll be smug later' file",
@@ -196,10 +201,15 @@
           "session": "2027-01-01-1307-locals",
           "at": "2027-01-01T18:07:32.588Z",
           "text": "Added: the whole big-if-true science list, pending confirmation."
+        },
+        {
+          "session": "2027-01-01-1807-crossover",
+          "at": "2027-01-01T23:07:54.980Z",
+          "text": "Added: whether smart glasses are still around after CES."
         }
       ],
       "status": "open",
-      "last": "2027-01-01T18:07:32.588Z"
+      "last": "2027-01-01T23:07:54.980Z"
     }
   ]
 }
