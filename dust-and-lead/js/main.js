@@ -12,6 +12,8 @@ const ui = document.getElementById('ui');
 const S = () => SV.S;
 
 // ------------------------------------------------------------------ view
+// HUD space: 360 units wide, anchored to the real screen edges, never drawn smaller than 1 CSS px per unit
+const hv = { s: 1, LW: W, ox: 0, top: 0, bot: H };
 const view = { dpr: 1, vw: 0, vh: 0, sc: 1, LW: W, LH: H, ox: 0, oy: 0, safeTop: 0, safeBottom: 0, k: 1 };
 let layers = null, layersFor = '', sceneId = 'main';
 let vignette = null, backdrop = null, backdropFor = ''; // cached full-screen gradients (built once per size or scene)
@@ -30,6 +32,8 @@ function resize() {
   const cs = getComputedStyle(probe);
   view.safeTop = parseFloat(cs.paddingTop) || 0; view.safeBottom = parseFloat(cs.paddingBottom) || 0;
   view.k = view.dpr * view.sc;
+  hv.s = Math.max(1, Math.min(1.3, view.vw / W)); hv.LW = view.vw / hv.s; hv.ox = (hv.LW - W) / 2;
+  hv.top = view.safeTop / hv.s; hv.bot = (view.vh - view.safeBottom) / hv.s;
   layersFor = ''; vignette = null; backdrop = null;
 }
 function ensureLayers() {
@@ -42,7 +46,11 @@ window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 // screen-anchored HUD edges in core coords
 const hudTop = () => -view.oy + view.safeTop / view.sc;
 const hudBottom = () => H + view.oy - view.safeBottom / view.sc;
-const ZONE = 148; // thumb zone height
+const ZONE = 148; // thumb zone height (HUD units)
+const hudToCoreY = y => y * hv.s / view.sc - view.oy;
+const hudToCoreX = x => (x + hv.ox) * hv.s / view.sc - view.ox;
+const fieldTopCore = () => hudToCoreY(hv.top + 62);   // taps above this land on the top bar
+const fieldBottomCore = () => hudToCoreY(hv.bot - ZONE + 26);
 
 // ------------------------------------------------------------------ game services
 const fx = new FX();
@@ -54,7 +62,8 @@ let mode = 'title';      // title | menu | poster | play | paused | payout
 let tumbleweeds = [];
 let timeScaleSteady = 1;
 // HUD juice: the score rolls up to its value, and the score and combo badge pop when they change
-const hudFx = { shown: 0, last: 0, pop: 0, mult: 1, pulse: 0, reloads: 0 };
+const hudFx = { shown: 0, last: 0, pop: 0, mult: 1, pulse: 0, reloads: 0, shots: 0, recoil: 0, turn: 0 };
+let introT = 0, introMax = 1; // the READY... DRAW! beat before each showdown; the clock does not run during it
 
 const reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 const shakeK = () => (S().settings.shake === undefined ? !reducedMotion.matches : S().settings.shake) ? 1 : 0.15;
@@ -68,6 +77,7 @@ const G = {
   setSlow(on) { timeScaleSteady = on ? 0.35 : 1; musicSlow(on); },
   setSlowMo(t) { slowmoT = t; },
   bell() { sfx.bell(); },
+  fieldTop() { return fieldTopCore(); },
   hatLost() { flashA = 0.6 * (shakeK() < 1 ? 0.5 : 1); },
 };
 
@@ -77,12 +87,15 @@ function frame(now) {
   const realDt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; // never negative (resume sets last from a later clock)
   let dt = realDt * timeScaleSteady;
   if (slowmoT > 0) { slowmoT -= realDt; dt *= 0.3; }
-  if (mode === 'play' && sd) sd.update(dt, realDt);
+  if (introT > 0 && mode === 'play') { const was = introT; introT = Math.max(0, introT - realDt); if (was > 0.42 * introMax && introT <= 0.42 * introMax) { sfx.whistle(); G.haptic(15); } }
+  if (mode === 'play' && sd && introT <= 0) sd.update(dt, realDt);
   if (sd) {
     if (sd.score !== hudFx.last) { if (sd.score > hudFx.last) hudFx.pop = 1; hudFx.last = sd.score; }
     hudFx.shown += (sd.score - hudFx.shown) * Math.min(1, realDt * 12); if (Math.abs(sd.score - hudFx.shown) < 1) hudFx.shown = sd.score;
+    if (sd.shots !== hudFx.shots) { if (sd.shots > hudFx.shots) { hudFx.recoil = 1; hudFx.turn = 1; } hudFx.shots = sd.shots; }
     const m = comboMult(sd.combo); if (m !== hudFx.mult) { if (m > hudFx.mult) hudFx.pulse = 1; hudFx.mult = m; }
   }
+  hudFx.recoil = Math.max(0, hudFx.recoil - realDt * 7); hudFx.turn = Math.max(0, hudFx.turn - realDt * 9);
   hudFx.pop = Math.max(0, hudFx.pop - realDt * 5); hudFx.pulse = Math.max(0, hudFx.pulse - realDt * 2.5);
   if (mode !== 'paused') fx.update(dt);
   cam.kx *= Math.pow(0.0005, realDt); cam.ky *= Math.pow(0.0005, realDt); cam.sway *= Math.pow(0.002, realDt);
@@ -142,7 +155,10 @@ function render(t) {
   if (timeScaleSteady < 1) { g.fillStyle = 'rgba(30,60,70,0.18)'; g.fillRect(0, 0, cv.width, cv.height); }
   if (hurtA > 0) { const hg = g.createRadialGradient(cv.width / 2, cv.height / 2, cv.height * 0.2, cv.width / 2, cv.height / 2, cv.height * 0.7); hg.addColorStop(0, 'rgba(179,38,30,0)'); hg.addColorStop(1, `rgba(179,38,30,${hurtA})`); g.fillStyle = hg; g.fillRect(0, 0, cv.width, cv.height); }
   if (flashA > 0) { g.fillStyle = `rgba(255,240,210,${flashA * 0.3})`; g.fillRect(0, 0, cv.width, cv.height); }
-  if (sd && (mode === 'play' || mode === 'paused')) { g.setTransform(k, 0, 0, k, ox * k, oy * k); drawHud(t); }
+  if (sd && (mode === 'play' || mode === 'paused')) {
+    g.setTransform(k, 0, 0, k, ox * k, oy * k); drawCenterMsg(t);
+    g.setTransform(view.dpr * hv.s, 0, 0, view.dpr * hv.s, hv.ox * hv.s * view.dpr, 0); drawHud(t); drawIntro(t);
+  }
 }
 
 function makeVignette() {
@@ -188,13 +204,13 @@ function drawTitleHero(t) {
 
 // ------------------------------------------------------------------ HUD (core coords, screen-anchored)
 function drawHud(t) {
-  const top = hudTop(), bot = hudBottom();
+  const top = hv.top, bot = hv.bot;
   // top bar
   const barH = 58;
-  const tg = g.createLinearGradient(0, top - view.safeTop / view.sc, 0, top + barH);
+  const tg = g.createLinearGradient(0, top - view.safeTop / hv.s, 0, top + barH);
   tg.addColorStop(0, 'rgba(18,10,6,0.85)'); tg.addColorStop(1, 'rgba(18,10,6,0.55)');
-  g.fillStyle = tg; g.fillRect(-view.ox - 2, top - view.safeTop / view.sc - 2, view.LW + 4, barH + view.safeTop / view.sc + 2);
-  g.fillStyle = 'rgba(242,193,78,0.5)'; g.fillRect(-view.ox, top + barH, view.LW, 1.5);
+  g.fillStyle = tg; g.fillRect(-hv.ox - 2, top - view.safeTop / hv.s - 2, hv.LW + 4, barH + view.safeTop / hv.s + 2);
+  g.fillStyle = 'rgba(242,193,78,0.5)'; g.fillRect(-hv.ox, top + barH, hv.LW, 1.5);
   g.textBaseline = 'alphabetic'; g.textAlign = 'left';
   g.fillStyle = 'rgba(241,227,198,0.82)'; g.font = '14px "Bebas Neue"'; g.fillText(sd.mode === 'standoff' ? 'STANDOFF' : 'SCORE', 12, top + 15);
   // score rolls up and pops gold on every gain; dim leading zeros keep the width steady
@@ -231,30 +247,24 @@ function drawHud(t) {
   // goal ribbon
   if (sd.sd.type !== 'boss' && sd.mode !== 'standoff') drawGoalRibbon(top + barH + 8);
   if (sd.mode === 'standoff') { g.fillStyle = P.parchment; g.font = '14px Rye'; g.textAlign = 'center'; g.fillText(`BEST ${S().standoffBest}`, 180, top + barH + 20); }
-  if (sd.boss) { g.save(); g.translate(0, top - 22); sd.boss.drawHud(g); g.restore(); }
-  // center message
-  if (sd.msg) {
-    const a = Math.min(1, sd.msg.t / sd.msg.max * 3), sc = 1 + (1 - Math.min(1, (sd.msg.max - sd.msg.t) * 8)) * 0.4;
-    g.save(); g.globalAlpha = a; g.translate(180, 330); g.scale(sc, sc);
-    g.font = '44px "Bebas Neue"'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.lineWidth = 7; g.strokeStyle = INK; g.strokeText(sd.msg.text, 0, 0); g.fillStyle = sd.msg.color; g.fillText(sd.msg.text, 0, 0);
-    g.restore();
-  }
+  if (sd.boss) { g.save(); g.translate(0, top - 12); sd.boss.drawHud(g); g.restore(); } // boss bar sits clear of the combo label
   // thumb zone
   const zt = bot - ZONE;
-  const bg = g.createLinearGradient(0, zt, 0, bot + view.safeBottom / view.sc);
+  const bg = g.createLinearGradient(0, zt, 0, bot + view.safeBottom / hv.s);
   bg.addColorStop(0, 'rgba(30,18,10,0)'); bg.addColorStop(0.25, 'rgba(30,18,10,0.78)'); bg.addColorStop(1, 'rgba(18,10,6,0.95)');
-  g.fillStyle = bg; g.fillRect(-view.ox - 2, zt, view.LW + 4, ZONE + view.safeBottom / view.sc + 4);
+  g.fillStyle = bg; g.fillRect(-hv.ox - 2, zt, hv.LW + 4, ZONE + view.safeBottom / hv.s + 4);
   // leather strip with stitching
-  g.strokeStyle = 'rgba(242,193,78,0.35)'; g.setLineDash([5, 5]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(-view.ox, zt + 34); g.lineTo(W + view.ox, zt + 34); g.stroke(); g.setLineDash([]);
-  const cyl = cylinderPos();
+  g.strokeStyle = 'rgba(242,193,78,0.35)'; g.setLineDash([5, 5]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(-hv.ox, zt + 34); g.lineTo(W + hv.ox, zt + 34); g.stroke(); g.setLineDash([]);
+  const cyl = cylHud();
   // revolver art behind the cylinder (barrel heat grows with combo)
   const grip = (COSMETICS.grip.find(x => x.id === S().equip.grip) || COSMETICS.grip[0]).color;
-  if (sd.weapon === 'revolver' && sd.maxAmmo !== 12) drawRevolver(g, cyl.x + 52, cyl.y - 6, 0.62, { grip, rot: -0.62, heat: (m - 1) / 3 });
+  const rc = hudFx.recoil * hudFx.recoil; // the gun kicks up and back on every shot
+  if (sd.weapon === 'revolver' && sd.maxAmmo !== 12) drawRevolver(g, cyl.x + 52 + rc * 5, cyl.y - 6 - rc * 7, 0.62, { grip, rot: -0.62 - rc * 0.32, heat: (m - 1) / 3 });
   // reload spin
   const rl = sd.reloading > 0 ? 1 - sd.reloading / sd.reloadTime : 0;
+  const turnK = hudFx.turn * hudFx.turn; // the cylinder swings round one chamber after each shot
   if (sd.maxAmmo === 12) { drawCylinder(g, cyl.x - 26, cyl.y, 30, 6, Math.min(6, sd.ammo), rl * TAU * 2); drawCylinder(g, cyl.x + 26, cyl.y, 30, 6, Math.max(0, sd.ammo - 6), rl * TAU * 2); }
-  else if (sd.weapon === 'revolver') drawCylinder(g, cyl.x, cyl.y, 42, sd.maxAmmo, sd.ammo, rl * TAU * 2);
+  else if (sd.weapon === 'revolver') drawCylinder(g, cyl.x, cyl.y, 42, sd.maxAmmo, sd.ammo, rl * TAU * 2 - turnK * TAU / sd.maxAmmo);
   else drawAmmoRow(cyl.x, cyl.y, rl);
   if (sd.ammo === 0 && !sd.noReload && sd.reloading === 0) {
     g.fillStyle = Math.floor(t * 3) % 2 ? P.gold : P.parchment; g.font = '17px "Bebas Neue"'; g.textAlign = 'center'; g.fillText('TAP TO RELOAD', cyl.x, cyl.y + 62);
@@ -295,6 +305,35 @@ function mixCol(a, b, t) {
   return `rgb(${c[0]},${c[1]},${c[2]})`;
 }
 
+function drawIntro(t) {
+  if (introT <= 0 || mode !== 'play') return;
+  const p = 1 - introT / introMax, draw = introT <= 0.42 * introMax; // READY for the first part, then DRAW!
+  const cx = 180, cy = (hv.top + hv.bot) / 2 - 40;
+  g.save();
+  g.globalAlpha = Math.min(1, introT / (0.12 * introMax)) * 0.35; g.fillStyle = '#120A06'; g.fillRect(-hv.ox - 2, hv.top + 62, hv.LW + 4, hv.bot - ZONE - hv.top - 36);
+  g.globalAlpha = Math.min(1, introT / (0.1 * introMax));
+  const local = draw ? 1 - introT / (0.42 * introMax) : p / 0.58;
+  const sc = local < 0.18 ? 1.8 - local / 0.18 * 0.8 : 1; // stamps down from 180%
+  g.translate(cx, cy); g.rotate(draw ? -0.06 : 0); g.scale(sc, sc);
+  const txt = draw ? 'DRAW!' : 'READY...';
+  g.font = `${draw ? 76 : 44}px Rye, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.lineWidth = 10; g.strokeStyle = INK; g.strokeText(txt, 0, 0);
+  g.fillStyle = draw ? P.gold : P.parchment; g.fillText(txt, 0, 0);
+  if (draw) { g.lineWidth = 3; g.strokeStyle = 'rgba(140,47,27,0.9)'; g.strokeText(txt, 3, 3); g.fillStyle = P.gold; g.fillText(txt, 0, 0); }
+  else if (sd) { const ty = TYPES[sd.sd.type]; if (ty) { g.font = '20px "Bebas Neue"'; g.lineWidth = 5; const sub = sd.mode === 'standoff' ? 'STANDOFF' : ty.title.toUpperCase(); g.strokeText(sub, 0, 46); g.fillStyle = P.gold; g.fillText(sub, 0, 46); } }
+  g.restore();
+}
+
+function drawCenterMsg() {
+  if (sd.msg) {
+    const a = Math.min(1, sd.msg.t / sd.msg.max * 3), sc = 1 + (1 - Math.min(1, (sd.msg.max - sd.msg.t) * 8)) * 0.4;
+    g.save(); g.globalAlpha = a; g.translate(180, 330); g.scale(sc, sc);
+    g.font = '44px "Bebas Neue"'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 7; g.strokeStyle = INK; g.strokeText(sd.msg.text, 0, 0); g.fillStyle = sd.msg.color; g.fillText(sd.msg.text, 0, 0);
+    g.restore();
+  }
+}
+
 function drawGoalRibbon(y) {
   const t = sd.sd.type; let txt = '';
   if (t === 'clean' || t === 'wanted' || t === 'lantern') txt = `${sd.progress} / ${sd.goal} ${t === 'wanted' ? 'WANTED' : 'OUTLAWS'}`;
@@ -332,7 +371,8 @@ function drawAmmoRow(x, y, rl) {
   g.restore();
 }
 
-function cylinderPos() { return { x: 180, y: hudBottom() - ZONE + 80 }; }
+function cylHud() { return { x: 180, y: hv.bot - ZONE + 80 }; }
+function cylinderPos() { const c = cylHud(); return { x: hudToCoreX(c.x), y: hudToCoreY(c.y) }; } // core coords, for input and the shot's origin
 
 // ------------------------------------------------------------------ input
 const pointers = new Map();
@@ -341,11 +381,12 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault(); initAudio();
   if (mode !== 'play' || !sd) return;
   const p = toCore(e), cyl = cylinderPos();
-  const onGun = Math.hypot(p.x - cyl.x, p.y - cyl.y) < 56;
+  const onGun = Math.hypot(p.x - cyl.x, p.y - cyl.y) < 56 * hv.s / view.sc;
   const rec = { x0: p.x, y0: p.y, t0: performance.now(), onGun, swiped: false, held: false };
   pointers.set(e.pointerId, rec);
-  if (onGun) { rec.holdTimer = setTimeout(() => { rec.held = true; if (sd && sd.startSteady()) G.haptic(30); }, 350); return; }
-  if (p.y < hudTop() + 62 || p.y > hudBottom() - ZONE + 26) return; // top bar / thumb zone are not the field
+  if (onGun) { rec.holdTimer = setTimeout(() => { rec.held = true; if (sd && introT <= 0 && sd.startSteady()) G.haptic(30); }, 350); return; }
+  if (p.y < fieldTopCore() || p.y > fieldBottomCore()) return; // top bar / thumb zone are not the field
+  if (introT > 0) return; // no shots before the draw
   sd.tap(p.x, p.y, { x: cyl.x + 60, y: cyl.y - 50 });
 }, { passive: false });
 cv.addEventListener('pointermove', e => {
@@ -540,7 +581,8 @@ function beginShowdown() {
   });
   if (sdef.type === 'lastsix') { sd.maxAmmo = 6; sd.ammo = 6; }
   timeScaleSteady = 1; slowmoT = 0; fx.p = []; fx.texts = [];
-  hudFx.shown = 0; hudFx.last = 0; hudFx.pop = 0; hudFx.mult = 1; hudFx.pulse = 0;
+  hudFx.shown = 0; hudFx.last = 0; hudFx.pop = 0; hudFx.mult = 1; hudFx.pulse = 0; hudFx.shots = 0; hudFx.recoil = 0; hudFx.turn = 0;
+  introMax = introT = shakeK() < 1 ? 0.9 : 1.3; sfx.thunk();
   mode = 'play';
   show(`<div class="hudbtns"><button class="iconbtn mute" data-go="mute" aria-label="Mute">${muteIcon()}</button><button class="iconbtn" data-go="pause" aria-label="Pause">${ICON.pause}</button></div>`, 'clear');
   if (sdef.type === 'boss') sfx.bell();

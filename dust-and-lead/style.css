@@ -12,11 +12,20 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #120C0A; ove
 body { font-family: 'Bebas Neue', 'Arial Narrow', sans-serif; color: var(--parch); position: fixed; inset: 0; }
 #game { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; touch-action: none; }
 #ui { position: fixed; inset: 0; height: 100dvh; pointer-events: none; }
-#boot { position: fixed; inset: 0; display: grid; place-items: center; background: #120C0A; color: var(--gold); font-family: 'Rye', serif; font-size: 34px; letter-spacing: 2px; transition: opacity .5s; z-index: 50; }
+#boot { position: fixed; inset: 0; display: grid; place-items: center; align-content: center; gap: 18px; z-index: 50; transition: opacity .5s;
+  background: radial-gradient(ellipse at 50% 38%, #3A1E18 0%, #1A0F0A 55%, #0E0806 100%); color: var(--gold); font-family: 'Rye', 'Georgia', serif; text-align: center; }
+#boot .bt { font-size: 44px; line-height: .95; letter-spacing: 2px; text-shadow: 3px 3px 0 #1A0F0A, 5px 5px 0 rgba(140,47,27,.8); }
+#boot .bt span { display: block; font-size: .5em; color: var(--parch); }
+#boot .spurs { display: flex; gap: 10px; justify-content: center; }
+#boot .spurs i { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); opacity: .25; animation: spur 1s ease-in-out infinite; }
+#boot .spurs i:nth-child(2) { animation-delay: .15s; } #boot .spurs i:nth-child(3) { animation-delay: .3s; }
+@keyframes spur { 40% { opacity: 1; transform: translateY(-4px); } }
 #boot.gone { opacity: 0; pointer-events: none; }
 
 .screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; pointer-events: auto;
-  padding: calc(var(--sat) + 14px) 16px calc(var(--sab) + 16px); animation: fadeIn .25s ease; }
+  padding: calc(var(--sat) + 14px) 16px calc(var(--sab) + 16px); animation: screenIn .28s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes screenIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.screen.clear { animation-name: fadeIn; }
 .screen.clear { pointer-events: none; }
 .screen.clear > * { pointer-events: auto; }
 .screen.dim { background: linear-gradient(rgba(18,12,10,.5), rgba(18,12,10,.5)), radial-gradient(ellipse at 50% 40%, rgba(18,12,10,.62), rgba(18,12,10,.94)); }
@@ -64,7 +73,7 @@ body { font-family: 'Bebas Neue', 'Arial Narrow', sans-serif; color: var(--parch
 
 /* ---------- bounty board */
 .board { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 9px; margin-top: 12px; flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 6px; }
-.bcard { position: relative; display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; min-height: 78px;
+.bcard { position: relative; display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; min-height: 78px; flex: 1 0 auto; max-height: 104px;
   background: linear-gradient(100deg, #F3E4C2, #E2CB9C); color: var(--ink); border: 3px solid var(--ink); border-radius: 10px; box-shadow: 0 4px 0 var(--ink); cursor: pointer; text-align: left; font: inherit; }
 .bcard:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
 .bcard .num { font-family: 'Rye'; font-size: 30px; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--gold); }
@@ -179,7 +188,7 @@ body { font-family: 'Bebas Neue', 'Arial Narrow', sans-serif; color: var(--parch
 
 /* ---------- reduced motion: keep the fades, drop the bounces, pulses and slides */
 @media (prefers-reduced-motion: reduce) {
-  .screen, .poster, .card, .logo, .card .lines div, .bigscore.land { animation-duration: .01s !important; animation-delay: 0s !important; }
+  .screen, .poster, .card, .logo, #boot .spurs i, .card .lines div, .bigscore.land { animation-duration: .01s !important; animation-delay: 0s !important; }
   .node.next { animation: none; box-shadow: 0 3px 0 var(--ink), 0 0 14px rgba(242,193,78,.8); }
   .stars svg { transition: opacity .2s; }
 }
